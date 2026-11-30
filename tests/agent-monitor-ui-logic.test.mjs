@@ -26,7 +26,7 @@ class Element {
 }
 const descendants=(root,predicate)=>root.children.flatMap(child=>[...(predicate(child)?[child]:[]),...descendants(child,predicate)]);
 const flush=async()=>{for(let i=0;i<12;i++)await new Promise(setImmediate);};
-async function dashboard(fixture,{firefox=false,sharedSettingsError='',connectResult,readErrors={},incompleteReads={},actionHandler,monitorRead,timers,clock,refresh={total:4,observed:2,rescanRequested:1,suspended:0,unavailable:1}}={}){
+async function dashboard(fixture,{firefox=false,sharedSettingsError='',connectResult,readErrors={},incompleteReads={},actionHandler,monitorRead,timers,clock,urlClass=URL,refresh={total:4,observed:2,rescanRequested:1,suspended:0,unavailable:1}}={}){
   const elements=new Map([...html.matchAll(/\bid="([^"]+)"/g)].map(([,id])=>[id,new Element()]));
   elements.get('browserFilter').value='all';elements.get('sortOrder').value='attention';
   const calls=[],events=[],documentEvents=new Map();
@@ -34,7 +34,7 @@ async function dashboard(fixture,{firefox=false,sharedSettingsError='',connectRe
   const document={getElementById:id=>elements.get(id),createElement:tag=>{const element=new Element(tag);element.ownerDocument=document;return element;},createTextNode:text=>{const el=new Element('#text');el.textContent=text;return el;},querySelectorAll:()=>[],addEventListener:(type,handler)=>documentEvents.set(type,handler),activeElement:null};
   for(const element of elements.values())element.ownerDocument=document;
   elements.get('searchAgents').tagName='INPUT';
-  const context={console,URL,Date:clock?class extends Date{static now(){return clock();}}:Date,Blob,Promise,queueMicrotask,
+  const context={console,URL:urlClass,Date:clock?class extends Date{static now(){return clock();}}:Date,Blob,Promise,queueMicrotask,
     setTimeout:(fn,ms)=>{const id=++nextTimer;timers?.set(id,{fn,ms});return id;},clearTimeout:id=>timers?.delete(id),
     document,
     chrome:{runtime:{getManifest:()=>({version:'0.26.0'}),onMessage:{addListener:fn=>events.push(fn)},sendMessage:async message=>{
@@ -645,6 +645,52 @@ for(const name of ['session','incident']){
   else input.monitor.snapshot.incidents[0].documentId='new-document';
   h.events[0]({type:'PC_MONITOR_CHANGED'});await flush();
   assert.notEqual(h.context.document.activeElement,descendants(visibleRows(h,id,name)[0],element=>element.tagName==='BUTTON')[0],'focus does not transfer into a different document');
+}
+for(const action of ['selection','acknowledge','snooze']){
+  const input=structuredClone(fixture);input.attention.incidents=[];
+  const h=await dashboard(input);
+  const control=()=>descendants(visibleRows(h,'incidentList','incident')[0],element=>action==='selection'?element.tagName==='INPUT':element.tagName==='BUTTON'&&element.textContent.startsWith(action==='acknowledge'?'Acknowledge':'Snooze'))[0];
+  const previous=control();previous.focus();
+  input.monitor.snapshot.incidents[0].reason='A newer observation in the same run';
+  h.events[0]({type:'PC_MONITOR_CHANGED'});await flush();
+  assert.notEqual(control(),previous);
+  assert.equal(h.context.document.activeElement,control(),`${action} retains its exact action focus when evidence changes`);
+  input.monitor.snapshot.incidents[0].runId='replacement-run';
+  h.events[0]({type:'PC_MONITOR_CHANGED'});await flush();
+  assert.notEqual(h.context.document.activeElement,control(),`${action} cannot inherit focus across a changed run even if the action remains enabled`);
+}
+{
+  const input=structuredClone(fixture);input.attention.incidents=[];
+  const h=await dashboard(input);
+  const acknowledge=descendants(h.elements.get('incidentList'),element=>element.tagName==='BUTTON'&&element.textContent==='Acknowledge')[0];
+  acknowledge.focus();input.monitor.snapshot.incidents[0].acknowledgedAt=now;
+  h.events[0]({type:'PC_MONITOR_CHANGED'});await flush();
+  assert.equal(h.context.document.activeElement,null,'a removed action cannot transfer focus to another action in the same row');
+  h.elements.get('searchAgents').focus();input.monitor.snapshot.sessions[0].reason='Another live observation';
+  h.events[0]({type:'PC_MONITOR_CHANGED'});await flush();
+  assert.equal(h.context.document.activeElement,h.elements.get('searchAgents'),'refreshes do not scan or disturb focus outside the row lists');
+}
+{
+  const input=structuredClone(fixture),parsed=[];
+  const urlClass=class extends URL{constructor(value){super(value);parsed.push(value);}};
+  const h=await dashboard(input,{urlClass});
+  assert.deepEqual(parsed,[url],'shared session/incident URLs are classified once for the complete model');
+  h.events[0]({type:'PC_MONITOR_CHANGED'});await flush();
+  viewChange(h,'searchAgents','ChatGPT');viewChange(h,'searchAgents','');
+  assert.equal(parsed.length,1,'unchanged status and filtering reuse URL-derived labels without reparsing');
+  const nextUrl='https://claude.ai/chat/replacement';
+  input.monitor.snapshot.sessions[0].url=nextUrl;input.monitor.snapshot.incidents[0].url=nextUrl;
+  h.events[0]({type:'PC_MONITOR_CHANGED'});await flush();
+  assert.deepEqual(parsed,[url,nextUrl],'navigation classifies a changed URL immediately');
+  viewChange(h,'providerFilter','ChatGPT');
+  assert.equal(visibleRows(h,'sessionList','session').length,0);
+  assert.equal(visibleRows(h,'incidentList','incident').length,1,'provider filtering uses the current exact URLs in both lists');
+  input.attention.incidents=[];h.events[0]({type:'PC_MONITOR_CHANGED'});await flush();
+  assert.equal(h.elements.get('providerFilter').value,'ChatGPT','removing the last matching URL does not widen the selected scope');
+  assert.equal(visibleRows(h,'incidentList','incident').length,0);
+  input.attention.incidents=[structuredClone(local)];h.events[0]({type:'PC_MONITOR_CHANGED'});await flush();
+  assert.deepEqual(parsed,[url,nextUrl,url],'URL metadata is bounded to the current complete model; removed URLs are evicted');
+  assert.equal(visibleRows(h,'incidentList','incident').length,1,'a reintroduced source immediately returns to its existing provider scope');
 }
 {
   const input=batchFixture(),pending=[];

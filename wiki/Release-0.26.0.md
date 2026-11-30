@@ -115,6 +115,12 @@ No dependencies or protocol limits were added or removed.
 
 ## Verification and release evidence
 
+Release preflight also hardened two packaging boundaries. Historical imported
+source is verified by its immutable recorded commits, preserving all tree,
+history and file checks when upstream branches advance. Native payload and
+Electron versions derive from package metadata, with regression checks for
+version parity and source fingerprints.
+
 See `MONITOR-VERIFICATION.md`, `RELEASE-OPTIMIZATION-0.26.0.json`,
 `NATIVE-BRIDGE-PERFORMANCE-0.26.0.json` and the native performance report.
 The exact release source must pass the retained browser/core, Linux/Windows

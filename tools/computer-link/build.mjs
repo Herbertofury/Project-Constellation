@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { promisify } from 'node:util';
+import { readBuildProvenance } from './build-provenance.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const args = process.argv.slice(2);
@@ -27,21 +28,7 @@ if (actualTarget.endsWith('windows-msvc')) {
   if (env.CARGO_ENCODED_RUSTFLAGS) env.CARGO_ENCODED_RUSTFLAGS += '\u001f-C\u001ftarget-feature=+crt-static';
   else env.RUSTFLAGS = `${env.RUSTFLAGS || ''} -C target-feature=+crt-static`.trim();
 }
-const sourceScope = ['computer-link', 'tools/computer-link/build.mjs'];
-async function sourceIdentity() {
-  const [{stdout: commit}, {stdout: dirty}, {stdout: names}] = await Promise.all([
-    execFileAsync('git', ['rev-parse', 'HEAD'], { cwd: root }),
-    execFileAsync('git', ['status', '--porcelain=v1', '--untracked-files=all', '--', ...sourceScope], { cwd: root }),
-    execFileAsync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', ...sourceScope], { cwd: root }),
-  ]);
-  const compiledSources = [];
-  for (const name of [...new Set(names.split('\0').filter(Boolean))].sort()) {
-    const bytes = await fs.readFile(path.join(root, name));
-    compiledSources.push({ path: name, bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') });
-  }
-  return { constellationCommit: commit.trim(), sourceDirty: Boolean(dirty.trim()), sourceFingerprint: createHash('sha256').update(JSON.stringify(compiledSources)).digest('hex'), compiledSources };
-}
-const provenance = await sourceIdentity();
+const provenance = await readBuildProvenance(root);
 
 function run(command, args, cwd = root) {
   return new Promise((resolve, reject) => {
@@ -120,7 +107,7 @@ for (const name of names) {
 await fs.copyFile(path.join(root, 'computer-link/THIRD_PARTY_NOTICES.md'), path.join(output, 'THIRD_PARTY_NOTICES.md'));
 await fs.copyFile(path.join(root, 'computer-link/README.md'), path.join(output, 'README.md'));
 const manifest = {
-  schema: 1, product: 'project-constellation', version: '0.25.0', target: actualTarget,
+  schema: 1, product: 'project-constellation', target: actualTarget,
   source: 'Herbertofury/Computer-Link', sourceCommit: '5a5798b41252a4027dfa97209d34819858752ec4',
   independentWorkerCommit: 'f55e056a7c0f20ce5e368b1cc82ddc7f2ea7b685',
   integration: 'Project Constellation Computer Tools; consult recovery/computer-link/SOURCE-MANIFEST.json',
@@ -128,6 +115,6 @@ const manifest = {
   staticCrt: actualTarget.endsWith('windows-msvc'),
   windowsRuntimeExecuted: process.platform === 'win32' && args.includes('--test'), binaries,
 };
-if ((await sourceIdentity()).sourceFingerprint !== provenance.sourceFingerprint) throw new Error('Computer Tools source changed during the build; rebuild before packaging');
+if ((await readBuildProvenance(root)).sourceFingerprint !== provenance.sourceFingerprint) throw new Error('Computer Tools source changed during the build; rebuild before packaging');
 await fs.writeFile(path.join(output, 'BUILD-MANIFEST.json'), JSON.stringify(manifest, null, 2) + '\n');
 console.log(JSON.stringify({ output, ...manifest, compiledSources: manifest.compiledSources.length }, null, 2));

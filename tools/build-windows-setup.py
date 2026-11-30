@@ -30,6 +30,7 @@ SOURCE_SCOPE = [
     "package.json", "package-lock.json", "extension", "native/constellation-setup",
     "native/constellation-monitor", "computer-link", "tools/build-windows-setup.py",
     "tools/build.mjs", "tools/build-browser-sensors.mjs", "tools/computer-link/build.mjs",
+    "tools/computer-link/build-provenance.mjs",
     "tools/windows-setup-acceptance.py", "docs/AGENT-MONITOR.md", "docs/MONITOR-VERIFICATION.md",
     "desktop/LICENSE", ".github/workflows/windows-setup.yml",
 ]
@@ -266,6 +267,13 @@ END
     return obj
 
 
+def verify_computer_tools_identity(manifest: dict, version: str, commit: str, require_clean_source: bool) -> None:
+    if manifest.get("version") != version:
+        raise ValueError("Computer Tools version differs from this installer; rebuild the native payload")
+    if require_clean_source and (manifest.get("constellationCommit") != commit or manifest.get("sourceDirty") is not False or not manifest.get("sourceFingerprint")):
+        raise ValueError("Computer Tools must be rebuilt from this clean Constellation commit before release")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cargo", default=os.environ.get("CARGO", "cargo"))
@@ -325,8 +333,7 @@ def main() -> None:
         if missing:
             raise ValueError("Build the Computer Tools payload first; missing: " + ", ".join(missing))
         native_manifest = json.loads((args.computer_link / "BUILD-MANIFEST.json").read_text())
-        if args.require_clean_source and (native_manifest.get("constellationCommit") != commit or native_manifest.get("sourceDirty") is not False or not native_manifest.get("sourceFingerprint")):
-            raise ValueError("Computer Tools must be rebuilt from this clean Constellation commit before release")
+        verify_computer_tools_identity(native_manifest, version, commit, args.require_clean_source)
         entries = native_manifest.get("binaries", native_manifest.get("artifacts", []))
         for name in REQUIRED_COMPUTER_TOOLS:
             entry = next((entry for entry in entries if entry.get("name", entry.get("file")) == name), None)

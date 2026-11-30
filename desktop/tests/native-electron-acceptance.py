@@ -1,6 +1,7 @@
 import asyncio,os,subprocess,json,time,pathlib,signal,tempfile
 from playwright.async_api import async_playwright
 D=pathlib.Path(os.environ.get('COMMANDER_TEST_WORK',tempfile.mkdtemp(prefix='commander-native-')));D.mkdir(parents=True,exist_ok=True);root=pathlib.Path(os.environ.get('COMMANDER_TEST_TARGET',str(pathlib.Path(__file__).resolve().parents[1])));out=D/os.environ.get('COMMANDER_EVIDENCE','evidence');out.mkdir(exist_ok=True)
+expected_version=json.loads((root/'package.json').read_text(encoding='utf-8'))['version']
 home=pathlib.Path(tempfile.mkdtemp(prefix='native-run-',dir=D))
 env={**os.environ,'CONSTELLATION_COMMANDER_HOME':str(home/'home'),'CONSTELLATION_ALLOWED_ROOTS':str(D),'CONSTELLATION_ELECTRON_SMOKE':'1','CONSTELLATION_ELECTRON_ACCEPTANCE':'1','CONSTELLATION_ELECTRON_SMOKE_OUTPUT':str(out/'smoke.json'),'ELECTRON_ENABLE_LOGGING':'1'}
 f=(out/'electron.log').open('wb');proc=subprocess.Popen(['xvfb-run','-a',os.environ.get('COMMANDER_ELECTRON_BIN',str(root/'node_modules/electron/dist/electron')),'--no-sandbox','--remote-debugging-port=9334','--user-data-dir='+str(home/'profile'),str(root)],env=env,stdout=f,stderr=subprocess.STDOUT,start_new_session=True)
@@ -33,7 +34,7 @@ async def main():
     await asyncio.sleep(.1)
    raise AssertionError('Snapshot condition not met: '+json.dumps(snapshot))
   await wait_shell_expr('window.commanderShell!==undefined')
-  snap=await shell.evaluate('window.commanderShell.snapshot()');assert snap['version']=='0.25.0',snap
+  snap=await shell.evaluate('window.commanderShell.snapshot()');assert snap['version']==expected_version,snap
   assert snap['toolCount']==56,snap;results.append('real Electron shell, sandboxed preload bridge, production tool catalog')
   await chat.wait_for_function('window.fixture!==undefined')
   await chat.wait_for_timeout(500)

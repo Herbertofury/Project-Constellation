@@ -6,7 +6,7 @@ matching final hosted runs and release receipts establish artifact acceptance.
 
 ## Local implementation evidence
 
-- All 54 commands in the root Node regression suite passed on the candidate,
+- All 54 commands in the initial root Node regression suite passed on the candidate,
   including a second complete run under Shrink Anything verification. Source,
   UI and message validation passed with 94 owned UI message types. The local
   production build and unsigned Firefox sensor build passed; local OAuth
@@ -32,6 +32,30 @@ matching final hosted runs and release receipts establish artifact acceptance.
   Chromium launcher has no binary, and the official Playwright download
   returned HTTP 403. No browser pass is inferred from that failed attempt.
   Existing hosted Chromium/Firefox lanes execute the real browser proof.
+
+## Hosted preflight and release repairs
+
+PR #56 exercised the source in actual Chromium/Firefox and Windows runners.
+The initial browser/core job passed all 43 discovered browser smoke workflows;
+the dedicated monitor browser lane passed its profile, focus, triage and
+narrow-screen checks with no page errors. The Linux native lane passed 30 unit
+and 19 real-process tests; the Windows lane passed 31 unit and 20 real-process
+tests, including restricted-job startup and complete fleet fanout. These are
+executed preflight results; the final release still requires matching runs.
+
+Two packaging/provenance failures were repaired without weakening their gates.
+Imported source verification now fetches the manifest's immutable commits, so
+upstream branch advancement cannot change the historical snapshot under test.
+Exact trees, history counts, blobs, bytes and object integrity remain required.
+Native payload and Electron version metadata now derive from their package
+inputs. Version and helper changes invalidate the native source fingerprint,
+and packaged payload validation continues to reject mismatches. A new real-Git
+source-verification regression raises the current root suite to 55 commands.
+
+The initial hosted native production build had both Google and GitHub client
+IDs configured. Final published receipts must independently establish that
+configuration for the shipped artifacts; configured IDs do not prove signed-in
+account backup/restore acceptance.
 
 ## Measurements and preservation
 

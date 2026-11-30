@@ -47,14 +47,18 @@ async function restore(bundleName, repository, entries, destination) {
     sources.push({ repository, mode: 'private-local-bundle', verifiedBundle: bundleName });
   } else {
     if (source === 'bundles') throw new Error(`Private history bundle is not supplied: ${bundleName}`);
-    // Read only the recorded public heads into disposable verification state.
+    // Restore the recorded immutable commits, even after the public branches
+    // advance. The original refs are local verification aliases, not a request
+    // to replace the historical import with today's upstream contents.
     // No bundle/archive is created, published, re-encoded or added to a release.
     if (!/^https:\/\/github\.com\/Herbertofury\/Computer-Link(?:\.wiki)?\.git$/.test(repository)) throw new Error('Unexpected source repository');
     await git(['init', '--bare', destination]);
     const refspecs = entries.map(entry => {
       const upstream = entry.ref.replace(/^refs\/remotes\/origin\//, 'refs/heads/');
       if (!/^refs\/heads\/[a-zA-Z0-9_./-]+$/.test(upstream) || upstream.includes('..')) throw new Error('Unexpected source ref');
-      return `+${upstream}:${entry.ref}`;
+      if (!/^[a-f0-9]{40}$/.test(entry.commit)) throw new Error('Unexpected source commit');
+      if (!/^[a-f0-9]{40}$/.test(entry.tree)) throw new Error('Unexpected source tree');
+      return `+${entry.commit}:${entry.ref}`;
     });
     await git(['fetch', '--no-tags', '--no-write-fetch-head', repository, ...refspecs], destination);
     sources.push({ repository, mode: 'temporary-public-fetch' });

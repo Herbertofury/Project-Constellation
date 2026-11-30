@@ -101,8 +101,9 @@ so it cannot be confused with the compact native installer.
 
 1. Merge the accepted review branch with its exact expected head SHA.
 2. Start the release workflow on that commit using the matching release branch
-   or tag. The workflow creates a GitHub prerelease for 0.25.0 because Firefox
-   signing, Windows publisher signing and target-account acceptance remain open.
+   or tag. The workflow creates a GitHub prerelease for the matching version
+   because Firefox signing, Windows publisher signing and target-account
+   acceptance remain open.
 3. The workflow refuses to overwrite an existing release. Download the release
    assets and verify all hashes again; do not equate upload completion with
    byte-level verification. It creates a missing tag without force, resolves

@@ -1,0 +1,1695 @@
+{
+  "schema": "constellation-dashboard-performance-evidence-v1",
+  "version": "0.26.0",
+  "baselineCommit": "5f1b103297f9f45cf9d9adb1d2c7876a0c7b5e6f",
+  "measurementPolicy": "Retain every complete hosted measurement, including regressions, with source/tool hashes and raw samples. Publish performance conclusions only for measured exact source. Functional smoke tests and complete-workload counts remain required.",
+  "measurements": [
+    {
+      "name": "initial-hosted-candidate",
+      "workflowRunId": 46471460689,
+      "workflowJobId": 142034116135,
+      "workflowUrl": "https://github.com/Herbertofury/Project-Constellation/actions/runs/46471460689",
+      "pullRequest": 56,
+      "headCommit": "f4c4b39306e5bd283de0ff160f7c26ac49a92b7c",
+      "approvedSourceTree": "64672fa4228e6556e52de4cb72f8724daa22dee3",
+      "artifact": {
+        "id": 15404410451,
+        "name": "constellation-dashboard-evidence",
+        "bytes": 810833,
+        "sha256": "2e45b8c272ef0baaed3f54108b5ad025e043a0ebde2526e557fe0405b9144d52",
+        "originalBenchmarkReportSha256": "9cda4e8b57e37a49c1d0c967bd805451eea2de7f3ea6445ba8b7eb061d1e0d79"
+      },
+      "sourceVerification": "The report records the GitHub PR merge commit. All three captured candidate UI hashes match the approved head commit; all three baseline UI hashes and the benchmark tool hash were independently verified.",
+      "validation": {
+        "allRawSummariesRecomputed": true,
+        "allSamplesRenderedCompleteWorkload": true,
+        "samplesVerified": 42,
+        "rendersVerified": 126,
+        "unchangedRowsRetained": true,
+        "twoChangedRowsReplacedOnly": true
+      },
+      "interpretation": {
+        "result": "Measured regression; preserved as evidence, not superseded or omitted.",
+        "largestWorkload": "2000 sessions and 1000 incidents, seven samples per variant.",
+        "coldRenderMedianMs": {
+          "baseline": 269.1000000000349,
+          "candidate": 289.69999999995343
+        },
+        "unchangedRefreshMedianMs": {
+          "baseline": 18.5,
+          "candidate": 21.800000000046566
+        },
+        "changedRefreshMedianMs": {
+          "baseline": 15.600000000034925,
+          "candidate": 19.599999999976717
+        },
+        "jsHeapAfterGcMedianBytes": {
+          "baseline": 4537692,
+          "candidate": 4945852
+        },
+        "finding": "The added profile/provider and focus behavior increased the largest-fixture median refresh by approximately 3\u20134 milliseconds and retained JavaScript heap by 408160 bytes. These measurements do not support an overall dashboard speed or memory improvement over v0.25.0.",
+        "scope": "Complete synchronous required work is included: source evaluation on cold load, both structured-cloned status replies, full model/DOM reconciliation, and forced document layout. No rows are capped, culled, paginated, or omitted.",
+        "limits": "One hosted Chromium renderer, seven samples per variant/workload. With seven samples, the nearest-rank p95 and p99 equal the maximum observed sample. Memory is page JavaScript heap after explicit GC, not browser process RSS or authenticated owner-profile evidence."
+      },
+      "report": {
+        "schema": "constellation-full-dashboard-benchmark-v1",
+        "baselineCommit": "5f1b103297f9f45cf9d9adb1d2c7876a0c7b5e6f",
+        "benchmarkToolSha256": "27c5e08bbd804fa1b97da2b0db93a3e8eb7af77ee52b0268d68b7fdf7239f42c",
+        "candidateHead": "79f7e6cf2751176d483b50f6692c429062660b41",
+        "capturedSourceSha256": {
+          "baseline": {
+            "js": "47f24a8891c3391faf0cde203b86ab616943a27958de3f095ec434e37e93f27b",
+            "html": "21b7f20e72aad583f44e10084385f2a5d3cd912103f65c1c3fcd76cb09e23f20",
+            "css": "011a16f5f4131c0ca3b6cc881cb10b1b303b757b7db539c1bb51885976e6b5d1"
+          },
+          "candidate": {
+            "js": "2314c0fb08a8d5860d04661e6ce96456eb97f2ef07f0d0a5a878bbfb46cc6e81",
+            "html": "ee1083d6a7150cabbe039dba75898eb1f8a943af91a1e1b54d94deade551060a",
+            "css": "b586c91ac8006a140cd60796d0f87aea26dbdfe78eef3144dcc0af62dc28e3e0"
+          }
+        },
+        "workload": "All sessions and one incident per two sessions. Cold eval/status replies/DOM/layout; complete unchanged and two-row changed refreshes. No caps/culling/pagination.",
+        "memoryScope": "CDP JSHeapUsedSize after explicit collection, total for this page; not process RSS.",
+        "timingUnit": "milliseconds",
+        "samples": 7,
+        "results": [
+          {
+            "variant": "baseline",
+            "sessions": 100,
+            "incidents": 50,
+            "timings": {
+              "cold": {
+                "n": 7,
+                "p50": 27.20000000001164,
+                "p95": 27.900000000023283,
+                "p99": 27.900000000023283,
+                "min": 26.70000000001164,
+                "max": 27.900000000023283
+              },
+              "unchanged": {
+                "n": 7,
+                "p50": 3.6000000000349246,
+                "p95": 4,
+                "p99": 4,
+                "min": 3,
+                "max": 4
+              },
+              "changed": {
+                "n": 7,
+                "p50": 2.7999999999883585,
+                "p95": 3,
+                "p99": 3,
+                "min": 2.400000000023283,
+                "max": 3
+              }
+            },
+            "jsHeapUsedBytesAfterGc": {
+              "n": 7,
+              "p50": 1196800,
+              "p95": 1196800,
+              "p99": 1196800,
+              "min": 1196800,
+              "max": 1196800
+            },
+            "allSamplesRenderedCompleteWorkload": true,
+            "raw": [
+              {
+                "cold": {
+                  "ms": 27.900000000023283,
+                  "height": 14161,
+                  "sessions": 100,
+                  "incidents": 50,
+                  "retainedSessions": 0,
+                  "retainedIncidents": 0
+                },
+                "unchanged": {
+                  "ms": 3.3999999999650754,
+                  "height": 14161,
+                  "sessions": 100,
+                  "incidents": 50,
+                  "retainedSessions": 100,
+                  "retainedIncidents": 50
+                },
+                "changed": {
+                  "ms": 2.7999999999883585,
+                  "height": 14161,
+                  "sessions": 100,
+                  "incidents": 50,
+                  "retainedSessions": 99,
+                  "retainedIncidents": 49
+                },
+                "jsHeapUsedBytesAfterGc": 1196800,
+                "domCounters": {
+                  "documents": 9,
+                  "nodes": 3843,
+                  "jsEventListeners": 339
+                }
+              },
+              {
+                "cold": {
+                  "ms": 27.29999999998836,
+                  "height": 14161,
+                  "sessions": 100,
+                  "incidents": 50,
+                  "retainedSessions": 0,
+                  "retainedIncidents": 0
+                },
+                "unchanged": {
+                  "ms": 3.7999999999883585,
+                  "height": 14161,
+                  "sessions": 100,
+                  "incidents": 50,
+                  "retainedSessions": 100,
+                  "retainedIncidents": 50
+                },
+                "changed": {
+                  "ms": 2.900000000023283,
+                  "height": 14161,
+                  "sessions": 100,
+                  "incidents": 50,
+                  "retainedSessions": 99,
+                  "retainedIncidents": 49
+                },
+                "jsHeapUsedBytesAfterGc": 1196800,
+                "domCounters": {
+                  "documents": 9,
+                  "nodes": 3843,
+                  "jsEventListeners": 339
+                }
+              },
+              {
+                "cold": {
+                  "ms": 27.20000000001164,
+                  "height": 14161,
+                  "sessions": 100,
+                  "incidents": 50,
+                  "retainedSessions": 0,
+                  "retainedIncidents": 0
+                },
+                "unchanged": {
+                  "ms": 4,
+                  "height": 14161,
+                  "sessions": 100,
+                  "incidents": 50,
+                  "retainedSessions": 100,
+                  "retainedIncidents": 50
+                },
+                "changed": {
+                  "ms": 3,
+                  "height": 14161,
+                  "sessions": 100,
+                  "incidents": 50,
+                  "retainedSessions": 99,
+                  "retainedIncidents": 49
+                },
+                "jsHeapUsedBytesAfterGc": 1196800,
+                "domCounters": {
+                  "documents": 9,
+                  "nodes": 3843,
+                  "jsEventListeners": 339
+                }
+              },
+              {
+                "cold": {
+                  "ms": 27.29999999998836,
+                  "height": 14161,
+                  "sessions": 100,
+                  "incidents": 50,
+                  "retainedSessions": 0,
+                  "retainedIncidents": 0
+                },
+                "unchanged": {
+                  "ms": 3,
+                  "height": 14161,
+                  "sessions": 100,
+                  "incidents": 50,
+                  "retainedSessions": 100,
+                  "retainedIncidents": 50
+                },
+                "changed": {
+                  "ms": 2.400000000023283,
+                  "height": 14161,
+                  "sessions": 100,
+                  "incidents": 50,
+                  "retainedSessions": 99,
+                  "retainedIncidents": 49
+                },
+                "jsHeapUsedBytesAfterGc": 1196800,
+                "domCounters": {
+                  "documents": 9,
+                  "nodes": 3843,
+                  "jsEventListeners": 339
+                }
+              },
+              {
+                "cold": {
+                  "ms": 27,
+                  "height": 14161,
+                  "sessions": 100,
+                  "incidents": 50,
+                  "retainedSessions": 0,
+                  "retainedIncidents": 0
+                },
+                "unchanged": {
+                  "ms": 3.099999999976717,
+                  "height": 14161,
+                  "sessions": 100,
+                  "incidents": 50,
+                  "retainedSessions": 100,
+                  "retainedIncidents": 50
+                },
+                "changed": {
+                  "ms": 2.7000000000116415,
+                  "height": 14161,
+                  "sessions": 100,
+                  "incidents": 50,
+                  "retainedSessions": 99,
+                  "retainedIncidents": 49
+                },
+                "jsHeapUsedBytesAfterGc": 1196800,
+                "domCounters": {
+                  "documents": 9,
+                  "nodes": 3843,
+                  "jsEventListeners": 339
+                }
+              },
+              {
+                "cold": {
+                  "ms": 27,
+                  "height": 14161,
+                  "sessions": 100,
+                  "incidents": 50,
+                  "retainedSessions": 0,
+                  "retainedIncidents": 0
+                },
+                "unchanged": {
+                  "ms": 3.6000000000349246,
+                  "height": 14161,
+                  "sessions": 100,
+                  "incidents": 50,
+                  "retainedSessions": 100,
+                  "retainedIncidents": 50
+                },
+                "changed": {
+                  "ms": 2.6000000000349246,
+                  "height": 14161,
+                  "sessions": 100,
+                  "incidents": 50,
+                  "retainedSessions": 99,
+                  "retainedIncidents": 49
+                },
+                "jsHeapUsedBytesAfterGc": 1196800,
+                "domCounters": {
+                  "documents": 9,
+                  "nodes": 3843,
+                  "jsEventListeners": 339
+                }
+              },
+              {
+                "cold": {
+                  "ms": 26.70000000001164,
+                  "height": 14161,
+                  "sessions": 100,
+                  "incidents": 50,
+                  "retainedSessions": 0,
+                  "retainedIncidents": 0
+                },
+                "unchanged": {
+                  "ms": 3.800000000046566,
+                  "height": 14161,
+                  "sessions": 100,
+                  "incidents": 50,
+                  "retainedSessions": 100,
+                  "retainedIncidents": 50
+                },
+                "changed": {
+                  "ms": 2.900000000023283,
+                  "height": 14161,
+                  "sessions": 100,
+                  "incidents": 50,
+                  "retainedSessions": 99,
+                  "retainedIncidents": 49
+                },
+                "jsHeapUsedBytesAfterGc": 1196800,
+                "domCounters": {
+                  "documents": 9,
+                  "nodes": 3843,
+                  "jsEventListeners": 339
+                }
+              }
+            ]
+          },
+          {
+            "variant": "candidate",
+            "sessions": 100,
+            "incidents": 50,
+            "timings": {
+              "cold": {
+                "n": 7,
+                "p50": 29.100000000034925,
+                "p95": 29.70000000001164,
+                "p99": 29.70000000001164,
+                "min": 28.79999999998836,
+                "max": 29.70000000001164
+              },
+              "unchanged": {
+                "n": 7,
+                "p50": 3.199999999953434,
+                "p95": 3.5,
+                "p99": 3.5,
+                "min": 2.7000000000116415,
+                "max": 3.5
+              },
+              "changed": {
+                "n": 7,
+                "p50": 3.2999999999883585,
+                "p95": 4.2000000000116415,
+                "p99": 4.2000000000116415,
+                "min": 2.699999999953434,
+                "max": 4.2000000000116415
+              }
+            },
+            "jsHeapUsedBytesAfterGc": {
+              "n": 7,
+              "p50": 1279740,
+              "p95": 1279740,
+              "p99": 1279740,
+              "min": 1279664,
+              "max": 1279740
+            },
+            "allSamplesRenderedCompleteWorkload": true,
+            "raw": [
+              {
+                "cold": {
+                  "ms": 28.900000000023283,
+                  "height": 14257,
+                  "sessions": 100,
+                  "incidents": 50,
+                  "retainedSessions": 0,
+                  "retainedIncidents": 0
+                },
+                "unchanged": {
+                  "ms": 3.2000000000116415,
+                  "height": 14257,
+                  "sessions": 100,
+                  "incidents": 50,
+                  "retainedSessions": 100,
+                  "retainedIncidents": 50
+                },
+                "changed": {
+                  "ms": 3.2999999999883585,
+                  "height": 14257,
+                  "sessions": 100,
+                  "incidents": 50,
+                  "retainedSessions": 99,
+                  "retainedIncidents": 49
+                },
+                "jsHeapUsedBytesAfterGc": 1279740,
+                "domCounters": {
+                  "documents": 9,
+                  "nodes": 3927,
+                  "jsEventListeners": 343
+                }
+              },
+              {
+                "cold": {
+                  "ms": 29.199999999953434,
+                  "height": 14257,
+                  "sessions": 100,
+                  "incidents": 50,
+                  "retainedSessions": 0,
+                  "retainedIncidents": 0
+                },
+                "unchanged": {
+                  "ms": 3.3999999999650754,
+                  "height": 14257,
+                  "sessions": 100,
+                  "incidents": 50,
+                  "retainedSessions": 100,
+                  "retainedIncidents": 50
+                },
+                "changed": {
+                  "ms": 4.2000000000116415,
+                  "height": 14257,
+                  "sessions": 100,
+                  "incidents": 50,
+                  "retainedSessions": 99,
+                  "retainedIncidents": 49
+                },
+                "jsHeapUsedBytesAfterGc": 1279684,
+                "domCounters": {
+                  "documents": 9,
+                  "nodes": 3927,
+                  "jsEventListeners": 343
+                }
+              },
+              {
+                "cold": {
+                  "ms": 29.100000000034925,
+                  "height": 14257,
+                  "sessions": 100,
+                  "incidents": 50,
+                  "retainedSessions": 0,
+                  "retainedIncidents": 0
+                },
+                "unchanged": {
+                  "ms": 2.7000000000116415,
+                  "height": 14257,
+                  "sessions": 100,
+                  "incidents": 50,
+                  "retainedSessions": 100,
+                  "retainedIncidents": 50
+                },
+                "changed": {
+                  "ms": 3.1000000000349246,
+                  "height": 14257,
+                  "sessions": 100,
+                  "incidents": 50,
+                  "retainedSessions": 99,
+                  "retainedIncidents": 49
+                },
+                "jsHeapUsedBytesAfterGc": 1279740,
+                "domCounters": {
+                  "documents": 9,
+                  "nodes": 3927,
+                  "jsEventListeners": 343
+                }
+              },
+              {
+                "cold": {
+                  "ms": 28.79999999998836,
+                  "height": 14257,
+                  "sessions": 100,
+                  "incidents": 50,
+                  "retainedSessions": 0,
+                  "retainedIncidents": 0
+                },
+                "unchanged": {
+                  "ms": 2.800000000046566,
+                  "height": 14257,
+                  "sessions": 100,
+                  "incidents": 50,
+                  "retainedSessions": 100,
+                  "retainedIncidents": 50
+                },
+                "changed": {
+                  "ms": 2.699999999953434,
+                  "height": 14257,
+                  "sessions": 100,
+                  "incidents": 50,
+                  "retainedSessions": 99,
+                  "retainedIncidents": 49
+                },
+                "jsHeapUsedBytesAfterGc": 1279740,
+                "domCounters": {
+                  "documents": 9,
+                  "nodes": 3927,
+                  "jsEventListeners": 343
+                }
+              },
+              {
+                "cold": {
+                  "ms": 28.79999999998836,
+                  "height": 14257,
+                  "sessions": 100,
+                  "incidents": 50,
+                  "retainedSessions": 0,
+                  "retainedIncidents": 0
+                },
+                "unchanged": {
+                  "ms": 2.7000000000116415,
+                  "height": 14257,
+                  "sessions": 100,
+                  "incidents": 50,
+                  "retainedSessions": 100,
+                  "retainedIncidents": 50
+                },
+                "changed": {
+                  "ms": 3.2999999999883585,
+                  "height": 14257,
+                  "sessions": 100,
+                  "incidents": 50,
+                  "retainedSessions": 99,
+                  "retainedIncidents": 49
+                },
+                "jsHeapUsedBytesAfterGc": 1279740,
+                "domCounters": {
+                  "documents": 9,
+                  "nodes": 3927,
+                  "jsEventListeners": 343
+                }
+              },
+              {
+                "cold": {
+                  "ms": 29.199999999953434,
+                  "height": 14257,
+                  "sessions": 100,
+                  "incidents": 50,
+                  "retainedSessions": 0,
+                  "retainedIncidents": 0
+                },
+                "unchanged": {
+                  "ms": 3.199999999953434,
+                  "height": 14257,
+                  "sessions": 100,
+                  "incidents": 50,
+                  "retainedSessions": 100,
+                  "retainedIncidents": 50
+                },
+                "changed": {
+                  "ms": 3.400000000023283,
+                  "height": 14257,
+                  "sessions": 100,
+                  "incidents": 50,
+                  "retainedSessions": 99,
+                  "retainedIncidents": 49
+                },
+                "jsHeapUsedBytesAfterGc": 1279664,
+                "domCounters": {
+                  "documents": 9,
+                  "nodes": 3927,
+                  "jsEventListeners": 343
+                }
+              },
+              {
+                "cold": {
+                  "ms": 29.70000000001164,
+                  "height": 14257,
+                  "sessions": 100,
+                  "incidents": 50,
+                  "retainedSessions": 0,
+                  "retainedIncidents": 0
+                },
+                "unchanged": {
+                  "ms": 3.5,
+                  "height": 14257,
+                  "sessions": 100,
+                  "incidents": 50,
+                  "retainedSessions": 100,
+                  "retainedIncidents": 50
+                },
+                "changed": {
+                  "ms": 3.2000000000116415,
+                  "height": 14257,
+                  "sessions": 100,
+                  "incidents": 50,
+                  "retainedSessions": 99,
+                  "retainedIncidents": 49
+                },
+                "jsHeapUsedBytesAfterGc": 1279740,
+                "domCounters": {
+                  "documents": 9,
+                  "nodes": 3927,
+                  "jsEventListeners": 343
+                }
+              }
+            ]
+          },
+          {
+            "variant": "baseline",
+            "sessions": 1000,
+            "incidents": 500,
+            "timings": {
+              "cold": {
+                "n": 7,
+                "p50": 129.5,
+                "p95": 145.70000000001164,
+                "p99": 145.70000000001164,
+                "min": 127.09999999997672,
+                "max": 145.70000000001164
+              },
+              "unchanged": {
+                "n": 7,
+                "p50": 11.799999999988358,
+                "p95": 13.5,
+                "p99": 13.5,
+                "min": 10.799999999988358,
+                "max": 13.5
+              },
+              "changed": {
+                "n": 7,
+                "p50": 9.599999999976717,
+                "p95": 13.400000000023283,
+                "p99": 13.400000000023283,
+                "min": 8.400000000023283,
+                "max": 13.400000000023283
+              }
+            },
+            "jsHeapUsedBytesAfterGc": {
+              "n": 7,
+              "p50": 2685344,
+              "p95": 2685416,
+              "p99": 2685416,
+              "min": 2685268,
+              "max": 2685416
+            },
+            "allSamplesRenderedCompleteWorkload": true,
+            "raw": [
+              {
+                "cold": {
+                  "ms": 127.09999999997672,
+                  "height": 134761,
+                  "sessions": 1000,
+                  "incidents": 500,
+                  "retainedSessions": 0,
+                  "retainedIncidents": 0
+                },
+                "unchanged": {
+                  "ms": 11.400000000023283,
+                  "height": 134761,
+                  "sessions": 1000,
+                  "incidents": 500,
+                  "retainedSessions": 1000,
+                  "retainedIncidents": 500
+                },
+                "changed": {
+                  "ms": 8.900000000023283,
+                  "height": 134761,
+                  "sessions": 1000,
+                  "incidents": 500,
+                  "retainedSessions": 999,
+                  "retainedIncidents": 499
+                },
+                "jsHeapUsedBytesAfterGc": 2685268,
+                "domCounters": {
+                  "documents": 9,
+                  "nodes": 32193,
+                  "jsEventListeners": 3039
+                }
+              },
+              {
+                "cold": {
+                  "ms": 128.70000000001164,
+                  "height": 134761,
+                  "sessions": 1000,
+                  "incidents": 500,
+                  "retainedSessions": 0,
+                  "retainedIncidents": 0
+                },
+                "unchanged": {
+                  "ms": 11.799999999988358,
+                  "height": 134761,
+                  "sessions": 1000,
+                  "incidents": 500,
+                  "retainedSessions": 1000,
+                  "retainedIncidents": 500
+                },
+                "changed": {
+                  "ms": 10.5,
+                  "height": 134761,
+                  "sessions": 1000,
+                  "incidents": 500,
+                  "retainedSessions": 999,
+                  "retainedIncidents": 499
+                },
+                "jsHeapUsedBytesAfterGc": 2685344,
+                "domCounters": {
+                  "documents": 9,
+                  "nodes": 32193,
+                  "jsEventListeners": 3039
+                }
+              },
+              {
+                "cold": {
+                  "ms": 129.5,
+                  "height": 134761,
+                  "sessions": 1000,
+                  "incidents": 500,
+                  "retainedSessions": 0,
+                  "retainedIncidents": 0
+                },
+                "unchanged": {
+                  "ms": 12,
+                  "height": 134761,
+                  "sessions": 1000,
+                  "incidents": 500,
+                  "retainedSessions": 1000,
+                  "retainedIncidents": 500
+                },
+                "changed": {
+                  "ms": 8.400000000023283,
+                  "height": 134761,
+                  "sessions": 1000,
+                  "incidents": 500,
+                  "retainedSessions": 999,
+                  "retainedIncidents": 499
+                },
+                "jsHeapUsedBytesAfterGc": 2685416,
+                "domCounters": {
+                  "documents": 9,
+                  "nodes": 32193,
+                  "jsEventListeners": 3039
+                }
+              },
+              {
+                "cold": {
+                  "ms": 128.40000000002328,
+                  "height": 134761,
+                  "sessions": 1000,
+                  "incidents": 500,
+                  "retainedSessions": 0,
+                  "retainedIncidents": 0
+                },
+                "unchanged": {
+                  "ms": 11.5,
+                  "height": 134761,
+                  "sessions": 1000,
+                  "incidents": 500,
+                  "retainedSessions": 1000,
+                  "retainedIncidents": 500
+                },
+                "changed": {
+                  "ms": 10.799999999988358,
+                  "height": 134761,
+                  "sessions": 1000,
+                  "incidents": 500,
+                  "retainedSessions": 999,
+                  "retainedIncidents": 499
+                },
+                "jsHeapUsedBytesAfterGc": 2685284,
+                "domCounters": {
+                  "documents": 9,
+                  "nodes": 32193,
+                  "jsEventListeners": 3039
+                }
+              },
+              {
+                "cold": {
+                  "ms": 145.70000000001164,
+                  "height": 134761,
+                  "sessions": 1000,
+                  "incidents": 500,
+                  "retainedSessions": 0,
+                  "retainedIncidents": 0
+                },
+                "unchanged": {
+                  "ms": 10.799999999988358,
+                  "height": 134761,
+                  "sessions": 1000,
+                  "incidents": 500,
+                  "retainedSessions": 1000,
+                  "retainedIncidents": 500
+                },
+                "changed": {
+                  "ms": 13.400000000023283,
+                  "height": 134761,
+                  "sessions": 1000,
+                  "incidents": 500,
+                  "retainedSessions": 999,
+                  "retainedIncidents": 499
+                },
+                "jsHeapUsedBytesAfterGc": 2685400,
+                "domCounters": {
+                  "documents": 9,
+                  "nodes": 32193,
+                  "jsEventListeners": 3039
+                }
+              },
+              {
+                "cold": {
+                  "ms": 130,
+                  "height": 134761,
+                  "sessions": 1000,
+                  "incidents": 500,
+                  "retainedSessions": 0,
+                  "retainedIncidents": 0
+                },
+                "unchanged": {
+                  "ms": 12.199999999953434,
+                  "height": 134761,
+                  "sessions": 1000,
+                  "incidents": 500,
+                  "retainedSessions": 1000,
+                  "retainedIncidents": 500
+                },
+                "changed": {
+                  "ms": 8.599999999976717,
+                  "height": 134761,
+                  "sessions": 1000,
+                  "incidents": 500,
+                  "retainedSessions": 999,
+                  "retainedIncidents": 499
+                },
+                "jsHeapUsedBytesAfterGc": 2685416,
+                "domCounters": {
+                  "documents": 9,
+                  "nodes": 32193,
+                  "jsEventListeners": 3039
+                }
+              },
+              {
+                "cold": {
+                  "ms": 130.10000000003492,
+                  "height": 134761,
+                  "sessions": 1000,
+                  "incidents": 500,
+                  "retainedSessions": 0,
+                  "retainedIncidents": 0
+                },
+                "unchanged": {
+                  "ms": 13.5,
+                  "height": 134761,
+                  "sessions": 1000,
+                  "incidents": 500,
+                  "retainedSessions": 1000,
+                  "retainedIncidents": 500
+                },
+                "changed": {
+                  "ms": 9.599999999976717,
+                  "height": 134761,
+                  "sessions": 1000,
+                  "incidents": 500,
+                  "retainedSessions": 999,
+                  "retainedIncidents": 499
+                },
+                "jsHeapUsedBytesAfterGc": 2685284,
+                "domCounters": {
+                  "documents": 9,
+                  "nodes": 32193,
+                  "jsEventListeners": 3039
+                }
+              }
+            ]
+          },
+          {
+            "variant": "candidate",
+            "sessions": 1000,
+            "incidents": 500,
+            "timings": {
+              "cold": {
+                "n": 7,
+                "p50": 136,
+                "p95": 142.39999999996508,
+                "p99": 142.39999999996508,
+                "min": 133.79999999998836,
+                "max": 142.39999999996508
+              },
+              "unchanged": {
+                "n": 7,
+                "p50": 14,
+                "p95": 16,
+                "p99": 16,
+                "min": 12.299999999988358,
+                "max": 16
+              },
+              "changed": {
+                "n": 7,
+                "p50": 11.399999999965075,
+                "p95": 13.400000000023283,
+                "p99": 13.400000000023283,
+                "min": 11,
+                "max": 13.400000000023283
+              }
+            },
+            "jsHeapUsedBytesAfterGc": {
+              "n": 7,
+              "p50": 3022204,
+              "p95": 3022276,
+              "p99": 3022276,
+              "min": 3022000,
+              "max": 3022276
+            },
+            "allSamplesRenderedCompleteWorkload": true,
+            "raw": [
+              {
+                "cold": {
+                  "ms": 136,
+                  "height": 134857,
+                  "sessions": 1000,
+                  "incidents": 500,
+                  "retainedSessions": 0,
+                  "retainedIncidents": 0
+                },
+                "unchanged": {
+                  "ms": 14.800000000046566,
+                  "height": 134857,
+                  "sessions": 1000,
+                  "incidents": 500,
+                  "retainedSessions": 1000,
+                  "retainedIncidents": 500
+                },
+                "changed": {
+                  "ms": 13,
+                  "height": 134857,
+                  "sessions": 1000,
+                  "incidents": 500,
+                  "retainedSessions": 999,
+                  "retainedIncidents": 499
+                },
+                "jsHeapUsedBytesAfterGc": 3022132,
+                "domCounters": {
+                  "documents": 9,
+                  "nodes": 32277,
+                  "jsEventListeners": 3043
+                }
+              },
+              {
+                "cold": {
+                  "ms": 135.79999999998836,
+                  "height": 134857,
+                  "sessions": 1000,
+                  "incidents": 500,
+                  "retainedSessions": 0,
+                  "retainedIncidents": 0
+                },
+                "unchanged": {
+                  "ms": 12.299999999988358,
+                  "height": 134857,
+                  "sessions": 1000,
+                  "incidents": 500,
+                  "retainedSessions": 1000,
+                  "retainedIncidents": 500
+                },
+                "changed": {
+                  "ms": 11,
+                  "height": 134857,
+                  "sessions": 1000,
+                  "incidents": 500,
+                  "retainedSessions": 999,
+                  "retainedIncidents": 499
+                },
+                "jsHeapUsedBytesAfterGc": 3022204,
+                "domCounters": {
+                  "documents": 9,
+                  "nodes": 32277,
+                  "jsEventListeners": 3043
+                }
+              },
+              {
+                "cold": {
+                  "ms": 136.5,
+                  "height": 134857,
+                  "sessions": 1000,
+                  "incidents": 500,
+                  "retainedSessions": 0,
+                  "retainedIncidents": 0
+                },
+                "unchanged": {
+                  "ms": 12.900000000023283,
+                  "height": 134857,
+                  "sessions": 1000,
+                  "incidents": 500,
+                  "retainedSessions": 1000,
+                  "retainedIncidents": 500
+                },
+                "changed": {
+                  "ms": 11.299999999988358,
+                  "height": 134857,
+                  "sessions": 1000,
+                  "incidents": 500,
+                  "retainedSessions": 999,
+                  "retainedIncidents": 499
+                },
+                "jsHeapUsedBytesAfterGc": 3022204,
+                "domCounters": {
+                  "documents": 9,
+                  "nodes": 32277,
+                  "jsEventListeners": 3043
+                }
+              },
+              {
+                "cold": {
+                  "ms": 133.79999999998836,
+                  "height": 134857,
+                  "sessions": 1000,
+                  "incidents": 500,
+                  "retainedSessions": 0,
+                  "retainedIncidents": 0
+                },
+                "unchanged": {
+                  "ms": 12.799999999988358,
+                  "height": 134857,
+                  "sessions": 1000,
+                  "incidents": 500,
+                  "retainedSessions": 1000,
+                  "retainedIncidents": 500
+                },
+                "changed": {
+                  "ms": 13,
+                  "height": 134857,
+                  "sessions": 1000,
+                  "incidents": 500,
+                  "retainedSessions": 999,
+                  "retainedIncidents": 499
+                },
+                "jsHeapUsedBytesAfterGc": 3022000,
+                "domCounters": {
+                  "documents": 9,
+                  "nodes": 32277,
+                  "jsEventListeners": 3043
+                }
+              },
+              {
+                "cold": {
+                  "ms": 142.39999999996508,
+                  "height": 134857,
+                  "sessions": 1000,
+                  "incidents": 500,
+                  "retainedSessions": 0,
+                  "retainedIncidents": 0
+                },
+                "unchanged": {
+                  "ms": 16,
+                  "height": 134857,
+                  "sessions": 1000,
+                  "incidents": 500,
+                  "retainedSessions": 1000,
+                  "retainedIncidents": 500
+                },
+                "changed": {
+                  "ms": 11.300000000046566,
+                  "height": 134857,
+                  "sessions": 1000,
+                  "incidents": 500,
+                  "retainedSessions": 999,
+                  "retainedIncidents": 499
+                },
+                "jsHeapUsedBytesAfterGc": 3022276,
+                "domCounters": {
+                  "documents": 9,
+                  "nodes": 32277,
+                  "jsEventListeners": 3043
+                }
+              },
+              {
+                "cold": {
+                  "ms": 142.10000000003492,
+                  "height": 134857,
+                  "sessions": 1000,
+                  "incidents": 500,
+                  "retainedSessions": 0,
+                  "retainedIncidents": 0
+                },
+                "unchanged": {
+                  "ms": 14.799999999988358,
+                  "height": 134857,
+                  "sessions": 1000,
+                  "incidents": 500,
+                  "retainedSessions": 1000,
+                  "retainedIncidents": 500
+                },
+                "changed": {
+                  "ms": 13.400000000023283,
+                  "height": 134857,
+                  "sessions": 1000,
+                  "incidents": 500,
+                  "retainedSessions": 999,
+                  "retainedIncidents": 499
+                },
+                "jsHeapUsedBytesAfterGc": 3022000,
+                "domCounters": {
+                  "documents": 9,
+                  "nodes": 32277,
+                  "jsEventListeners": 3043
+                }
+              },
+              {
+                "cold": {
+                  "ms": 134.79999999998836,
+                  "height": 134857,
+                  "sessions": 1000,
+                  "incidents": 500,
+                  "retainedSessions": 0,
+                  "retainedIncidents": 0
+                },
+                "unchanged": {
+                  "ms": 14,
+                  "height": 134857,
+                  "sessions": 1000,
+                  "incidents": 500,
+                  "retainedSessions": 1000,
+                  "retainedIncidents": 500
+                },
+                "changed": {
+                  "ms": 11.399999999965075,
+                  "height": 134857,
+                  "sessions": 1000,
+                  "incidents": 500,
+                  "retainedSessions": 999,
+                  "retainedIncidents": 499
+                },
+                "jsHeapUsedBytesAfterGc": 3022204,
+                "domCounters": {
+                  "documents": 9,
+                  "nodes": 32277,
+                  "jsEventListeners": 3043
+                }
+              }
+            ]
+          },
+          {
+            "variant": "baseline",
+            "sessions": 2000,
+            "incidents": 1000,
+            "timings": {
+              "cold": {
+                "n": 7,
+                "p50": 269.1000000000349,
+                "p95": 285.5,
+                "p99": 285.5,
+                "min": 267.9000000000233,
+                "max": 285.5
+              },
+              "unchanged": {
+                "n": 7,
+                "p50": 18.5,
+                "p95": 20.70000000001164,
+                "p99": 20.70000000001164,
+                "min": 17.900000000023283,
+                "max": 20.70000000001164
+              },
+              "changed": {
+                "n": 7,
+                "p50": 15.600000000034925,
+                "p95": 16.600000000034925,
+                "p99": 16.600000000034925,
+                "min": 14.099999999976717,
+                "max": 16.600000000034925
+              }
+            },
+            "jsHeapUsedBytesAfterGc": {
+              "n": 7,
+              "p50": 4537692,
+              "p95": 4747740,
+              "p99": 4747740,
+              "min": 4532992,
+              "max": 4747740
+            },
+            "allSamplesRenderedCompleteWorkload": true,
+            "raw": [
+              {
+                "cold": {
+                  "ms": 285.5,
+                  "height": 268761,
+                  "sessions": 2000,
+                  "incidents": 1000,
+                  "retainedSessions": 0,
+                  "retainedIncidents": 0
+                },
+                "unchanged": {
+                  "ms": 18.20000000001164,
+                  "height": 268761,
+                  "sessions": 2000,
+                  "incidents": 1000,
+                  "retainedSessions": 2000,
+                  "retainedIncidents": 1000
+                },
+                "changed": {
+                  "ms": 15.200000000011642,
+                  "height": 268761,
+                  "sessions": 2000,
+                  "incidents": 1000,
+                  "retainedSessions": 1999,
+                  "retainedIncidents": 999
+                },
+                "jsHeapUsedBytesAfterGc": 4536056,
+                "domCounters": {
+                  "documents": 9,
+                  "nodes": 63693,
+                  "jsEventListeners": 6039
+                }
+              },
+              {
+                "cold": {
+                  "ms": 271.5999999999767,
+                  "height": 268761,
+                  "sessions": 2000,
+                  "incidents": 1000,
+                  "retainedSessions": 0,
+                  "retainedIncidents": 0
+                },
+                "unchanged": {
+                  "ms": 18.899999999965075,
+                  "height": 268761,
+                  "sessions": 2000,
+                  "incidents": 1000,
+                  "retainedSessions": 2000,
+                  "retainedIncidents": 1000
+                },
+                "changed": {
+                  "ms": 15.799999999988358,
+                  "height": 268761,
+                  "sessions": 2000,
+                  "incidents": 1000,
+                  "retainedSessions": 1999,
+                  "retainedIncidents": 999
+                },
+                "jsHeapUsedBytesAfterGc": 4532992,
+                "domCounters": {
+                  "documents": 9,
+                  "nodes": 63693,
+                  "jsEventListeners": 6039
+                }
+              },
+              {
+                "cold": {
+                  "ms": 269.1000000000349,
+                  "height": 268761,
+                  "sessions": 2000,
+                  "incidents": 1000,
+                  "retainedSessions": 0,
+                  "retainedIncidents": 0
+                },
+                "unchanged": {
+                  "ms": 19.399999999965075,
+                  "height": 268761,
+                  "sessions": 2000,
+                  "incidents": 1000,
+                  "retainedSessions": 2000,
+                  "retainedIncidents": 1000
+                },
+                "changed": {
+                  "ms": 16.600000000034925,
+                  "height": 268761,
+                  "sessions": 2000,
+                  "incidents": 1000,
+                  "retainedSessions": 1999,
+                  "retainedIncidents": 999
+                },
+                "jsHeapUsedBytesAfterGc": 4537692,
+                "domCounters": {
+                  "documents": 9,
+                  "nodes": 63693,
+                  "jsEventListeners": 6039
+                }
+              },
+              {
+                "cold": {
+                  "ms": 267.9000000000233,
+                  "height": 268761,
+                  "sessions": 2000,
+                  "incidents": 1000,
+                  "retainedSessions": 0,
+                  "retainedIncidents": 0
+                },
+                "unchanged": {
+                  "ms": 18.100000000034925,
+                  "height": 268761,
+                  "sessions": 2000,
+                  "incidents": 1000,
+                  "retainedSessions": 2000,
+                  "retainedIncidents": 1000
+                },
+                "changed": {
+                  "ms": 15.5,
+                  "height": 268761,
+                  "sessions": 2000,
+                  "incidents": 1000,
+                  "retainedSessions": 1999,
+                  "retainedIncidents": 999
+                },
+                "jsHeapUsedBytesAfterGc": 4747740,
+                "domCounters": {
+                  "documents": 9,
+                  "nodes": 63693,
+                  "jsEventListeners": 6039
+                }
+              },
+              {
+                "cold": {
+                  "ms": 270.1000000000349,
+                  "height": 268761,
+                  "sessions": 2000,
+                  "incidents": 1000,
+                  "retainedSessions": 0,
+                  "retainedIncidents": 0
+                },
+                "unchanged": {
+                  "ms": 18.5,
+                  "height": 268761,
+                  "sessions": 2000,
+                  "incidents": 1000,
+                  "retainedSessions": 2000,
+                  "retainedIncidents": 1000
+                },
+                "changed": {
+                  "ms": 14.099999999976717,
+                  "height": 268761,
+                  "sessions": 2000,
+                  "incidents": 1000,
+                  "retainedSessions": 1999,
+                  "retainedIncidents": 999
+                },
+                "jsHeapUsedBytesAfterGc": 4535500,
+                "domCounters": {
+                  "documents": 9,
+                  "nodes": 63693,
+                  "jsEventListeners": 6039
+                }
+              },
+              {
+                "cold": {
+                  "ms": 268.8999999999651,
+                  "height": 268761,
+                  "sessions": 2000,
+                  "incidents": 1000,
+                  "retainedSessions": 0,
+                  "retainedIncidents": 0
+                },
+                "unchanged": {
+                  "ms": 17.900000000023283,
+                  "height": 268761,
+                  "sessions": 2000,
+                  "incidents": 1000,
+                  "retainedSessions": 2000,
+                  "retainedIncidents": 1000
+                },
+                "changed": {
+                  "ms": 15.600000000034925,
+                  "height": 268761,
+                  "sessions": 2000,
+                  "incidents": 1000,
+                  "retainedSessions": 1999,
+                  "retainedIncidents": 999
+                },
+                "jsHeapUsedBytesAfterGc": 4539500,
+                "domCounters": {
+                  "documents": 9,
+                  "nodes": 63693,
+                  "jsEventListeners": 6039
+                }
+              },
+              {
+                "cold": {
+                  "ms": 268.20000000001164,
+                  "height": 268761,
+                  "sessions": 2000,
+                  "incidents": 1000,
+                  "retainedSessions": 0,
+                  "retainedIncidents": 0
+                },
+                "unchanged": {
+                  "ms": 20.70000000001164,
+                  "height": 268761,
+                  "sessions": 2000,
+                  "incidents": 1000,
+                  "retainedSessions": 2000,
+                  "retainedIncidents": 1000
+                },
+                "changed": {
+                  "ms": 15.700000000011642,
+                  "height": 268761,
+                  "sessions": 2000,
+                  "incidents": 1000,
+                  "retainedSessions": 1999,
+                  "retainedIncidents": 999
+                },
+                "jsHeapUsedBytesAfterGc": 4747468,
+                "domCounters": {
+                  "documents": 9,
+                  "nodes": 63693,
+                  "jsEventListeners": 6039
+                }
+              }
+            ]
+          },
+          {
+            "variant": "candidate",
+            "sessions": 2000,
+            "incidents": 1000,
+            "timings": {
+              "cold": {
+                "n": 7,
+                "p50": 289.69999999995343,
+                "p95": 300.70000000001164,
+                "p99": 300.70000000001164,
+                "min": 280.5,
+                "max": 300.70000000001164
+              },
+              "unchanged": {
+                "n": 7,
+                "p50": 21.800000000046566,
+                "p95": 23.29999999998836,
+                "p99": 23.29999999998836,
+                "min": 19.20000000001164,
+                "max": 23.29999999998836
+              },
+              "changed": {
+                "n": 7,
+                "p50": 19.599999999976717,
+                "p95": 20,
+                "p99": 20,
+                "min": 18.5,
+                "max": 20
+              }
+            },
+            "jsHeapUsedBytesAfterGc": {
+              "n": 7,
+              "p50": 4945852,
+              "p95": 4951776,
+              "p99": 4951776,
+              "min": 4816140,
+              "max": 4951776
+            },
+            "allSamplesRenderedCompleteWorkload": true,
+            "raw": [
+              {
+                "cold": {
+                  "ms": 295,
+                  "height": 268857,
+                  "sessions": 2000,
+                  "incidents": 1000,
+                  "retainedSessions": 0,
+                  "retainedIncidents": 0
+                },
+                "unchanged": {
+                  "ms": 21.20000000001164,
+                  "height": 268857,
+                  "sessions": 2000,
+                  "incidents": 1000,
+                  "retainedSessions": 2000,
+                  "retainedIncidents": 1000
+                },
+                "changed": {
+                  "ms": 18.5,
+                  "height": 268857,
+                  "sessions": 2000,
+                  "incidents": 1000,
+                  "retainedSessions": 1999,
+                  "retainedIncidents": 999
+                },
+                "jsHeapUsedBytesAfterGc": 4945640,
+                "domCounters": {
+                  "documents": 9,
+                  "nodes": 63777,
+                  "jsEventListeners": 6043
+                }
+              },
+              {
+                "cold": {
+                  "ms": 280.5,
+                  "height": 268857,
+                  "sessions": 2000,
+                  "incidents": 1000,
+                  "retainedSessions": 0,
+                  "retainedIncidents": 0
+                },
+                "unchanged": {
+                  "ms": 23.29999999998836,
+                  "height": 268857,
+                  "sessions": 2000,
+                  "incidents": 1000,
+                  "retainedSessions": 2000,
+                  "retainedIncidents": 1000
+                },
+                "changed": {
+                  "ms": 19.79999999998836,
+                  "height": 268857,
+                  "sessions": 2000,
+                  "incidents": 1000,
+                  "retainedSessions": 1999,
+                  "retainedIncidents": 999
+                },
+                "jsHeapUsedBytesAfterGc": 4945852,
+                "domCounters": {
+                  "documents": 9,
+                  "nodes": 63777,
+                  "jsEventListeners": 6043
+                }
+              },
+              {
+                "cold": {
+                  "ms": 289.69999999995343,
+                  "height": 268857,
+                  "sessions": 2000,
+                  "incidents": 1000,
+                  "retainedSessions": 0,
+                  "retainedIncidents": 0
+                },
+                "unchanged": {
+                  "ms": 22.5,
+                  "height": 268857,
+                  "sessions": 2000,
+                  "incidents": 1000,
+                  "retainedSessions": 2000,
+                  "retainedIncidents": 1000
+                },
+                "changed": {
+                  "ms": 19.899999999965075,
+                  "height": 268857,
+                  "sessions": 2000,
+                  "incidents": 1000,
+                  "retainedSessions": 1999,
+                  "retainedIncidents": 999
+                },
+                "jsHeapUsedBytesAfterGc": 4951776,
+                "domCounters": {
+                  "documents": 9,
+                  "nodes": 63777,
+                  "jsEventListeners": 6043
+                }
+              },
+              {
+                "cold": {
+                  "ms": 285.29999999998836,
+                  "height": 268857,
+                  "sessions": 2000,
+                  "incidents": 1000,
+                  "retainedSessions": 0,
+                  "retainedIncidents": 0
+                },
+                "unchanged": {
+                  "ms": 21.29999999998836,
+                  "height": 268857,
+                  "sessions": 2000,
+                  "incidents": 1000,
+                  "retainedSessions": 2000,
+                  "retainedIncidents": 1000
+                },
+                "changed": {
+                  "ms": 19.100000000034925,
+                  "height": 268857,
+                  "sessions": 2000,
+                  "incidents": 1000,
+                  "retainedSessions": 1999,
+                  "retainedIncidents": 999
+                },
+                "jsHeapUsedBytesAfterGc": 4950904,
+                "domCounters": {
+                  "documents": 9,
+                  "nodes": 63777,
+                  "jsEventListeners": 6043
+                }
+              },
+              {
+                "cold": {
+                  "ms": 288.3999999999651,
+                  "height": 268857,
+                  "sessions": 2000,
+                  "incidents": 1000,
+                  "retainedSessions": 0,
+                  "retainedIncidents": 0
+                },
+                "unchanged": {
+                  "ms": 19.20000000001164,
+                  "height": 268857,
+                  "sessions": 2000,
+                  "incidents": 1000,
+                  "retainedSessions": 2000,
+                  "retainedIncidents": 1000
+                },
+                "changed": {
+                  "ms": 19.599999999976717,
+                  "height": 268857,
+                  "sessions": 2000,
+                  "incidents": 1000,
+                  "retainedSessions": 1999,
+                  "retainedIncidents": 999
+                },
+                "jsHeapUsedBytesAfterGc": 4937340,
+                "domCounters": {
+                  "documents": 9,
+                  "nodes": 63777,
+                  "jsEventListeners": 6043
+                }
+              },
+              {
+                "cold": {
+                  "ms": 300.70000000001164,
+                  "height": 268857,
+                  "sessions": 2000,
+                  "incidents": 1000,
+                  "retainedSessions": 0,
+                  "retainedIncidents": 0
+                },
+                "unchanged": {
+                  "ms": 22.79999999998836,
+                  "height": 268857,
+                  "sessions": 2000,
+                  "incidents": 1000,
+                  "retainedSessions": 2000,
+                  "retainedIncidents": 1000
+                },
+                "changed": {
+                  "ms": 19.399999999965075,
+                  "height": 268857,
+                  "sessions": 2000,
+                  "incidents": 1000,
+                  "retainedSessions": 1999,
+                  "retainedIncidents": 999
+                },
+                "jsHeapUsedBytesAfterGc": 4816140,
+                "domCounters": {
+                  "documents": 9,
+                  "nodes": 63777,
+                  "jsEventListeners": 6043
+                }
+              },
+              {
+                "cold": {
+                  "ms": 290,
+                  "height": 268857,
+                  "sessions": 2000,
+                  "incidents": 1000,
+                  "retainedSessions": 0,
+                  "retainedIncidents": 0
+                },
+                "unchanged": {
+                  "ms": 21.800000000046566,
+                  "height": 268857,
+                  "sessions": 2000,
+                  "incidents": 1000,
+                  "retainedSessions": 2000,
+                  "retainedIncidents": 1000
+                },
+                "changed": {
+                  "ms": 20,
+                  "height": 268857,
+                  "sessions": 2000,
+                  "incidents": 1000,
+                  "retainedSessions": 1999,
+                  "retainedIncidents": 999
+                },
+                "jsHeapUsedBytesAfterGc": 4946640,
+                "domCounters": {
+                  "documents": 9,
+                  "nodes": 63777,
+                  "jsEventListeners": 6043
+                }
+              }
+            ]
+          }
+        ],
+        "browserVersion": "159.0.8154.6",
+        "elapsedSeconds": 26.98260921100001,
+        "complete": true
+      }
+    }
+  ],
+  "nextMeasurement": {
+    "status": "pending-hosted-measurement",
+    "candidateSourceSha256": {
+      "js": "06a09184f97093dddb0ef8abfbe89148545f4dfea54767b8a88f056508e2f4ee",
+      "html": "ee1083d6a7150cabbe039dba75898eb1f8a943af91a1e1b54d94deade551060a",
+      "css": "b586c91ac8006a140cd60796d0f87aea26dbdfe78eef3144dcc0af62dc28e3e0"
+    },
+    "benchmarkToolSha256": "27c5e08bbd804fa1b97da2b0db93a3e8eb7af77ee52b0268d68b7fdf7239f42c",
+    "changes": [
+      "Remove per-action ownership wrappers and redundant controls containers; resolve the focused row only when focus is inside its list.",
+      "Compare exact context directly against the existing retained model instead of duplicating context values into each fields array.",
+      "Classify each URL once, reuse exact URL-derived provider labels, and rebuild the label map from the complete current model so removed URLs are evicted."
+    ],
+    "validation": "Dashboard logic regressions, UI contract, JavaScript syntax, and no-fixed-polling checks pass locally. No actual browser benchmark has run on this optimization candidate yet.",
+    "claim": "No speed or memory gain is claimed until the unchanged hosted benchmark completes against these exact source hashes."
+  }
+}

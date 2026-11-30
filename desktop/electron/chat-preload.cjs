@@ -3,7 +3,6 @@
 const { ipcRenderer } = require('electron');
 
 (() => {
-  const VERSION = '0.25.0';
   const CONTEXT_OPEN = '[PROJECT CONSTELLATION LOCAL CONTEXT]';
   const CONTEXT_CLOSE = '[/PROJECT CONSTELLATION LOCAL CONTEXT]';
   const RESULT_OPEN = '[PC BUDDY TOOL RESULT]';
@@ -175,7 +174,7 @@ function sameConversation(first, second) {
   }
 
   function contextText(s) {
-    return `${CONTEXT_OPEN}\n${JSON.stringify({ version: 3, product: 'Project Constellation', source: 'electron-integrated-workspace', companionVersion: VERSION, nonce: s.nonce, expiresAt: s.expiresAt, tools: s.tools || [], contract: s.contract })}\n${CONTEXT_CLOSE}`;
+    return `${CONTEXT_OPEN}\n${JSON.stringify({ version: 3, product: 'Project Constellation', source: 'electron-integrated-workspace', companionVersion: s.version, nonce: s.nonce, expiresAt: s.expiresAt, tools: s.tools || [], contract: s.contract })}\n${CONTEXT_CLOSE}`;
   }
 
   function attachmentFile(attachment) {

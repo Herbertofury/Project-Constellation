@@ -13,6 +13,21 @@ SPEC.loader.exec_module(BUILDER)
 
 
 class PayloadBuilderTests(unittest.TestCase):
+    def test_computer_tools_version_and_release_provenance_must_match_installer(self):
+        manifest = {"version": "2.3.4", "constellationCommit": "a" * 40,
+                    "sourceDirty": False, "sourceFingerprint": "b" * 64}
+        BUILDER.verify_computer_tools_identity(manifest, "2.3.4", "a" * 40, True)
+        for version in ("2.3.3", "", None):
+            for clean in (False, True):
+                with self.subTest(version=version, clean=clean), self.assertRaisesRegex(ValueError, "version differs"):
+                    BUILDER.verify_computer_tools_identity({**manifest, "version": version}, "2.3.4", "a" * 40, clean)
+        for changed in ({"constellationCommit": "c" * 40}, {"sourceDirty": True}, {"sourceFingerprint": ""}):
+            with self.subTest(changed=changed), self.assertRaisesRegex(ValueError, "clean Constellation commit"):
+                BUILDER.verify_computer_tools_identity({**manifest, **changed}, "2.3.4", "a" * 40, True)
+            # Development builds retain their existing dirty-source option, but
+            # they still cannot silently package a different product version.
+            BUILDER.verify_computer_tools_identity({**manifest, **changed}, "2.3.4", "a" * 40, False)
+
     @staticmethod
     def pe(import_name=b"kernel32.dll"):
         data = bytearray(2048)
