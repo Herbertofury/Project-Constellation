@@ -48,6 +48,8 @@ async function pcxRecGetTab(id){try{return Number.isInteger(id)?await chrome.tab
 async function pcxRecMessage(id,msg){
   try{return await chrome.tabs.sendMessage(id,msg,{frameId:0})}
   catch(e){
+    // An action may have executed before its response was lost. Only reads retry.
+    if(msg.type!=='PC_SCHEDULE_RECOVERY_INSPECT')throw e;
     const t=await pcxRecGetTab(id);
     if(!t||!/^https:\/\/chatgpt\.com\//.test(t.url||t.pendingUrl||''))throw e;
     await chrome.scripting.executeScript({target:{tabId:id,frameIds:[0]},files:['src/scheduled-task-recovery-page.js']});
@@ -88,10 +90,15 @@ function pcxRecCounts(s){
 async function pcxRecAct(s,tab,session,action,key){
   const inc=s.incidents[session.key]||(s.incidents[session.key]={actions:{}});
   inc.actions||={};
-  if(inc.actions[key])return;
+  if(inc.actions[key]){session.status='AWAITING_PROGRESS_OR_REVIEW';return;}
   inc.actions[key]={at:pcxNow(),status:'INTENT_PERSISTED'};
   session.status='ACTION_INTENT_PERSISTED';
   await pcxRecSave(s);
+  const live=await pcxRecGetTab(tab);
+  const cfg=(await chrome.storage.local.get(PCX_RECOVERY_CONFIG))[PCX_RECOVERY_CONFIG];
+  if(cfg?.enabled===false||!live||live.status==='loading'||live.pendingUrl||live.url!==session.inspectedUrl){
+    inc.actions[key].status='CANCELLED_BEFORE_DISPATCH';session.status='STATE_CHANGED_BEFORE_ACTION';await pcxRecSave(s);return;
+  }
   const ack=await pcxRecMessage(tab,{type:'PC_SCHEDULE_RECOVERY_ACT',action,active:session}).catch(e=>({ok:false,reason:String(e.message)}));
   inc.actions[key].status=ack?.ok?'CLICK_DISPATCHED_NOT_VERIFIED':'NOT_EXECUTED_OR_UNCERTAIN';
   session.status=ack?.ok?'WAITING_FOR_RUN_EVIDENCE':'ACTION_NOT_VERIFIED';
@@ -105,15 +112,28 @@ async function pcxRecCycle(reason){
   s.lastReason=String(reason||'unknown');
   for(const [id,session] of Object.entries(s.sessions)){
     const tab=await pcxRecGetTab(Number(id));
-    if(!tab){delete s.sessions[id];continue}
+    if(!tab){session.status='RECOVERY_TAB_CLOSED';continue}
+    if(!/^https:\/\/chatgpt\.com\//.test(tab.url||'')||tab.pendingUrl){session.status='USER_NAVIGATED_AWAY';continue}
     if(tab.status==='loading')continue;
-    const x=await pcxRecMessage(Number(id),{type:'PC_SCHEDULE_RECOVERY_INSPECT',active:session});
+    let x;
+    try{x=await pcxRecMessage(Number(id),{type:'PC_SCHEDULE_RECOVERY_INSPECT',active:session})}
+    catch(e){session.status='INSPECTION_UNAVAILABLE';pcxRecAudit(s,'INSPECTION_ERROR',{task:session.title,reason:String(e.message)});continue;}
     const unsafe=pcxRecUnsafe(x);
     if(unsafe){session.status=unsafe;continue}
-    if(x.running){session.status='RUNNING_OBSERVED';if(s.incidents[session.key])s.incidents[session.key].healthy=true;continue}
-    if(x.completed){session.status='UI_COMPLETION_OBSERVED';if(s.incidents[session.key])s.incidents[session.key].healthy=true;delete s.sessions[id];continue}
+    if(!x.bound){session.status='TASK_BINDING_UNVERIFIED';continue;}
+    session.inspectedUrl=x.url||tab.url;
+    const incident=s.incidents[session.key]||(s.incidents[session.key]={actions:{},healthy:false,progressFingerprint:x.progressFingerprint||''});
+    if(x.running){
+      session.status='RUNNING_OBSERVED';
+      if(incident&&x.progressFingerprint&&x.progressFingerprint!==incident.progressFingerprint){incident.actions={};incident.progressFingerprint=x.progressFingerprint;incident.healthy=true;}
+      continue;
+    }
+    if(x.completed){session.status='UI_COMPLETION_OBSERVED';if(incident)incident.healthy=true;delete s.sessions[id];continue}
     if(x.action){
-      const k=session.key+'|'+x.action.kind+'|'+String(x.fingerprint||'current');
+      // Wording and button kind changes are the same unresolved continuation.
+      const k=session.key+'|continuation';
+      if(incident){incident.healthy=false;incident.progressFingerprint||=x.progressFingerprint||'';
+        if(Object.keys(incident.actions||{}).some(v=>v!==session.key+'|open'&&v!==k)){session.status='AWAITING_PROGRESS_OR_REVIEW';continue;}}
       await pcxRecAct(s,Number(id),session,x.action,k);
     }else session.status='NO_SAFE_CONTINUATION';
   }
@@ -140,12 +160,12 @@ async function pcxRecCycle(reason){
     await pcxRecSave(s);
     return s;
   }
-  const task=(x.tasks||[]).find(t=>t.attention&&t.openAction);
+  const task=(x.tasks||[]).find(t=>t.attention&&!t.paused&&t.openAction&&!Object.values(s.sessions).some(v=>v.key===[t.title,t.id,t.runId].join('|')));
   if(task){
     const key=[task.title,task.id,task.runId].join('|');
     const prior=s.incidents[key];
     if(!prior||prior.healthy){
-      const session={key,title:task.title,id:task.id,runId:task.runId,status:'OPENING_FOLLOWUP',openedAt:pcxNow()};
+      const session={key,title:task.title,id:task.id,runId:task.runId,conversationUrl:task.conversationUrl||'',inspectedUrl:x.url||tab.url,status:'OPENING_FOLLOWUP',openedAt:pcxNow()};
       s.sessions[tab.id]=session;
       s.incidents[key]={title:task.title,actions:{},healthy:false};
       await pcxRecAct(s,tab.id,session,task.openAction,key+'|open');
