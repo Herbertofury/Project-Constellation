@@ -40,11 +40,14 @@ with sync_playwright() as p:
     rendered=html.replace('<link rel="stylesheet" href="home.css">',f'<style>{css}</style>').replace('<script src="home.js"></script>','')
     page.set_content(rendered); page.add_script_tag(content=mock); page.add_script_tag(content=js); page.wait_for_timeout(160)
     page.locator('[data-view="attention"]').first.click(); page.wait_for_timeout(80)
-    assert page.locator('#approvalAutopilotBadge').text_content()=='MANUAL'
-    assert page.locator('#approvalAutopilotEnabled,#approvalRiskAcknowledged,#approvalFallbackAllowOnce').count()==0
+    assert page.locator('#approvalAutopilotBadge').text_content()=='TRUSTED AUTO'
+    assert page.locator('#approvalAutoApproveTrusted,#approvalAutoApproveAcknowledged,#approvalAutoAllowOnce').count()==3
+    assert page.locator('#approvalAutoApproveTrusted').is_checked() and page.locator('#approvalAutoApproveAcknowledged').is_checked()
     assert page.locator('.approval-autopilot-card a[href="agent-monitor.html"]').count()==1
     page.locator('#liveHealthShowHealthy').uncheck()
     page.locator('#liveHealthToolWatchdog').uncheck()
+    page.locator('#approvalAutoApproveTrusted').uncheck()
+    page.locator('#approvalAutoAllowOnce').uncheck()
     page.locator('#approvalAutoRecoverPaused').uncheck()
     page.wait_for_timeout(400)
     persisted=page.evaluate("()=>({approval:{...__summary.approvalAutopilot},liveHealth:{...__summary.liveHealth}})")
@@ -54,7 +57,7 @@ with sync_playwright() as p:
     assert page.locator('#approvalAutoRecoverPaused').is_checked() is False
     assert page.locator('#liveHealthShowHealthy').is_checked() is False
     assert page.locator('#liveHealthToolWatchdog').is_checked() is False
-    assert page.locator('input[role="switch"] + .toggle-switch').count()==13
+    assert page.locator('input[role="switch"] + .toggle-switch').count()==16
     page.locator('#saveLiveHealthSettings').click(); page.locator('#saveApprovalSettings').click(); page.wait_for_timeout(220)
     assert 'Saved at' in page.locator('#liveHealthSettingsStatus').text_content()
     assert 'Saved at' in page.locator('#approvalSettingsStatus').text_content()
@@ -63,7 +66,7 @@ with sync_playwright() as p:
     msgs=page.evaluate("()=>__messages.map(m=>({type:m.type,mode:m.mode,settings:m.settings}))")
     starts=[m for m in msgs if m['type']=='PC_APPROVAL_RECOVERY_START']
     assert not starts
-    assert persisted['approval']['backgroundRecovery'] is False
+    assert persisted['approval']['backgroundRecovery'] is True
     page.locator('#fixAllBlockedChats').click(); page.wait_for_timeout(120)
     msgs=page.evaluate("()=>__messages.map(m=>({type:m.type,mode:m.mode,settings:m.settings}))")
     starts=[m for m in msgs if m['type']=='PC_APPROVAL_RECOVERY_START']
@@ -78,7 +81,9 @@ with sync_playwright() as p:
     reloaded.set_content(rendered); reloaded.add_script_tag(content=reload_mock); reloaded.add_script_tag(content=js); reloaded.wait_for_timeout(180)
     reloaded.locator('[data-view="attention"]').first.click(); reloaded.wait_for_timeout(80)
     assert reloaded.locator('#approvalAutopilotBadge').text_content()=='MANUAL'
-    assert reloaded.locator('#approvalAutopilotEnabled,#approvalRiskAcknowledged,#approvalFallbackAllowOnce').count()==0
+    assert reloaded.locator('#approvalAutoApproveTrusted,#approvalAutoApproveAcknowledged,#approvalAutoAllowOnce').count()==3
+    assert not reloaded.locator('#approvalAutoApproveTrusted').is_checked()
+    assert not reloaded.locator('#approvalAutoAllowOnce').is_checked()
     assert reloaded.locator('#approvalAutoRecoverPaused').is_checked() is False
     assert reloaded.locator('#liveHealthShowHealthy').is_checked() is False
     assert reloaded.locator('#liveHealthToolWatchdog').is_checked() is False
