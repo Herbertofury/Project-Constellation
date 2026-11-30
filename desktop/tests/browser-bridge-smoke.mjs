@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import fsp from 'node:fs/promises';
 import { createBrowserBridge } from '../src/browser-bridge.mjs';
+const extensionVersion=JSON.parse(await fsp.readFile(new URL('../../extension/manifest.json',import.meta.url),'utf8')).version;
 
 const root = await fsp.mkdtemp(path.join(os.tmpdir(), 'cc-bridge-smoke-'));
 process.env.CONSTELLATION_COMMANDER_HOME = path.join(root, 'home');
@@ -34,13 +35,13 @@ try {
   assert.equal(staleHealth.body.companionVersionMatch, false);
 
   const hello = await json(`${base}/v1/companion/hello`, {
-    method: 'POST', headers: { origin, 'content-type': 'application/json' }, body: JSON.stringify({ version: '0.25.0', extensionId: 'geljambmkfjkhodgkpjhnmfojkpcamig' })
+    method: 'POST', headers: { origin, 'content-type': 'application/json' }, body: JSON.stringify({ version: extensionVersion, extensionId: 'geljambmkfjkhodgkpjhnmfojkpcamig' })
   });
   assert.equal(hello.status, 200);
   assert.equal(hello.body.ok, true);
   const healthAfterHello = await json(`${base}/health`);
   assert.equal(healthAfterHello.body.companionConnected, true);
-  assert.equal(healthAfterHello.body.companionVersion, '0.25.0');
+  assert.equal(healthAfterHello.body.companionVersion, extensionVersion);
   assert.equal(healthAfterHello.body.companionVersionMatch, true);
   assert.equal(healthAfterHello.body.companionExtensionId, 'geljambmkfjkhodgkpjhnmfojkpcamig');
 

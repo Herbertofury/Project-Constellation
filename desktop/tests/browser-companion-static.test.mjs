@@ -2,12 +2,13 @@ import assert from 'node:assert/strict';
 import fsp from 'node:fs/promises';
 
 const manifest = JSON.parse(await fsp.readFile(new URL('../../extension/manifest.json', import.meta.url), 'utf8'));
+const desktopPackage = JSON.parse(await fsp.readFile(new URL('../package.json', import.meta.url), 'utf8'));
 const background = await fsp.readFile(new URL('../../extension/src/local-work-controller.js', import.meta.url), 'utf8');
 const pageHook = await fsp.readFile(new URL('../../extension/src/local-work-page-hook.js', import.meta.url), 'utf8');
 const content = await fsp.readFile(new URL('../../extension/src/local-work-content.js', import.meta.url), 'utf8');
 
 assert.equal(manifest.manifest_version, 3);
-assert.equal(manifest.version, '0.25.0');
+assert.equal(manifest.version, desktopPackage.version);
 assert.ok(typeof manifest.key === 'string' && manifest.key.length > 300);
 assert.match(await fsp.readFile(new URL('../src/browser-bridge.mjs', import.meta.url), 'utf8'), /geljambmkfjkhodgkpjhnmfojkpcamig/);
 assert.ok(manifest.content_scripts.length >= 2);
