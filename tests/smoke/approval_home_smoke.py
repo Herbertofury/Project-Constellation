@@ -48,7 +48,6 @@ with sync_playwright() as p:
     page.locator('#liveHealthToolWatchdog').uncheck()
     page.locator('#approvalAutoApproveTrusted').uncheck()
     page.locator('#approvalAutoAllowOnce').uncheck()
-    page.locator('#approvalAutoRecoverPaused').uncheck()
     page.wait_for_timeout(400)
     assert page.locator('#approvalAutoRecoverPaused').is_checked() is False
     assert page.locator('#approvalAutoApproveTrusted').is_checked() is False

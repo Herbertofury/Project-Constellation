@@ -45,7 +45,7 @@ const releaseDir = path.join(outputRoot, `v${version}`);
 try {
   const copy = (file, name = path.basename(file)) => fs.copyFileSync(file, path.join(staging, name));
   writeDirectoryFilesZip({source: path.join(root, 'build', 'unpacked'), target: path.join(staging, `Project-Constellation-v${version}-Extension.zip`)});
-  writeExactGitSourceZip({repoRoot: root, commit, target: path.join(staging, `Project-Constellation-v${version}-source.zip`)});
+  await writeExactGitSourceZip({repoRoot: root, commit, target: path.join(staging, `Project-Constellation-v${version}-source.zip`)});
   const publishedDesktop = stageWindowsDesktop(staging, desktop, version);
   copy(setup.setup);
   copy(notesSource);

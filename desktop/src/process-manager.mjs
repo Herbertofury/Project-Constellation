@@ -9,7 +9,7 @@ import {assertAllowedPath,assertCommandAllowed} from './policy.mjs';
 const execFileAsync=promisify(execFile);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const terminalStates=new Set(['finished','failed','terminated','timed_out','interrupted']);
-function snapshot(s){return {session_id:s.id,pid:s.pid??null,command:s.command,cwd:s.cwd,status:s.status,startedAt:s.startedAt,finishedAt:s.finishedAt??null,exitCode:s.exitCode??null,error:s.error??null};}
+function snapshot(s){return {session_id:s.id,pid:s.pid??null,command:s.command,cwd:s.cwd,terminal:s.terminal===true,status:s.status,startedAt:s.startedAt,finishedAt:s.finishedAt??null,exitCode:s.exitCode??null,error:s.error??null};}
 function persist(s){
   s.persistQueue=(s.persistQueue||Promise.resolve()).catch(()=>{}).then(async()=>{
     const tmp=`${s.metaPath}.tmp`;
@@ -113,7 +113,7 @@ exit $pcExitCode
 `;
   return {exe,args:['-NoLogo','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',scriptPath],scriptPath,scriptContent};
 }
-export async function startManagedProcess(args,config,state,canContinue){
+export async function startManagedProcess(args,config,state,canContinue,internalOptions={}){
   assertCommandAllowed(args.command,config);
   const roots=Array.isArray(config.allowedRoots)?config.allowedRoots:[];
   const cwd=assertAllowedPath(args.cwd||roots.find(x=>x!=='*')||os.homedir(),config);
@@ -140,8 +140,15 @@ export async function startManagedProcess(args,config,state,canContinue){
     if(spec.scriptPath)await fs.rm(spec.scriptPath,{force:true}).catch(()=>{});
     throw error;
   }
-  const child=spawn(spec.exe,spec.args,{cwd,stdio:['pipe','pipe','pipe'],windowsHide:true,detached:process.platform!=='win32'});
-  const s={id,pid:child.pid,child,command:args.command,cwd,logPath,metaPath:path.join(dir,`${id}.json`),status:'starting',startedAt:new Date().toISOString(),readCursor:0,readBytes:0,exitCode:null,writeQueue:Promise.resolve()};state.processes.set(id,s);
+  const env={...process.env};
+  for(const key of internalOptions.envToDelete||[])if(typeof key==='string'&&/^[A-Za-z_][A-Za-z0-9_]*$/.test(key))delete env[key];
+  let child;
+  try{
+    child=internalOptions.pty===true
+      ?await (await import('./pty-process.mjs')).spawnPtyProcess(spec,{cwd,env,cols:internalOptions.cols,rows:internalOptions.rows})
+      :spawn(spec.exe,spec.args,{cwd,env,stdio:['pipe','pipe','pipe'],windowsHide:true,detached:process.platform!=='win32'});
+  }catch(error){if(spec.scriptPath)await fs.rm(spec.scriptPath,{force:true}).catch(()=>{});throw new Error(`Could not start terminal: ${error.message}`);}
+  const s={id,pid:child.pid,child,terminal:internalOptions.pty===true,command:args.command,cwd,logPath,metaPath:path.join(dir,`${id}.json`),status:'starting',startedAt:new Date().toISOString(),readCursor:0,readBytes:0,exitCode:null,writeQueue:Promise.resolve()};state.processes.set(id,s);
   let resolveClosed;
   s.closed = new Promise(resolve => { resolveClosed = resolve; });
   // A single write chain preserves stream delivery order and drains before completion.
@@ -188,11 +195,14 @@ export async function readManagedOutput(s,args={}){
     const lines=bytes.toString('utf8').split(/\r?\n/),offset=Number(args.offset),start=offset<0?Math.max(0,lines.length+offset):offset;
     const end=Number(args.length)>0?start+Number(args.length):lines.length;output=lines.slice(start,end).join('\n');nextOffset=Math.min(end,lines.length);
   }
-  return {session_id:s.id,status:s.status,pid:s.pid??null,exit_code:s.exitCode,output,next_offset:nextOffset,cursor_unit:incremental?'bytes':'lines',error:s.error||null};
+  return {session_id:s.id,status:s.status,terminal:s.terminal===true,pid:s.pid??null,exit_code:s.exitCode,output,next_offset:nextOffset,cursor_unit:incremental?'bytes':'lines',error:s.error||null};
 }
 export async function interactManagedProcess(s,args={}){
   if(s.status!=='running'||!s.child?.stdin?.writable)throw new Error('Session is not running');
-  const text=String(args.input??'');await new Promise((resolve,reject)=>s.child.stdin.write(text+(text.endsWith('\n')?'':'\n'),e=>e?reject(e):resolve()));
+  if(args.cols!==undefined||args.rows!==undefined){if(!s.terminal)throw new Error('Session is not a terminal.');s.child.resize(args.cols,args.rows);}
+  const text=String(args.input??'');
+  if(text||args.raw!==true)await new Promise((resolve,reject)=>s.child.stdin.write(text+(args.raw===true||text.endsWith('\n')?'':'\n'),e=>e?reject(e):resolve()));
+  if(args.read===false)return {session_id:s.id,status:s.status,terminal:s.terminal===true};
   return readManagedOutput(s,{wait_ms:args.wait_ms??100});
 }
 export async function stopManagedProcess(s,status='terminated'){

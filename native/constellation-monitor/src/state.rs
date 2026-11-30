@@ -1078,6 +1078,43 @@ mod tests {
     }
 
     #[test]
+    fn activity_focus_rejects_context_replacement_and_routes_only_exact_target() {
+        let mut store = Store::default();
+        let owner = store.hello(&hello("chrome"), 1000).unwrap();
+        store
+            .observe(&owner, &event("running", 1001), 1001)
+            .unwrap();
+        let view = crate::activity::View::from_snapshot(
+            &store.snapshot(),
+            &crate::activity::Settings::default(),
+            1002,
+        );
+        let target = view.rows[0].target.clone();
+        let (_, route) = store.focus_exact(&target).unwrap();
+        assert_eq!(route["data"]["runId"], "run");
+        assert_eq!(route["data"]["url"], "https://chatgpt.com/c/test");
+        for field in ["documentId", "runId", "url"] {
+            let mut other = event("running", 1003);
+            other[field] = json!(if field == "url" {
+                "https://chatgpt.com/c/another"
+            } else {
+                "replacement"
+            });
+            let mut changed = store.clone();
+            changed.observe(&owner, &other, 1003).unwrap();
+            assert!(
+                changed.focus_exact(&target).is_err(),
+                "accepted changed {field}"
+            );
+        }
+        let mut wrong_profile = target.clone();
+        wrong_profile.profile_id = "other".into();
+        assert!(store.focus_exact(&wrong_profile).is_err());
+        store.disconnect(&owner, 1004);
+        assert!(store.focus_exact(&target).is_err());
+    }
+
+    #[test]
     fn shared_alert_preferences_initialize_once_merge_and_survive_restart() {
         let mut store = Store::default();
         assert!(store.snapshot()["alertSettings"].is_null());

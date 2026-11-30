@@ -30,6 +30,8 @@ export async function createCommanderServer(overrides={}) {
       });
       const cleanup=(async()=>{
         const operations=[
+          state.sessionHistoryReady?.then(service=>service.close()),
+          state.sessionHistoryFederationReady?.then(service=>service.close()),
           closeComputerUseHelper().then(result=>{if(result?.stopped===false)throw new Error(result.reason);}),
           ...[...state.processes.values()].filter(session=>session.child).map(session=>stopManagedProcess(session)),
           ...[...state.tasks.jobs.values()].map(task=>task._run).filter(Boolean),
@@ -77,7 +79,7 @@ export async function createCommanderServer(overrides={}) {
       if(method==='tools/call'){
         const name=msg.params?.name; if(typeof name!=='string') return send(res,400,rpcError(id,-32602,'Invalid params: missing tool name'));
         try {
-          const data=await callTool(name,msg.params?.arguments||{});
+          const data=await callTool(name,msg.params?.arguments||{},{owner:'mcp'});
           const attachments=Array.isArray(data?._attachments)?data._attachments:[];
           const structured=(data&&typeof data==='object')?{...data}:data;
           if(structured&&typeof structured==='object') delete structured._attachments;

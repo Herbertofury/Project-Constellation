@@ -116,6 +116,7 @@ async function stopOwnedRuntime() {
     ['native computer tools', () => stopOwnedComputerLink()],
   ];
   if (runtime) {
+    work.push(['session index',async()=>{const service=await runtime.state.sessionHistoryReady;await service?.close();const federation=await runtime.state.sessionHistoryFederationReady;federation?.close();}]);
     work.push(['computer-use helper', () => importEsm('src/computer-use.mjs').then(module => module.closeComputerUseHelper())]);
     for (const child of runtime.state.processes.values()) if (child.child) {
       work.push([`process ${child.id}`, () => importEsm('src/process-manager.mjs').then(module => module.stopManagedProcess(child))]);
@@ -199,6 +200,7 @@ async function persistConfigChange(key, value) {
     const next = {...runtime.config,[key]:actual};
     await runtime.saveConfig(runtime.configPath,next);
     Object.assign(runtime.config,next);
+    if(['allowedRoots','defaultShell'].includes(key))await runtime.state.sessionHistory?.permissionsChanged();
     emitShell('config-changed',{key,value:actual,config:safeConfig()});
     if(chatView && !chatView.webContents.isDestroyed())chatView.webContents.send('cc:config-changed',safeConfig());
     return actual;
@@ -229,6 +231,7 @@ async function createRuntime() {
   const loaded = await loadConfig();
   const state = createRuntimeState(loaded.dir);
   state.onTaskChange=detail=>emitShell('task-progress',detail);
+  state.onSessionHistoryChange=detail=>emitShell('session-history-progress',detail);
   const { recoverProcesses } = await importEsm('src/process-manager.mjs');
   await recoverProcesses(state);
   const callTool = createToolHandler({
@@ -270,7 +273,7 @@ async function executeShellTool(tool, args = {}, context = {}) {
   const started = Date.now();
   emitShell('tool-start', { id, tool, args: Object.keys(args || {}), source: 'shell' });
   try {
-    const result = await runtime.callTool(tool, args, { ...context, canContinue: async () => {
+    const result = await runtime.callTool(tool, args, { owner:'shell', ...context, canContinue: async () => {
       if (quitCleanup || runtime.state.shuttingDown) throw new Error('Application shutdown requested; task paused.');
       await context.canContinue?.();
     } });

@@ -8,12 +8,14 @@ let serial = Promise.resolve();
 
 async function validate(message, sender) {
   const route = core.route(message.route);
-  if (!route || sender?.frameId !== 0 || !Number.isInteger(sender?.tab?.id) || core.route(sender.url) !== route || core.route(sender.tab.url) !== route) throw new Error('Approval context is not the current top-frame conversation.');
+  if (!route || sender?.frameId !== 0 || typeof sender.documentId !== 'string' || !sender.documentId || !Number.isInteger(sender?.tab?.id) || core.route(sender.url) !== route || core.route(sender.tab.url) !== route) throw new Error('Approval context is not the current top-frame conversation.');
   const tab = await chrome.tabs.get(sender.tab.id);
   if (core.route(tab?.url) !== route || tab?.discarded) throw new Error('Approval conversation changed or became unavailable.');
   const stored = await chrome.storage.local.get(SETTINGS);
   const grant = core.classify(message);
-  if (!core.permitted(stored?.[SETTINGS]?.approvalAutopilot, grant)) throw new Error('Acknowledged approval policy does not permit this exact control.');
+  if (!grant || (message.action !== 'deny' && !core.permitted(stored?.[SETTINGS]?.approvalAutopilot, grant))) throw new Error('Acknowledged approval policy does not permit this exact control.');
+  const current = await chrome.tabs.get(sender.tab.id);
+  if (core.route(current?.url) !== route || current?.discarded) throw new Error('Approval conversation changed while policy was being checked.');
   return { route, grant, key:core.requestKey(message) };
 }
 
@@ -24,7 +26,15 @@ export async function handleApprovalContinuity(message, sender) {
     const stored = await chrome.storage.local.get(KEY);
     const journal = stored?.[KEY] || { version:1, requests:{} };
     if (journal.version !== 1 || !journal.requests || typeof journal.requests !== 'object' || Array.isArray(journal.requests)) throw new Error('Approval journal requires manual review.');
+    const exists = Object.prototype.hasOwnProperty.call(journal.requests,key);
     const previous = journal.requests[key];
+    if (exists && (!previous || typeof previous !== 'object')) throw new Error('Approval intent record is corrupt; manual review required.');
+    if (message.action === 'deny' && !previous) {
+      if (Object.keys(journal.requests).length >= MAX_REQUESTS) return {ok:false,action:'manual-review',reason:'Approval journal is full.'};
+      journal.requests[key] = { state:'denied', connector:grant.connector, scope:grant.scope, route, epoch:message.epoch, requestId:String(message.requestId || ''), tabId:sender.tab.id, documentId:String(sender.documentId || ''), at:Date.now() };
+      await chrome.storage.local.set({[KEY]:journal});
+      return {ok:true};
+    }
     if (message.action === 'reserve') {
       if (previous) return { ok:false, action:'manual-review', reason:'This request already has a durable approval intent; uncertain or completed actions are never replayed.' };
       if (Object.keys(journal.requests).length >= MAX_REQUESTS) return { ok:false, action:'manual-review', reason:'Approval journal is full; review and export it before clearing records.' };

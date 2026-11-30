@@ -2,7 +2,11 @@
 //! browser lease, starts another broker, or treats old activity as live work.
 use crate::{now_ms, platform};
 use serde_json::{Value, json};
-use std::{collections::BTreeMap, io, path::Path};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    io,
+    path::Path,
+};
 
 #[cfg(windows)]
 mod windows;
@@ -111,7 +115,22 @@ fn text(value: &Value, name: &str) -> String {
 
 impl View {
     pub fn from_snapshot(snapshot: &Value, settings: &Settings, now: u64) -> Self {
+        let unresolved: BTreeSet<_> = snapshot["incidents"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|incident| incident.get("resolvedAt").is_none_or(Value::is_null))
+            .filter_map(|incident| {
+                Some((
+                    incident["sessionId"].as_str()?,
+                    incident["documentId"].as_str()?,
+                    incident["runId"].as_str()?,
+                    incident["url"].as_str()?,
+                ))
+            })
+            .collect();
         let mut sources: BTreeMap<(String, String), usize> = BTreeMap::new();
+        let mut unresolved_contexts = BTreeSet::new();
         let mut sessions: BTreeMap<(String, String, String, String, String), &Value> =
             BTreeMap::new();
         for session in snapshot["sessions"].as_array().into_iter().flatten() {
@@ -124,6 +143,14 @@ impl View {
                 text(session, "documentId"),
                 text(session, "runId"),
             );
+            if unresolved.contains(&(
+                session["sessionId"].as_str().unwrap_or(""),
+                key.3.as_str(),
+                key.4.as_str(),
+                key.2.as_str(),
+            )) {
+                unresolved_contexts.insert(key.clone());
+            }
             let priority = |s: &Value| {
                 (
                     s["connected"].as_bool().unwrap_or(false),
@@ -144,7 +171,9 @@ impl View {
                 .or_insert(next);
         }
         let mut result = Self::default();
-        for ((browser, profile_id, url, document_id, run_id), session) in sessions {
+        for (key, session) in sessions {
+            let retained_attention = unresolved_contexts.contains(&key);
+            let (browser, profile_id, url, document_id, run_id) = key;
             let raw_status = session["status"].as_str().unwrap_or("unknown");
             let connected = session["connected"].as_bool().unwrap_or(false);
             let observed = session["observedAt"].as_u64().unwrap_or(0);
@@ -161,7 +190,8 @@ impl View {
                     | "failed"
                     | "cancelled"
                     | "incomplete"
-            ) || stale;
+            ) || stale
+                || retained_attention;
             let status = if !connected {
                 "Offline"
             } else if raw_status == "suspended" {
@@ -276,6 +306,16 @@ pub struct Publisher {
 }
 
 impl Publisher {
+    pub fn status(&self) -> Value {
+        #[cfg(windows)]
+        {
+            self.inner.status()
+        }
+        #[cfg(not(windows))]
+        {
+            json!({"available":false,"running":false,"error":null})
+        }
+    }
     pub fn publish(&self, snapshot: Value, settings: Settings) {
         #[cfg(windows)]
         self.inner.publish(snapshot, settings);
@@ -375,6 +415,25 @@ mod tests {
         );
     }
     #[test]
+    fn stopped_and_queued_lifecycles_never_render_as_completed_or_running() {
+        let states = [
+            ("failed", "Failed", true),
+            ("cancelled", "Cancelled", true),
+            ("incomplete", "Incomplete", true),
+            ("waiting_for_user", "Input needed", true),
+            ("queued", "Queued", false),
+            ("completed", "Provider complete", false),
+        ];
+        for (status, label, attention) in states {
+            let snapshot = json!({"sessions":[row("a",status,status)]});
+            let view = View::from_snapshot(&snapshot, &Settings::default(), 1001);
+            assert_eq!(view.rows[0].status, label);
+            assert_eq!(view.rows[0].attention, attention);
+            assert_eq!(view.running, 0);
+            assert_eq!(view.next_deadline, None);
+        }
+    }
+    #[test]
     fn all_records_survive_and_offline_or_suspended_sources_cannot_focus() {
         let rows = (0..128)
             .map(|n| {
@@ -405,5 +464,31 @@ mod tests {
             }
         );
         assert!(original.private);
+    }
+
+    #[test]
+    fn suspended_unresolved_issue_stays_in_attention_without_borrowing_another_context() {
+        let snapshot = json!({"sessions":[row("p","s","suspended")],"incidents":[{"sessionId":"s","documentId":"document-secret","runId":"run-secret","url":"https://chatgpt.com/c/private","resolvedAt":null}]});
+        let view = View::from_snapshot(&snapshot, &Settings::default(), 2000);
+        assert_eq!(view.attention, 1);
+        assert!(!view.rows[0].focusable);
+        let mut changed = snapshot;
+        changed["incidents"][0]["documentId"] = json!("another");
+        assert_eq!(
+            View::from_snapshot(&changed, &Settings::default(), 2000).attention,
+            0
+        );
+    }
+
+    #[test]
+    fn unresolved_attention_survives_duplicate_sensor_selection() {
+        let mut current = row("p", "new", "idle");
+        current["observedAt"] = json!(1100);
+        let snapshot = json!({"sessions":[row("p","old","suspended"),current,row("other-profile","unrelated","idle")],"incidents":[{"sessionId":"old","documentId":"document-secret","runId":"run-secret","url":"https://chatgpt.com/c/private","resolvedAt":null}]});
+        let view = View::from_snapshot(&snapshot, &Settings::default(), 2000);
+        assert_eq!(view.rows.len(), 2);
+        assert_eq!(view.attention, 1);
+        assert_eq!(view.rows[0].target.session_id, "new");
+        assert!(!view.rows[1].attention);
     }
 }

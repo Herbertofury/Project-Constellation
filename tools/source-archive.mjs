@@ -3,8 +3,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
-import {spawnSync} from 'node:child_process';
-import {fileURLToPath, pathToFileURL} from 'node:url';
+import {spawn, spawnSync} from 'node:child_process';
+import {pathToFileURL} from 'node:url';
 
 function run(repoRoot, command, args, options = {}) {
   const result = spawnSync(command, args, {cwd: repoRoot, ...options});
@@ -17,22 +17,126 @@ function run(repoRoot, command, args, options = {}) {
 }
 
 function sha256(file) {
-  return crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+  const hash = crypto.createHash('sha256');
+  const buffer = Buffer.allocUnsafe(1024 * 1024);
+  const descriptor = fs.openSync(file, 'r');
+  try {
+    for (let length; (length = fs.readSync(descriptor, buffer, 0, buffer.length, null)) > 0;) hash.update(buffer.subarray(0, length));
+  } finally { fs.closeSync(descriptor); }
+  return hash.digest('hex');
 }
 
 function parseTree(buffer) {
-  return buffer.toString('utf8').split('\0').filter(Boolean).map(record => {
+  const decoded = new TextDecoder('utf-8', {fatal:true}).decode(buffer);
+  if (decoded && !decoded.endsWith('\0')) throw new Error('Truncated git ls-tree record.');
+  const paths = new Set();
+  return decoded.split('\0').filter(Boolean).map(record => {
     const tab = record.indexOf('\t');
     if (tab < 0) throw new Error(`Malformed git ls-tree record: ${record}`);
     const [mode, type, object] = record.slice(0, tab).split(' ');
     const filePath = record.slice(tab + 1);
     if (type !== 'blob') throw new Error(`Unsupported git tree entry type ${type}: ${filePath}`);
     if (!['100644', '100755'].includes(mode)) throw new Error(`Unsupported git file mode ${mode}: ${filePath}`);
-    if (!filePath || path.isAbsolute(filePath) || filePath.split('/').includes('..') || /[\r\n]/.test(filePath) || filePath.startsWith('-')) {
+    if (!/^[a-f0-9]{40}$|^[a-f0-9]{64}$/.test(object) || record.slice(0, tab) !== `${mode} ${type} ${object}`) throw new Error('Malformed git object identity.');
+    const parts = filePath.split('/');
+    if (!filePath || path.isAbsolute(filePath) || path.win32.isAbsolute(filePath) || parts.some(part => !part || part === '.' || part === '..') || /[\u0000-\u001f\u007f\\:]/.test(filePath) || filePath.startsWith('-')) {
       throw new Error(`Unsafe archive path: ${JSON.stringify(filePath)}`);
     }
+    const key = process.platform === 'win32' ? filePath.toLowerCase() : filePath;
+    if (paths.has(key)) throw new Error(`Duplicate archive path: ${JSON.stringify(filePath)}`);
+    paths.add(key);
     return {mode, object, filePath};
   }).sort((a, b) => a.filePath.localeCompare(b.filePath));
+}
+
+// At most one stream chunk and a bounded header are retained. Blob bodies go
+// directly to their staged file; large objects never become whole Buffers.
+class GitBatchReader {
+  constructor(stream) { this.iterator = stream[Symbol.asyncIterator](); this.chunk = Buffer.alloc(0); this.offset = 0; }
+  async fill() {
+    while (this.offset === this.chunk.length) {
+      const next = await this.iterator.next();
+      if (next.done) return false;
+      this.chunk = next.value; this.offset = 0;
+    }
+    return true;
+  }
+  async header() {
+    const parts = []; let length = 0;
+    while (await this.fill()) {
+      const end = this.chunk.indexOf(10, this.offset);
+      const stop = end < 0 ? this.chunk.length : end;
+      const part = this.chunk.subarray(this.offset, stop);
+      length += part.length;
+      if (length > 256) throw new Error('Git batch header exceeds 256 bytes.');
+      parts.push(part); this.offset = stop;
+      if (end >= 0) { this.offset++; return Buffer.concat(parts, length).toString('latin1'); }
+    }
+    throw new Error('Truncated git batch header.');
+  }
+  async body(length, write) {
+    while (length > 0) {
+      if (!await this.fill()) throw new Error('Truncated git batch blob.');
+      const take = Math.min(length, this.chunk.length - this.offset);
+      write(this.chunk.subarray(this.offset, this.offset + take));
+      this.offset += take; length -= take;
+    }
+    if (!await this.fill() || this.chunk[this.offset++] !== 10) throw new Error('Invalid git batch blob terminator.');
+  }
+}
+
+const spawnGitBatch = root => spawn('git', ['cat-file', '--batch'], {cwd:root, stdio:['pipe','pipe','pipe'], windowsHide:true});
+
+async function stageGitObjects(root, stage, entries, stableTime, spawnBatch) {
+  const child = spawnBatch(root);
+  let stderr = '', inputError = null;
+  child.stderr.on('data', chunk => { if (stderr.length < 4096) stderr += chunk.toString('utf8').slice(0, 4096 - stderr.length); });
+  child.stdin.on('error', error => { inputError = error; });
+  const closed = new Promise(resolve => {
+    child.once('error', error => resolve({error}));
+    child.once('close', (code, signal) => resolve({code, signal}));
+  });
+  const reader = new GitBatchReader(child.stdout);
+  try {
+    for (const entry of entries) {
+      if (inputError) throw inputError;
+      // Waiting for the write callback handles pipe backpressure and errors.
+      // Only this object's request is outstanding, even for very large trees.
+      await new Promise((resolve, reject) => child.stdin.write(`${entry.object}\n`, error => error ? reject(error) : resolve()));
+      const header = await reader.header();
+      const match = /^([a-f0-9]{40}|[a-f0-9]{64}) blob (0|[1-9][0-9]*)$/.exec(header);
+      const size = match ? Number(match[2]) : NaN;
+      if (!match || match[1] !== entry.object || !Number.isSafeInteger(size)) throw new Error(`Invalid git batch object header: ${header}`);
+      const destination = path.join(stage, ...entry.filePath.split('/'));
+      fs.mkdirSync(path.dirname(destination), {recursive:true});
+      const mode = entry.mode === '100755' ? 0o755 : 0o644;
+      const descriptor = fs.openSync(destination, 'wx', mode);
+      const hash = crypto.createHash(entry.object.length === 64 ? 'sha256' : 'sha1').update(`blob ${size}\0`);
+      try {
+        await reader.body(size, chunk => {
+          hash.update(chunk);
+          let offset = 0;
+          while (offset < chunk.length) {
+            const written = fs.writeSync(descriptor, chunk, offset, chunk.length - offset, null);
+            if (!Number.isSafeInteger(written) || written < 1) throw new Error('Could not write the complete git blob.');
+            offset += written;
+          }
+        });
+        if (hash.digest('hex') !== entry.object) throw new Error(`Git blob content hash mismatch: ${entry.filePath}`);
+        fs.fchmodSync(descriptor, mode);
+        fs.futimesSync(descriptor, stableTime, stableTime);
+      } finally { fs.closeSync(descriptor); }
+    }
+    child.stdin.end();
+    if (await reader.fill()) throw new Error('Unexpected trailing git batch output.');
+    const result = await closed;
+    if (result.error || result.code !== 0 || inputError) throw new Error(`Git batch failed: ${result.error?.message || stderr || result.signal || result.code || inputError?.message}`);
+  } catch (error) {
+    child.stdin.destroy(); child.stdout.destroy(); child.kill();
+    const kill = setTimeout(() => child.kill('SIGKILL'), 1000); kill.unref();
+    try { await closed; } finally { clearTimeout(kill); }
+    throw error;
+  }
 }
 
 function zipExact(stage, target, paths) {
@@ -69,29 +173,33 @@ export function writeDirectoryFilesZip({source, target}) {
   return {target: out, files: paths.length, sha256: sha256(out)};
 }
 
-export function writeExactGitSourceZip({repoRoot, commit = 'HEAD', target}) {
+export async function writeExactGitSourceZip({repoRoot, commit = 'HEAD', target, spawnBatch = spawnGitBatch}) {
   const root = path.resolve(repoRoot);
   const out = path.resolve(target);
-  const treeResult = run(root, 'git', ['ls-tree', '-r', '-z', commit], {encoding: null, maxBuffer: 64 * 1024 * 1024});
+  const resolvedCommit = String(run(root, 'git', ['rev-parse', '--verify', '--end-of-options', `${commit}^{commit}`], {encoding:'utf8'}).stdout).trim();
+  if (!/^[a-f0-9]{40}$|^[a-f0-9]{64}$/.test(resolvedCommit)) throw new Error('Could not resolve an exact source commit.');
+  const treeResult = run(root, 'git', ['ls-tree', '-r', '-z', resolvedCommit], {encoding: null, maxBuffer: 64 * 1024 * 1024});
   const entries = parseTree(treeResult.stdout);
-  const timestampResult = run(root, 'git', ['show', '-s', '--format=%ct', commit], {encoding: 'utf8'});
+  if (!entries.length) throw new Error('Source commit contains no files.');
+  const timestampResult = run(root, 'git', ['show', '-s', '--format=%ct', resolvedCommit], {encoding: 'utf8'});
   const epochSeconds = Number(String(timestampResult.stdout).trim());
   if (!Number.isFinite(epochSeconds)) throw new Error('Could not resolve source commit timestamp.');
   const stableTime = new Date(Math.max(epochSeconds, 315532800) * 1000); // ZIP timestamps cannot predate 1980.
-  const stage = fs.mkdtempSync(path.join(os.tmpdir(), 'project-constellation-source-'));
+  const stage = fs.mkdtempSync(path.join(os.tmpdir(), `project-constellation-source-${process.pid}-`));
+  let outputStage;
   try {
-    for (const entry of entries) {
-      const destination = path.join(stage, ...entry.filePath.split('/'));
-      fs.mkdirSync(path.dirname(destination), {recursive: true});
-      const blob = run(root, 'git', ['cat-file', 'blob', entry.object], {encoding: null, maxBuffer: 256 * 1024 * 1024}).stdout;
-      fs.writeFileSync(destination, blob, {mode: entry.mode === '100755' ? 0o755 : 0o644});
-      fs.utimesSync(destination, stableTime, stableTime);
-    }
-    zipExact(stage, out, entries.map(entry => entry.filePath));
+    await stageGitObjects(root, stage, entries, stableTime, spawnBatch);
+    fs.mkdirSync(path.dirname(out), {recursive:true});
+    outputStage = fs.mkdtempSync(path.join(path.dirname(out), '.pc-source-'));
+    const stagedZip = path.join(outputStage, 'source.zip');
+    zipExact(stage, stagedZip, entries.map(entry => entry.filePath));
+    const digest = sha256(stagedZip);
+    fs.renameSync(stagedZip, out);
+    return {target: out, files: entries.length, sha256: digest, commit};
   } finally {
     fs.rmSync(stage, {recursive: true, force: true});
+    if (outputStage) fs.rmSync(outputStage, {recursive:true, force:true});
   }
-  return {target: out, files: entries.length, sha256: sha256(out), commit};
 }
 
 const invoked = process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
@@ -99,5 +207,5 @@ if (invoked) {
   const repoRoot = path.resolve(process.argv[2] || '.');
   const commit = process.argv[3] || 'HEAD';
   const target = path.resolve(process.argv[4] || path.join(repoRoot, 'Project-Constellation-source.zip'));
-  console.log(JSON.stringify(writeExactGitSourceZip({repoRoot, commit, target}), null, 2));
+  console.log(JSON.stringify(await writeExactGitSourceZip({repoRoot, commit, target}), null, 2));
 }

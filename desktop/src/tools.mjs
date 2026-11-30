@@ -24,6 +24,7 @@ const id = prefix => `${prefix}_${crypto.randomBytes(8).toString('hex')}`;
 
 function redactConfig(config) {
   const out = { ...config };
+  if(out.sessionHistoryPeers)out.sessionHistoryPeers=(Array.isArray(out.sessionHistoryPeers)?out.sessionHistoryPeers:[]).map(peer=>({id:peer.id,name:peer.name,tokenConfigured:Boolean(peer.bearerToken),deviceId:peer.deviceId||null}));
   for (const key of Object.keys(out)) {
     if (/token|secret|password/i.test(key)) out[key] = '<redacted>';
   }
@@ -169,6 +170,13 @@ function validateArguments(name, args) {
 
 export function createToolHandler({ config, configPath, state, onShutdown }) {
   const searches=new SearchEngine(state,config);
+  const history=()=>state.sessionHistoryReady||=(import('./session-history/service.mjs').then(({SessionHistoryService})=>{
+    const service=new SessionHistoryService({baseDir:state.baseDir,config,saveConfig:()=>saveConfig(configPath,config),onChange:detail=>state.onSessionHistoryChange?.(detail)});
+    state.sessionHistory=service;return service;
+  }));
+  const federation=()=>state.sessionHistoryFederationReady||=Promise.all([history(),import('./session-history/federation.mjs')]).then(([local,{SessionHistoryFederation}])=>{
+    const service=new SessionHistoryFederation({local,config,saveConfig:()=>saveConfig(configPath,config)});state.sessionHistoryFederation=service;return service;
+  });
   const tasks=new TaskRunner({state,definitions:toolDefinitions,callTool:(name,args,context)=>callTool(name,args,context)});
   state.tasks=tasks;
   const callTool = async function callTool(name, args = {}, context = {}) {
@@ -177,7 +185,7 @@ export function createToolHandler({ config, configPath, state, onShutdown }) {
     try {
       validateArguments(name,args);
       const locked=config.emergencyLock===true||fs.existsSync(path.join(state.baseDir,'EMERGENCY-LOCK'));
-      const destructive = new Set(['write_file','edit_block','write_pdf','create_directory','copy_file','move_file','trash_path','open_path','start_process','interact_with_process','kill_process','set_config_value','run_task','resume_task']);
+      const destructive = new Set(['write_file','edit_block','write_pdf','create_directory','copy_file','move_file','trash_path','open_path','start_process','interact_with_process','kill_process','set_config_value','run_task','resume_task','session_history_configure','session_history_clear','session_history_resume','session_history_open','session_history_peer_configure']);
       if(state.shuttingDown&&(destructive.has(name)||name.startsWith('computer_')))throw new Error('Project Constellation is stopping its owned work.');
       if(locked&&(destructive.has(name)||name.startsWith('computer_')))throw new Error('Project Constellation Emergency Lock is active.');
       if(['interact_with_process','kill_process'].includes(name)&&!config.enableShell)throw new Error('Shell execution is disabled in configuration.');
@@ -188,6 +196,44 @@ export function createToolHandler({ config, configPath, state, onShutdown }) {
       }};
       let result;
       switch (name) {
+        case 'session_history_status': result=await (await federation()).status(args);break;
+        case 'session_history_list': result=await (await federation()).list(args);break;
+        case 'session_history_search': result=await (await federation()).search(args);break;
+        case 'session_history_details': result=await (await federation()).details(args);break;
+        case 'session_history_peers': {
+          if(context.owner&&context.owner!=='shell')throw new Error('Manage search hosts on the host computer.');
+          result={peers:(await federation()).peers()};break;
+        }
+        case 'session_history_peer_configure': {
+          if(context.owner&&context.owner!=='shell')throw new Error('Configure search hosts on the host computer.');
+          result=await (await federation()).configurePeer(args);break;
+        }
+        case 'session_history_refresh': result=await (await history()).refresh();break;
+        case 'session_history_configure': {
+          if(context.owner&&context.owner!=='shell')throw new Error('Choose session sources in Constellation settings on the host computer.');
+          result=await (await history()).configure(args);break;
+        }
+        case 'session_history_clear': {
+          if(context.owner&&context.owner!=='shell')throw new Error('Clear the session index in Constellation settings on the host computer.');
+          result=await (await history()).clear();break;
+        }
+        case 'session_history_open': {
+          await guardedContext.canContinue();const plan=await (await federation()).open(args);
+          if(plan.remote===true){result=plan;break;}
+          if(!plan.canOpen||!plan.path)throw new Error(plan.reason||'Session source is unavailable.');
+          result={...await callTool('open_path',{path:plan.path},guardedContext),hostId:plan.hostId,id:args.id};break;
+        }
+        case 'session_history_resume': {
+          await guardedContext.canContinue();
+          const plan=await (await federation()).resume({...args,dryRun:args.dryRun!==false});
+          // A peer executes on its own host. Its command must NEVER enter this
+          // computer's process manager, including dry-run or unavailable replies.
+          if(plan.remote===true){result=plan;break;}
+          if(args.dryRun!==false){result=plan;break;}
+          if(!plan.canResume||!plan.command)throw new Error(plan.reason||'This session cannot be resumed.');
+          await guardedContext.canContinue();
+          result={...await startManagedProcess({command:plan.command,cwd:plan.cwd,shell:plan.shell},config,state,guardedContext.canContinue,{pty:true,envToDelete:plan.envToDelete||[]}),historyId:args.id,hostId:plan.hostId};break;
+        }
         case 'list_devices': result = { devices:[{ id:config.deviceName, name:config.deviceName, status:'online', local:true, platform:process.platform }] }; break;
         case 'who_am_i': result = { mode:'self-hosted', deviceName:config.deviceName, accountRequired:false, quotaEnforced:false, quota:null, app:APP_NAME, version:VERSION }; break;
         case 'ping': result = { pong:true, at:now(), deviceName:config.deviceName, app:APP_NAME, version:VERSION }; break;
@@ -205,6 +251,7 @@ export function createToolHandler({ config, configPath, state, onShutdown }) {
           if(args.key==='blockedCommands')for(const pattern of value)new RegExp(pattern);
           const next={...config,[args.key]:value};
           await saveConfig(configPath,next);Object.assign(config,next);
+          if(['allowedRoots','defaultShell'].includes(args.key))await state.sessionHistory?.permissionsChanged();
           result = { updated:args.key, value:args.value };
           break;
         }

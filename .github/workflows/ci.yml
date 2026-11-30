@@ -85,9 +85,10 @@ jobs:
           test -x "$CHROME_PATH"
           echo "desktop_chromium=$CHROME_PATH"
           cd "$PC_SOURCE_ROOT/desktop"
-          npm install --no-audit --no-fund
+          npm ci --no-audit --no-fund
           npm run check
           npm test
+          CHROMIUM_PATH="$CHROME_PATH" python tests/ui-regression.py
       - name: Measure complete dashboard workloads
         shell: bash
         run: |
@@ -113,5 +114,6 @@ jobs:
           name: linux-smoke-evidence
           path: |
             logs/smoke/
+            desktop/test-results/
             pc-source/logs/smoke/
           if-no-files-found: ignore

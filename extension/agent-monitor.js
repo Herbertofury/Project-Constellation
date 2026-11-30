@@ -3,9 +3,10 @@
   const api=globalThis.browser||globalThis.chrome;
   const $ = id => document.getElementById(id);
   const BROWSERS = {chrome:'Chrome',firefox:'Firefox',opera_gx:'Opera GX',edge:'Edge',chromium:'Chromium'};
-  const ISSUE = {permission_required:'Approval needed',error:'Needs attention',rate_limited:'Rate limited',context_limit:'Conversation limit',waiting_for_user:'Your input needed',auth_required:'Sign-in needed',no_visible_progress:'No visible progress',completed:'Completed'};
+  const ISSUE = {permission_required:'Approval needed',error:'Needs attention',failed:'Failed',cancelled:'Cancelled',incomplete:'Incomplete',rate_limited:'Rate limited',context_limit:'Conversation limit',waiting_for_user:'Your input needed',auth_required:'Sign-in needed',no_visible_progress:'No visible progress',completed:'Completed'};
   const ACTIVE = new Set(['running','working','tool-running','quiet-working','uncertain-working','thinking','streaming']);
   const ATTENTION = new Set(Object.keys(ISSUE).filter(x=>x!=='completed'));
+  const WARNINGS = new Set(['rate_limited','waiting_for_user','no_visible_progress','cancelled','incomplete']);
   const UNAVAILABLE = new Set(['closed','suspended','discarded','frozen','sensor-offline','reconnecting']);
   const rendered={sessions:new Map(),incidents:new Map()};
   let state={attention:null,monitor:null},available={attention:false,monitor:false},filter='all',resolved=false,reloadQueued=false,reloadWork=null,toastTimer;
@@ -212,7 +213,7 @@
         return {...x,id:x.incidentId,source:'native',title:x.title||(sameDocument?session.title:'Agent chat (identity unavailable)'),url:x.url||'',
           browser:x.browser||client?.browser,profile:client?.label||'',tabId:sameDocument?session.tabId:undefined,
           connected:hubConnected()&&sameDocument&&session.connected!==false,reason:x.reason||'',lastSeenAt:x.updatedAt,
-          label:ISSUE[x.kind]||x.kind,severity:['permission_required','error','context_limit'].includes(x.kind)?'critical':'warning',
+          label:ISSUE[x.kind]||x.kind,severity:['permission_required','error','failed','context_limit','auth_required'].includes(x.kind)?'critical':'warning',
           delivery:!x.resolvedAt&&sameDocument?deliveries.get(deliveryKey(x))||null:null};
       });
       // Include newly observed local problems until the native transport acknowledges them.
@@ -293,8 +294,8 @@
     else if(delivery.retryAt>0)pieces.push(`Recorded retry deadline: ${new Date(delivery.retryAt).toLocaleTimeString()}.`);
     return pieces.join(' ');
   }
-  function statusClass(row){return !row.connected?'':ATTENTION.has(row.status)?(['rate_limited','waiting_for_user','no_visible_progress'].includes(row.status)?'warning':'danger'):ACTIVE.has(row.status)?'active':row.status==='completed'?'good':'';}
-  function statusLabel(row){return !row.connected?'Unavailable':ISSUE[row.status]||(ACTIVE.has(row.status)?'Working':row.status==='suspended'?'Suspended':row.status==='idle'?'Idle':row.status.replaceAll('-',' '));}
+  function statusClass(row){return !row.connected?'':ATTENTION.has(row.status)?(WARNINGS.has(row.status)?'warning':'danger'):ACTIVE.has(row.status)?'active':row.status==='completed'?'good':'';}
+  function statusLabel(row){return !row.connected?'Unavailable':ISSUE[row.status]||(ACTIVE.has(row.status)?'Working':row.status==='suspended'?'Suspended':row.status==='idle'?'Idle':row.status==='queued'?'Queued':row.status.replaceAll('-',' '));}
   function button(label,cls,action){const el=node('button',cls,label);el.type='button';el.addEventListener('click',action);return el;}
   async function runAction(action,success){try{await action();if(success)tell(success);await reload();}catch(error){tell(error.message);await reload();}}
   async function focus(item){

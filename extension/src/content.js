@@ -24,6 +24,8 @@
   const approvalContinuity = globalThis.ProjectConstellationApprovalContinuity;
   let hiddenFileCapture = null;
   let captureEnabled = true;
+  const deniedApprovalRequests = new Set();
+  let pageSuspended = false;
   let liveHealthSettings = { ...health.DEFAULTS };
   let pulseUxSettings = { branchReviewBeforeSend: true };
   let approvalAutopilotBusy = false;
@@ -628,9 +630,11 @@
     catch (_) { return text || 'file'; }
   }
 
+  const fileNodeIdentities = new WeakMap();
   function fileRecordForNode(input) {
     // Attachment wrappers and their anchor describe one file. Capture the
     // anchor's stable metadata, not repeated wrapper text from surrounding UI.
+    if (input.closest?.('[id^="projectConstellation"],[data-project-constellation-owned="1"]')) return null;
     const node = input.matches?.('a[href],[download]') ? input : input.querySelector?.('a[href],[download]') || input;
     const href = node.href || '';
     const hint = `${href} ${node.getAttribute?.('download') || ''} ${input.getAttribute?.('data-testid') || ''} ${node.getAttribute?.('aria-label') || ''} ${node.textContent || ''}`;
@@ -641,7 +645,9 @@
     if (!href && !node.hasAttribute?.('download') && !/\.[a-z0-9]{1,10}\b/i.test(name)) return null;
     const chatId = currentChatId();
     const external = providers.classifyExternalUrl(href);
-    const id = brain.fileKey(chatId, href, name);
+    const previousIdentity = fileNodeIdentities.get(node);
+    const id = previousIdentity?.chatId === chatId && (!previousIdentity.href || previousIdentity.href === href) ? previousIdentity.id : brain.fileKey(chatId, href, name);
+    fileNodeIdentities.set(node, {chatId, href, id});
     const kind = external.kind !== 'external' ? external.kind : node.hasAttribute?.('download') || /download/i.test(hint) ? 'download-link' : /attachment/i.test(hint) ? 'attachment' : 'file-link';
     return { id, providerId:provider.id, chatId, name, href, kind, externalProvider:external.provider, externalUrl:external.external ? href : '', source:document.hidden ? 'hidden-dom-metadata' : 'mounted-dom', updatedAt:Date.now(), signature:hashText(`${name}|${href}|${kind}`) };
   }
@@ -735,7 +741,7 @@
   }
 
   function isDenyControl(node) {
-    return node instanceof Element && /^(?:deny|cancel)$/i.test(elementLabel(node, 120)) && isUsableControl(node);
+    return node instanceof Element && /^(?:deny|cancel)$/i.test(approvalButtonLabel(node)) && isUsableControl(node);
   }
 
   const TRUSTED_APPROVAL_CONNECTORS = Object.freeze([
@@ -912,7 +918,33 @@
     return null;
   }
 
+  function approvalIntent(surface, grant) {
+    const userTurns = turnNodes(document).filter((node) => roleForTurn(node) === 'user');
+    const latestUser = userTurns.at(-1);
+    const epoch = latestUser?.getAttribute('data-message-id') || latestUser?.querySelector('[data-message-id]')?.getAttribute('data-message-id')
+      || `user:${userTurns.length}:${hashText(latestUser?.textContent || 'unknown')}`;
+    return { type:'PC_APPROVAL_CONTINUITY', route:approvalContinuity?.route(location.href), epoch,
+      requestId:surface.getAttribute('data-request-id') || surface.getAttribute('data-tool-call-id') || '',
+      connector:grant.connector, prompt:elementLabel(surface,1800), label:grant.label };
+  }
+
+  function onApprovalDenial(event) {
+    if (!event.isTrusted || !approvalContinuity) return;
+    const control = event.target?.closest?.(APPROVAL_CONTROL_SELECTOR);
+    const surface = approvalSurface();
+    if (!surface || !surface.contains(control) || !isDenyControl(control)) return;
+    const prompt = elementLabel(surface,1800), connector = trustedApprovalConnector(prompt)?.id;
+    const grant = [...surface.querySelectorAll(APPROVAL_CONTROL_SELECTOR)].map((node) => approvalContinuity.classify({prompt,label:approvalButtonLabel(node),connector})).find(Boolean);
+    if (!grant) return;
+    const intent = approvalIntent(surface, grant), key = approvalContinuity.requestKey(intent);
+    if (!key) return;
+    deniedApprovalRequests.add(key);
+    void chrome.runtime.sendMessage({...intent,action:'deny'}).catch(() => {});
+  }
+  document.addEventListener('click', onApprovalDenial, true);
+
   async function runApprovalRecoveryScan(options = {}) {
+    if (pageSuspended) return {ok:true,action:'manual-review',reason:'The provider document is suspended.'};
     if (approvalAutopilotBusy) return { ok: true, action: 'busy', reason: 'Approval recovery is already running.' };
     approvalAutopilotBusy = true;
     try {
@@ -949,16 +981,15 @@
           || (options.fallbackAllowOnce === true && choices.find((row) => row.grant.scope === 'once'));
         if (choice && approvalContinuity.permitted(approvalSettings, choice.grant)) {
           const { node:control, grant } = choice;
-          const route = approvalContinuity.route(location.href);
+          const intent = approvalIntent(surface,grant);
+          const {route} = intent;
+          const key = approvalContinuity.requestKey(intent);
           const userTurns = turnNodes(document).filter((node) => roleForTurn(node) === 'user');
           const latestUser = userTurns.at(-1);
-          const epoch = latestUser?.getAttribute('data-message-id') || latestUser?.querySelector('[data-message-id]')?.getAttribute('data-message-id')
-            || `user:${userTurns.length}:${hashText(latestUser?.textContent || 'unknown')}`;
-          const requestId = surface.getAttribute('data-request-id') || surface.getAttribute('data-tool-call-id') || '';
-          const intent = { type:'PC_APPROVAL_CONTINUITY', route, epoch, requestId, connector:grant.connector, prompt, label:grant.label };
+          if (!key || deniedApprovalRequests.has(key)) return {ok:true,action:'manual-review',automaticRetryForbidden:true,reason:'This request was denied or has no stable conversation context.'};
           const stillCurrent = () => {
             const currentUsers = turnNodes(document).filter((node) => roleForTurn(node) === 'user');
-            return approvalContinuity.route(location.href) === route && currentUsers.at(-1) === latestUser && currentUsers.length === userTurns.length
+            return !pageSuspended && !deniedApprovalRequests.has(key) && approvalContinuity.route(location.href) === route && currentUsers.at(-1) === latestUser && currentUsers.length === userTurns.length
               && surface.isConnected && control.isConnected && surface.contains(control) && approvalSurface() === surface && isUsableControl(control)
               && approvalButtonLabel(control) === grant.label && approvalContinuity.permitted(approvalSettings, grant)
               && Boolean(approvalContinuity.classify({ prompt:elementLabel(surface, 1800), label:approvalButtonLabel(control), connector:grant.connector }));
@@ -2369,6 +2400,7 @@
 
   function setupCaptureObserver() {
     captureObserver?.disconnect();
+    if (document.hidden || pageSuspended) return;
     captureObserver = new MutationObserver((mutations) => {
       for (const mutation of mutations) {
         if (mutation.type === 'attributes') {
@@ -2813,7 +2845,13 @@
     persist:(records) => chrome.runtime.sendMessage({ type:'PC_BRAIN_INGEST_BATCH', payload:records.map((data) => ({type:'FILE_UPSERT',data})) })
   });
   hiddenFileCapture?.refresh();
-  window.addEventListener('pageshow', (event) => { if (event.persisted) { hiddenFileCapture?.resume(); setupNavigationTracking(); setupCaptureObserver(); approvalObserver = null; setupApprovalObserver(); scheduleStatusPulse(100); } });
+  window.addEventListener('pageshow', (event) => {
+    if (!event.persisted) return;
+    pageSuspended = false; hiddenFileCapture?.resume(); setupNavigationTracking(); setupCaptureObserver();
+    approvalObserver = null; setupApprovalObserver();
+    window.addEventListener(LIVE_SENTINEL_STATE_EVENT,onLiveSentinelStateEvent,{passive:true});
+    scheduleStatusPulse(100); scheduleLiveHealthPulse(150); scheduleApprovalAutopilotScan(150);
+  });
   setupNavigationTracking();
   setupCaptureObserver();
   setupApprovalObserver();
@@ -2828,9 +2866,11 @@
   setTimeout(() => resolveBranchLineage().catch(() => {}), 1600);
 
   window.addEventListener('pagehide', () => {
+    pageSuspended = true;
     hiddenFileCapture?.suspend(); stopPerformanceObserver(); captureObserver?.disconnect(); approvalObserver?.disconnect(); navCleanup?.(); closeOutputVault();
     window.removeEventListener(LIVE_SENTINEL_STATE_EVENT, onLiveSentinelStateEvent);
     if (recoveryTimer) clearTimeout(recoveryTimer); if (statusTimer) clearTimeout(statusTimer); if (liveHealthTimer) clearTimeout(liveHealthTimer); if (approvalAutopilotTimer) clearTimeout(approvalAutopilotTimer); if (providerHealthTimer) clearTimeout(providerHealthTimer);
+    recoveryTimer = statusTimer = liveHealthTimer = approvalAutopilotTimer = providerHealthTimer = 0;
     cancelCapture(); cancelPendingPersist(); void flushRescueJournal(); flushBrainOutbox();
     chrome.storage.local.set({ [METRICS_KEY]: { ...metrics } }).catch(() => {});
   });

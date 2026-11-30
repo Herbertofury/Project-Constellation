@@ -1,5 +1,9 @@
 #!/usr/bin/env node
-import { createCommanderServer } from '../src/server.mjs';
+if(['sessions','search'].includes(process.argv[2])){
+  const {runSessionHistoryCli}=await import('./constellation-session-history.mjs');
+  process.exitCode=await runSessionHistoryCli();
+}else{
+const { createCommanderServer }=await import('../src/server.mjs');
 const app=await createCommanderServer();
 const address=await app.listen();
 const host=typeof address==='string'?address:address.address;
@@ -21,3 +25,5 @@ function stop(){
 }
 process.on('SIGINT',stop);
 process.on('SIGTERM',stop);
+
+}

@@ -311,7 +311,7 @@
     let state = lifecycle(widgetStatus(latestWidget)) || lifecycle(latestStatus);
     if (!state && widgetMessage && widgetMessage === latestMessage) state = lifecycle(wStatus);
     if (!state && !assistantFinal && widget && !/^(completed|complete|finished|succeeded|success|done)$/.test(wStatus)) state = lifecycle(wStatus);
-    let final = assistantFinal && !['failed','cancelled','incomplete','waiting-for-input','waiting'].includes(state);
+    let final = assistantFinal && !['failed','cancelled','incomplete','waiting-for-input','waiting'].includes(state) && (!latestWidget || /^(completed|complete|finished|succeeded|success|done)$/.test(widgetStatus(latestWidget)));
     if (final) state = 'finished';
     else if (!state) state = latestUser ? 'running' : 'unknown';
     const running = state === 'running';

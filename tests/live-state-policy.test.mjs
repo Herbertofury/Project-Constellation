@@ -109,7 +109,7 @@ assert.equal(reconciled.state,'capacity-watch','Sentinel idle cannot hide a capa
 const sentinelSource = fs.readFileSync(new URL('../extension/src/live-sentinel.js', import.meta.url), 'utf8');
 const transcriptProbeSource = fs.readFileSync(new URL('../extension/src/chatgpt-page-probe.js', import.meta.url), 'utf8');
 const tabBeaconSource = fs.readFileSync(new URL('../extension/src/tab-beacon.js', import.meta.url), 'utf8');
-assert.match(sentinelSource, /const rawActive = permission\.active \|\| failure\.active \|\| reviewHold\.active \? false : transcriptFinal \? false : transcriptRunning \? true : domActive/, 'fresh transcript finality outranks stale DOM while unfinished transcript outranks settled DOM');
+assert.match(sentinelSource, /const rawActive = permission\.active \|\| failure\.active \|\| reviewHold\.active \|\| transcriptHold \? false : transcriptFinal \? false : transcriptRunning \? true : domActive/, 'fresh transcript finality outranks stale DOM while unfinished transcript outranks settled DOM');
 assert.match(sentinelSource, /classifyProviderHold/, 'Sentinel detects the explicit ChatGPT review-hold surface');
 assert.match(sentinelSource, /provider-review-surface/, 'Sentinel publishes provider review as its own source');
 assert.match(sentinelSource, /PC_LIVE_SENTINEL_REFRESH_TRANSCRIPT/, 'authoritative transport completion can request an event-driven transcript refresh');

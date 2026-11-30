@@ -33,9 +33,9 @@ mock=r'''(() => {
         if(__mode==='task')return {tasks:[{id:'task1',runId:'run1',title:'Fixture task',attention:true,openAction:{kind:'open-followup',token:'open'}}]};
         if(__mode==='approval')return {approval:true,action:{kind:'resume',token:'unsafe'}};
         if(__mode==='draft')return {draft:true,action:{kind:'resume',token:'unsafe'}};
-        if(__mode==='resume')return {action:{kind:'resume',token:'resume'},fingerprint:'pause-1'};
-        if(__mode==='running')return {running:true};
-        return {completed:true,tasks:[]};
+        if(__mode==='resume')return {bound:true,url:'https://chatgpt.com/schedules',progressFingerprint:'output-1',action:{kind:'resume',token:'resume'},fingerprint:'pause-1'};
+        if(__mode==='running')return {bound:true,running:true,progressFingerprint:'output-2'};
+        return {bound:true,completed:true,tasks:[]};
       }}
   };
   window.__send=message=>new Promise((resolve,reject)=>{

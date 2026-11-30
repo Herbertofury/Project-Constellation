@@ -168,7 +168,7 @@ export async function createRemoteDeviceAgent(options = {}) {
     if(!cached){
       const result=Promise.resolve().then(()=>{
         if(stopped)throw new Error('Remote device is disconnected.');
-        if(job.tool==='set_config_value'||job.tool==='shutdown')throw new Error('Change computer permissions in Commander, not through remote chat.');
+        if(['set_config_value','shutdown','session_history_configure','session_history_clear','session_history_peer_configure','session_history_peers'].includes(job.tool))throw new Error('Change computer permissions and session sources in Commander, not through remote chat.');
         return handler(job.tool,job.args||{},{owner:`remote:${relayUrl}`,canContinue:()=>{if(stopped)throw new Error('Remote connection stopped');}});
       }).then(result=>({ok:true,result,error:null}),error=>({ok:false,result:null,error:String(error.message||error)}));
       cached={signature,result};completedJobs.set(key,cached);

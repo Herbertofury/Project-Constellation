@@ -77,7 +77,7 @@ const HEALTH_CORE_FILE = 'src/health-core.js';
 const LIVE_SENTINEL_FILE = 'src/live-sentinel.js';
 const CHATGPT_PAGE_PROBE_FILE = 'src/chatgpt-page-probe.js';
 const TAB_BEACON_FILE = 'src/tab-beacon.js';
-const LIVE_SENTINEL_VERSION = '0.26.0';
+const LIVE_SENTINEL_VERSION = '0.27.0';
 const CHATGPT_PAGE_PROBE_VERSION = '0.18.1';
 const TAB_BEACON_VERSION = '0.17.6';
 const TAB_GROUP_PREFIX = 'PC ✦';
@@ -148,7 +148,7 @@ const defaultBrainSettings = Object.freeze({
   scheduledTaskGuardian: { ...scheduledGuardian.DEFAULTS },
   chatGuardian: { ...chatGuardian.DEFAULTS },
   approvalAutopilot: {
-    enabled: false, acknowledged: false, alwaysAllow: true, fallbackAllowOnce: true, autoRecoverPaused: true,
+    enabled: false, acknowledged: false, alwaysAllow: true, fallbackAllowOnce: false, autoRecoverPaused: false,
     backgroundRecovery: false, attentionNavigationIntervalMs: 4500, fullSweepNavigationIntervalMs: 8000, autoRescanFreshMs: 24 * 60 * 60 * 1000, lastSweepAt: 0, lastRecoveredAt: 0, recoveredCount: 0, failedCount: 0
   },
   github: { owner: '', repo: '', branch: 'main', path: '.project-constellation/constellation.json', autoSync: false, lastSyncAt: 0, clientId: '', authType: '', oauthUser: '', oauthAvatar: '', oauthScopes: '', connectedAt: 0 },
@@ -1471,7 +1471,7 @@ async function processApprovalRecoveryStep() {
       options: {
         alwaysAllow: false,
         fallbackAllowOnce: false,
-        recoverPaused: cfg.approvalAutopilot.autoRecoverPaused !== false
+        recoverPaused: false
       }
     });
   } catch (error) {

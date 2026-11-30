@@ -128,13 +128,14 @@ impl Hub {
             "lifecycle":self.lifecycle.snapshot(),"processLifetime":platform::process_lifetime()});
         result["capabilities"]["browserBoundLifecycle"] = json!(true);
         result["capabilities"]["nativeActivityCenter"] = json!(cfg!(windows));
-        result["health"]["activityCenter"] =
-            json!({"settings":self.activity_settings.json(),"error":self.activity_error});
+        result["health"]["activityCenter"] = json!({"settings":self.activity_settings.json(),"error":self.activity_error,"runtime":self.activity.status()});
         result
     }
     fn publish_activity(&self) {
+        let mut snapshot = self.store.snapshot();
+        snapshot["activityError"] = json!(self.activity_error);
         self.activity
-            .publish(self.store.snapshot(), self.activity_settings.clone());
+            .publish(snapshot, self.activity_settings.clone());
     }
     fn activity_action(&mut self, action: Action, directory: &Path) -> Result<(), String> {
         match action {
@@ -149,9 +150,11 @@ impl Hub {
             }
             Action::Settings(patch) => {
                 let settings = self.activity_settings.patch(&patch)?;
-                settings
-                    .save(directory)
-                    .map_err(|_| "activity settings could not be saved")?;
+                if settings != self.activity_settings {
+                    settings
+                        .save(directory)
+                        .map_err(|_| "activity settings could not be saved")?;
+                }
                 self.activity_settings = settings;
             }
         }
@@ -291,6 +294,7 @@ pub fn daemon(directory: &Path) -> io::Result<()> {
             let mut hub = shared.lock().unwrap();
             if let Err(message) = hub.activity_action(action, &activity_directory) {
                 hub.activity_error = Some(message);
+                hub.publish_activity();
             }
         }
     }) {

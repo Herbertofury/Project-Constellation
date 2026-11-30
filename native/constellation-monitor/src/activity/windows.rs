@@ -4,7 +4,7 @@ use super::{Action, FocusTarget, Settings, View};
 use crate::now_ms;
 use serde_json::{Value, json};
 use std::{
-    cell::RefCell,
+    cell::{BorrowMutError, Cell, Ref, RefCell, RefMut},
     ffi::c_void,
     io,
     mem::size_of,
@@ -37,6 +37,7 @@ struct Shared {
     pending: Mutex<Option<(Value, Settings)>>,
     hwnd: AtomicIsize,
     stopping: AtomicBool,
+    error: Mutex<Option<String>>,
 }
 
 #[derive(Clone, Default)]
@@ -45,6 +46,10 @@ pub(super) struct Publisher {
 }
 
 impl Publisher {
+    pub(super) fn status(&self) -> Value {
+        json!({"available":true,"running":self.shared.hwnd.load(Ordering::Acquire) != 0,
+            "error":self.shared.error.lock().unwrap().clone()})
+    }
     pub(super) fn publish(&self, snapshot: Value, settings: Settings) {
         if self.shared.stopping.load(Ordering::Acquire) {
             return;
@@ -83,27 +88,30 @@ impl Runtime {
                     action(value);
                 }
             })?;
-        let (ready_tx, ready_rx) = mpsc::sync_channel(1);
         let context = shared.clone();
+        let failures = shared.clone();
         let ui = thread::Builder::new()
             .name("activity-sta".into())
             .spawn(move || match Window::create(context, sender) {
                 Ok(mut window) => {
-                    let _ = ready_tx.send(Ok(()));
-                    window.run();
+                    // Native admission never waits for Explorer, COM or UI
+                    // startup, and shutdown cannot miss a not-yet-made HWND.
+                    if !window
+                        .context
+                        .borrow()
+                        .shared
+                        .stopping
+                        .load(Ordering::Acquire)
+                    {
+                        window.refresh();
+                        window.run();
+                    }
                 }
                 Err(error) => {
-                    let _ = ready_tx.send(Err(error));
+                    *failures.error.lock().unwrap() =
+                        Some(format!("Activity window unavailable: {}", error.kind()));
                 }
             })?;
-        if let Err(error) = ready_rx
-            .recv()
-            .map_err(|_| io::Error::other("activity thread exited during startup"))?
-        {
-            let _ = ui.join();
-            let _ = actions.join();
-            return Err(error);
-        }
         Ok((
             Self {
                 shared: shared.clone(),
@@ -155,12 +163,56 @@ struct Context {
 }
 
 struct Window {
-    context: Box<RefCell<Context>>,
+    context: Box<ContextSlot>,
     class: Vec<u16>,
     com: bool,
 }
 
+struct ContextSlot {
+    context: RefCell<Context>,
+    deferred: Cell<bool>,
+    recreate: Cell<bool>,
+    taskbar_created: u32,
+}
+impl ContextSlot {
+    fn borrow(&self) -> Ref<'_, Context> {
+        self.context.borrow()
+    }
+    fn borrow_mut(&self) -> RefMut<'_, Context> {
+        self.context.borrow_mut()
+    }
+    fn try_borrow_mut(&self) -> Result<RefMut<'_, Context>, BorrowMutError> {
+        self.context.try_borrow_mut()
+    }
+    fn get_mut(&mut self) -> &mut Context {
+        self.context.get_mut()
+    }
+}
+struct DispatchGuard<'a> {
+    slot: &'a ContextSlot,
+    hwnd: HWND,
+}
+impl Drop for DispatchGuard<'_> {
+    fn drop(&mut self) {
+        unsafe {
+            if self.slot.recreate.replace(false) {
+                PostMessageW(self.hwnd, self.slot.taskbar_created, 0, 0);
+            }
+            if self.slot.deferred.replace(false) {
+                PostMessageW(self.hwnd, WAKE, 0, 0);
+            }
+        }
+    }
+}
+
 impl Window {
+    fn refresh(&self) {
+        let _dispatch = DispatchGuard {
+            slot: &self.context,
+            hwnd: self.context.borrow().hwnd,
+        };
+        self.context.borrow_mut().update();
+    }
     fn create(shared: Arc<Shared>, actions: SyncSender<Action>) -> io::Result<Self> {
         unsafe {
             let hr = CoInitializeEx(null(), COINIT_APARTMENTTHREADED as u32);
@@ -188,29 +240,39 @@ impl Window {
                 CoUninitialize();
                 return Err(io::Error::last_os_error());
             }
+            let taskbar_created = RegisterWindowMessageW(wide("TaskbarCreated").as_ptr());
             let mut window = Self {
-                context: Box::new(RefCell::new(Context {
-                    shared,
-                    actions,
-                    snapshot: json!({}),
-                    settings: Settings::default(),
-                    view: View::default(),
-                    selection: None,
-                    hwnd: null_mut(),
-                    list: null_mut(),
-                    summary: null_mut(),
-                    open: null_mut(),
-                    private: null_mut(),
-                    icon,
-                    tray_added: false,
-                    taskbar_created: RegisterWindowMessageW(wide("TaskbarCreated").as_ptr()),
-                    shown: false,
-                    open_requested: false,
-                })),
+                context: Box::new(ContextSlot {
+                    deferred: Cell::new(false),
+                    recreate: Cell::new(false),
+                    taskbar_created,
+                    context: RefCell::new(Context {
+                        shared,
+                        actions,
+                        snapshot: json!({}),
+                        settings: Settings {
+                            enabled: false,
+                            tray: false,
+                            private: true,
+                        },
+                        view: View::default(),
+                        selection: None,
+                        hwnd: null_mut(),
+                        list: null_mut(),
+                        summary: null_mut(),
+                        open: null_mut(),
+                        private: null_mut(),
+                        icon,
+                        tray_added: false,
+                        taskbar_created,
+                        shown: false,
+                        open_requested: false,
+                    }),
+                }),
                 class,
                 com: true,
             };
-            let pointer: *mut RefCell<Context> = &mut *window.context;
+            let pointer: *mut ContextSlot = &mut *window.context;
             let hwnd = CreateWindowExW(
                 WS_EX_APPWINDOW,
                 window.class.as_ptr(),
@@ -393,7 +455,11 @@ impl Context {
                 self.open,
                 i32::from(selected.is_some_and(|i| self.view.rows[i].focusable)),
             );
-            SetWindowTextW(self.summary, wide(&self.view.summary()).as_ptr());
+            let summary = self.snapshot["activityError"].as_str().map_or_else(
+                || self.view.summary(),
+                |error| format!("{} | {error}", self.view.summary()),
+            );
+            SetWindowTextW(self.summary, wide(&summary).as_ptr());
             SetWindowTextW(self.hwnd, wide(&self.view.summary()).as_ptr());
             SetWindowTextW(
                 self.private,
@@ -417,6 +483,9 @@ impl Context {
                 SetForegroundWindow(self.hwnd);
                 self.open_requested = false;
             }
+            // ShowWindow may synchronously send WM_SIZE while this context is
+            // borrowed. Apply the final client bounds after that reentrant call.
+            self.layout();
             KillTimer(self.hwnd, TIMER);
             if let Some(deadline) = self.view.next_deadline {
                 SetTimer(
@@ -454,18 +523,16 @@ impl Context {
                 .rows
                 .iter()
                 .any(|row| &row.target == *target && row.focusable)
-        }) {
-            if self
-                .actions
-                .try_send(Action::Focus(target.clone()))
-                .is_err()
-            {
-                unsafe {
-                    SetWindowTextW(
-                        self.summary,
-                        wide("Action queue busy. Select the conversation and try again.").as_ptr(),
-                    );
-                }
+        }) && self
+            .actions
+            .try_send(Action::Focus(target.clone()))
+            .is_err()
+        {
+            unsafe {
+                SetWindowTextW(
+                    self.summary,
+                    wide("Action queue busy. Select the conversation and try again.").as_ptr(),
+                );
             }
         }
     }
@@ -532,6 +599,7 @@ impl Context {
         // This is called only by an explicit tray click/menu action.
         unsafe {
             ShowWindow(self.hwnd, SW_RESTORE);
+            self.layout();
             SetForegroundWindow(self.hwnd);
         }
     }
@@ -608,12 +676,43 @@ unsafe extern "system" fn window_proc(
             SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0);
             return DefWindowProcW(hwnd, message, wparam, lparam);
         }
-        let pointer = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *const RefCell<Context>;
+        if message == STOP {
+            EndMenu();
+            PostQuitMessage(0);
+            return 0;
+        }
+        if message == WM_CLOSE {
+            ShowWindow(hwnd, SW_MINIMIZE);
+            return 0;
+        }
+        if message == WM_DESTROY {
+            PostQuitMessage(0);
+            return 0;
+        }
+        let pointer = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *const ContextSlot;
         if pointer.is_null() {
             return DefWindowProcW(hwnd, message, wparam, lparam);
         }
         let Ok(mut context) = (*pointer).try_borrow_mut() else {
+            if message == (*pointer).taskbar_created {
+                (*pointer).recreate.set(true);
+            }
+            if matches!(
+                message,
+                WAKE | WM_TIMER
+                    | WM_SIZE
+                    | WM_POWERBROADCAST
+                    | WM_DWMCOMPOSITIONCHANGED
+                    | WM_DWMSENDICONICTHUMBNAIL
+                    | WM_DWMSENDICONICLIVEPREVIEWBITMAP
+            ) {
+                (*pointer).deferred.set(true);
+            }
             return DefWindowProcW(hwnd, message, wparam, lparam);
+        };
+        let _dispatch = DispatchGuard {
+            slot: &*pointer,
+            hwnd,
         };
         if context.taskbar_created != 0 && message == context.taskbar_created {
             context.tray_added = false;
@@ -627,21 +726,13 @@ unsafe extern "system" fn window_proc(
                 context.update();
                 0
             }
-            STOP => {
-                context.remove_tray();
-                PostQuitMessage(0);
-                0
-            }
-            WM_CLOSE => {
-                ShowWindow(hwnd, SW_MINIMIZE);
-                0
-            }
-            WM_DESTROY => {
-                PostQuitMessage(0);
-                0
-            }
             WM_SIZE => {
                 context.layout();
+                0
+            }
+            WM_GETMINMAXINFO => {
+                let limits = &mut *(lparam as *mut MINMAXINFO);
+                limits.ptMinTrackSize = POINT { x: 520, y: 260 };
                 0
             }
             WM_TIMER if wparam == TIMER => {
@@ -898,18 +989,95 @@ mod tests {
         assert!(
             matches!(receiver.recv().unwrap(),Action::Focus(target) if target.session_id=="one" && target.document_id=="doc")
         );
+        let publisher = Publisher {
+            shared: shared.clone(),
+        };
         for n in 0..200 {
-            shared.pending.lock().unwrap().replace((
+            publisher.publish(
                 json!({"sessions":[row("one",&format!("replacement{n}"))]}),
                 Settings::default(),
-            ));
+            );
         }
+        let mut pending_messages = 0;
+        unsafe {
+            let mut message = MSG::default();
+            while PeekMessageW(
+                &mut message,
+                window.context.borrow().hwnd,
+                WAKE,
+                WAKE,
+                PM_REMOVE,
+            ) != 0
+            {
+                pending_messages += 1;
+            }
+        }
+        assert_eq!(
+            pending_messages, 1,
+            "snapshot burst must coalesce to one wakeup"
+        );
         {
             let mut c = window.context.borrow_mut();
             c.update();
             assert!(c.selection.is_none());
             c.focus();
             assert!(receiver.try_recv().is_err());
+        }
+        shared.pending.lock().unwrap().replace((json!({"sessions":(0..128).map(|index| row(&format!("agent-{index}"),&format!("doc-{index}"))).collect::<Vec<_>>()}),Settings::default()));
+        {
+            let mut c = window.context.borrow_mut();
+            c.update();
+            assert_eq!(unsafe { SendMessageW(c.list, LB_GETCOUNT, 0, 0) }, 128);
+        }
+        // Native restores and layout changes can synchronously deliver WM_SIZE
+        // while the outer handler owns the context. Both restore paths must
+        // still fit the list to the final client area.
+        for open_from_tray in [true, false] {
+            let mut c = window.context.borrow_mut();
+            unsafe {
+                SetWindowPos(
+                    c.hwnd,
+                    null_mut(),
+                    0,
+                    0,
+                    if open_from_tray { 960 } else { 840 },
+                    560,
+                    SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE,
+                );
+            }
+            if open_from_tray {
+                c.show();
+            } else {
+                c.open_requested = true;
+                c.update();
+            }
+            let mut area = RECT::default();
+            let mut list = RECT::default();
+            unsafe {
+                GetClientRect(c.hwnd, &mut area);
+                GetWindowRect(c.list, &mut list);
+            }
+            assert_eq!(list.right - list.left, (area.right - 24).max(100));
+            assert_eq!(list.bottom - list.top, (area.bottom - 92).max(40));
+        }
+        // A modal native menu can dispatch messages while the outer handler
+        // owns the context. Preserve its wake until that outer borrow ends.
+        let hwnd = window.context.borrow().hwnd;
+        {
+            let _dispatch = DispatchGuard {
+                slot: &window.context,
+                hwnd,
+            };
+            let _held = window.context.borrow_mut();
+            unsafe {
+                SendMessageW(hwnd, WAKE, 0, 0);
+            }
+            assert!(window.context.deferred.get());
+        }
+        unsafe {
+            let mut message = MSG::default();
+            assert_ne!(PeekMessageW(&mut message, hwnd, WAKE, WAKE, PM_REMOVE), 0);
+            DispatchMessageW(&message);
         }
         let before = unsafe { GetGuiResources(GetCurrentProcess(), GR_GDIOBJECTS) };
         for _ in 0..41 {
@@ -932,5 +1100,9 @@ mod tests {
         // Drop exercises nested synchronous WM_NCDESTROY without RefCell panic.
         drop(window);
         assert_eq!(shared.hwnd.load(Ordering::Acquire), 0);
+        // A shutdown requested before HWND creation must still join both
+        // workers; the window never owns an independent lifetime lease.
+        let (mut runtime, _) = Runtime::start(|_| {}).unwrap();
+        runtime.stop();
     }
 }

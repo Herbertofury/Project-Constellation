@@ -59,11 +59,11 @@
     // DOM probe must not become a confirmed native issue or resolve one.
     if (row.authoritative===false) return 'suspended';
     const value=row.kind||row.status;
-    if (/^(permission_required|error|rate_limited|context_limit|waiting_for_user|completed|idle|no_visible_progress)$/.test(value)) return value;
-    if (value==='auth_required') return 'waiting_for_user';
-    if (/running|working|streaming|thinking|tool-quiet/.test(value)) return 'running';
-    if (/stalled|dead/.test(value)) return 'no_visible_progress';
-    if (/complete|finished/.test(value)) return 'completed';
+    if (/^(permission_required|error|rate_limited|context_limit|waiting_for_user|completed|failed|cancelled|incomplete|queued|idle|no_visible_progress)$/.test(value)) return value;
+    if (/^(auth_required|waiting|waiting-for-input|waiting_for_input|waiting-user)$/.test(value)) return 'waiting_for_user';
+    if (/^(running|working|streaming|thinking|tool-quiet)$/.test(value)) return 'running';
+    if (/^(stalled|dead)$/.test(value)) return 'no_visible_progress';
+    if (/^(complete|finished|finished-successfully)$/.test(value)) return 'completed';
     return 'idle';
   }
   async function load() {
@@ -262,6 +262,8 @@
       const latest=localRows.get(Number(data?.tabId));
       return sourcePort===port&&status.connected&&row&&latest&&latest.wireDocumentId===data.documentId&&
         data.sessionId===status.clientId+':'+data.tabId&&sameContext(wireEvent(row),wireEvent(latest))&&
+        (data.runId===undefined||wireText(data.runId,80)===wireEvent(latest).runId)&&
+        (data.url===undefined||canonical(data.url)===canonical(latest.url))&&
         !/^(closed|suspended)$/.test(nativeStatus(latest));
     };
     if(!current())throw new Error('This chat changed since it was observed. Refresh the monitor.');
@@ -439,7 +441,7 @@
         const requestedAt=Date.now();
         const state=await ask(tab.id,'PC_GET_LIVE_SENTINEL_STATE');
         const observedAt=state?.observedAt===undefined?requestedAt:state.observedAt;
-        if(state?.ok&&state.source==='live-sentinel'&&state.version==='0.26.0'&&canonical(state.chat?.url)===canonical(tab.url)&&Number.isSafeInteger(observedAt)&&observedAt>0){
+        if(state?.ok&&state.source==='live-sentinel'&&state.version==='0.27.0'&&canonical(state.chat?.url)===canonical(tab.url)&&Number.isSafeInteger(observedAt)&&observedAt>0){
           const current=await api.tabs.get(tab.id);
           if(current.discarded||current.frozen){result.suspended++;return;}
           if(canonical(current.url)!==canonical(tab.url)){result.unavailable++;return;}

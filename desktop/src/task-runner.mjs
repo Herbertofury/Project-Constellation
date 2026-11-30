@@ -5,7 +5,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import {atomicWrite} from './file-operations.mjs';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const forbidden=new Set(['run_task','resume_task','cancel_task','set_config_value','shutdown']);
+const forbidden=new Set(['run_task','resume_task','cancel_task','set_config_value','shutdown','session_history_configure','session_history_clear','session_history_peer_configure','session_history_peers']);
 const activeStatus=new Set(['running','waiting']);
 const stamp=()=>new Date().toISOString();
 function resolveRefs(value,steps){

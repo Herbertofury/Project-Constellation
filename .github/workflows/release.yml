@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Release tag, for example v0.26.0
+        description: Release tag, for example v0.27.0
         required: true
-        default: v0.26.0
+        default: v0.27.0
   push:
     tags: ['v*']
     branches: ['release/v*']
@@ -19,7 +19,7 @@ permissions:
   contents: write
 
 env:
-  VERSION: 0.26.0
+  VERSION: 0.27.0
 
 jobs:
   verify-linux:
@@ -44,8 +44,11 @@ jobs:
   local-recovery:
     uses: ./.github/workflows/chatgpt-ui-scheduler-rescue.yml
 
+  pc-bridge-compatibility:
+    uses: ./.github/workflows/pc-bridge.yml
+
   publish:
-    needs: [verify-linux, windows-release, windows-setup, native-monitor, computer-tools, local-recovery]
+    needs: [verify-linux, windows-release, windows-setup, native-monitor, computer-tools, local-recovery, pc-bridge-compatibility]
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:

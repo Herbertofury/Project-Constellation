@@ -253,6 +253,8 @@
     };
   }
 
+  function currentLifecycleStopped(status) { return ['failed','cancelled','incomplete','waiting-for-input','waiting','queued'].includes(status); }
+
   function deriveHealth(input = {}) {
     const now = Number(input.now || Date.now());
     const cfg = normalizeSettings(input.settings);
@@ -274,6 +276,7 @@
     const providerStatus = String(provider.status || provider.transcriptStatus || '').toLowerCase();
     const providerActiveClaim = ['running','in_progress','in-progress','streaming','thinking','generating','tool-running','active'].includes(providerStatus);
     const providerFinalClaim = ['final','finished','complete','completed','done','idle'].includes(providerStatus);
+    const providerStoppedClaim = currentLifecycleStopped(providerStatus) || currentLifecycleStopped(rawStatus);
     const providerHeartbeatWindowMs = Math.max(12000, Math.min(30000, Math.round(cfg.softStallMs * 0.6)));
     const providerHeartbeatFresh = providerActiveClaim && providerObservedAt > 0 && age(now, providerObservedAt) <= providerHeartbeatWindowMs;
     const providerActivityFresh = providerActivityAt > 0 && age(now, providerActivityAt) <= cfg.hardStallMs;
@@ -301,13 +304,13 @@
     if (toolPresent) chips.push(toolLabel || 'tool activity');
     if (toolEntryCount > 1) chips.push(`${toolEntryCount} tool steps seen`);
     if (input.baselineVersion) chips.push(`project v${input.baselineVersion}`);
-    const running = rawStatus === 'running' || Boolean(input.running) || providerHeartbeatFresh || requestLifecycleActive || stopControlActive || composerBusy;
+    const running = !providerStoppedClaim && (rawStatus === 'running' || Boolean(input.running) || providerHeartbeatFresh || requestLifecycleActive || stopControlActive || composerBusy);
     const freshResponse = Number(input.lastTurnProgressAt || 0) > 0 && age(now, Number(input.lastTurnProgressAt || 0)) <= cfg.hardStallMs;
     const freshDom = Number(input.lastDomProgressAt || 0) > 0 && age(now, Number(input.lastDomProgressAt || 0)) <= cfg.hardStallMs;
     const freshTool = toolPresent && Number(tool.lastProgressAt || tool.startedAt || 0) > 0 && toolAgeMs <= cfg.hardStallMs;
     const activeEvidenceScore = (providerHeartbeatFresh ? 5 : 0) + (providerActivityFresh ? 2 : 0) + (networkActive ? 3 : 0) + (freshResponse ? 2 : 0) + (freshDom ? 2 : 0) + (freshTool ? 2 : 0) + (currentTurnOwned ? 2 : 0) + (requestLifecycleActive ? 2 : 0) + (stopControlActive ? 1 : 0) + (composerBusy ? 1 : 0);
     const contradictionScore = (currentTurnRejected ? 4 : 0) + (providerFinalClaim ? 4 : 0);
-    const consensusActive = providerHeartbeatFresh || activeEvidenceScore - contradictionScore >= 5;
+    const consensusActive = !providerStoppedClaim && (providerHeartbeatFresh || activeEvidenceScore - contradictionScore >= 5);
     const consensusUncertain = running && !consensusActive && !networkSilent;
 
     const emit = (row) => {

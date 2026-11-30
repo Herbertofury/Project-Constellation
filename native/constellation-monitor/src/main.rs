@@ -87,7 +87,9 @@ fn run() -> io::Result<()> {
                     let settings = activity::Settings::load(&directory)?
                         .patch(&json!(patch))
                         .map_err(io::Error::other)?;
-                    settings.save(&directory)?;
+                    if !patch.is_empty() {
+                        settings.save(&directory)?;
+                    }
                     json!({"v":1,"ok":true,"kind":"taskbar","data":{"settings":settings.json(),"available":cfg!(windows),"hub":"not running; applied on next browser connection"}})
                 }
                 Err(error) => return Err(error),
