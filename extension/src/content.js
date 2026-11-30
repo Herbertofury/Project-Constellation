@@ -2015,6 +2015,15 @@
   }
 
   function maybeCheckpointCapacity(snapshot) {
+    const chatId=currentChatId();
+    if(healthEvidence.lastCapacityCheckpointChatId!==chatId) {
+      healthEvidence.lastCapacityCheckpointChatId=chatId;
+      healthEvidence.lastCapacityCheckpointState='';
+      healthEvidence.lastCapacityCheckpointPercent=0;
+      healthEvidence.lastCapacityCheckpointAttemptAt=0;
+      healthEvidence.lastCapacityCheckpointAttemptState='';
+      healthEvidence.lastCapacityCheckpointRequest=Number(healthEvidence.lastCapacityCheckpointRequest||0)+1;
+    }
     const capacity=snapshot?.capacity;
     if(!capacity || !['watch','handoff','reached'].includes(String(capacity.state||''))) return;
     const state=String(capacity.state);
@@ -2025,25 +2034,34 @@
     const grown=percent>=Number(healthEvidence.lastCapacityCheckpointPercent||0)+10;
     if(!escalated&&!grown) return;
     const now=Date.now();
-    if(now-Number(healthEvidence.lastCapacityCheckpointAttemptAt||0)<30000) return;
-    const previousState=healthEvidence.lastCapacityCheckpointState;
-    const previousPercent=healthEvidence.lastCapacityCheckpointPercent;
+    const attemptRank=rank[healthEvidence.lastCapacityCheckpointAttemptState]||0;
+    if(now-Number(healthEvidence.lastCapacityCheckpointAttemptAt||0)<30000 && (rank[state]||0)<=attemptRank) return;
+    const request=Number(healthEvidence.lastCapacityCheckpointRequest||0)+1;
+    healthEvidence.lastCapacityCheckpointRequest=request;
     healthEvidence.lastCapacityCheckpointAttemptAt=now;
-    healthEvidence.lastCapacityCheckpointState=state;
-    healthEvidence.lastCapacityCheckpointPercent=percent;
-    Promise.resolve(chrome.runtime.sendMessage({
+    healthEvidence.lastCapacityCheckpointAttemptState=state;
+    const sourceUrl=location.href;
+    Promise.resolve().then(()=>currentChatId()!==chatId ? {cancelled:true} : chrome.runtime.sendMessage({
       type:'PC_CHECKPOINT_CHAT_RUNWAY',
-      chatId:currentChatId(),
-      url:location.href,
+      chatId,
+      url:sourceUrl,
       capacity
     })).then(result=>{
+      if(result?.cancelled) return;
       if(!result?.ok) throw new Error(result?.error||'Local capacity checkpoint was not confirmed.');
+      if(currentChatId()!==chatId || healthEvidence.lastCapacityCheckpointRequest!==request) return;
+      const confirmedState=rank[result.state] ? result.state : state;
+      // Only acknowledged persistence advances this watermark. The separate
+      // attempt state/time bounds retries while the worker is still saving.
+      healthEvidence.lastCapacityCheckpointState=confirmedState;
+      healthEvidence.lastCapacityCheckpointPercent=percent;
     }).catch(error=>{
+      // Navigation or a newer successful save owns its own watermark. A late
+      // failure from the old chat/request cannot roll it back.
+      if(currentChatId()!==chatId || healthEvidence.lastCapacityCheckpointRequest!==request) return;
       // Keep the health HUD responsive. A failed local save can retry after the
       // bounded cooldown on the next meaningful capacity observation.
       healthEvidence.lastCapacityCheckpointAttemptAt=Date.now()-25000;
-      healthEvidence.lastCapacityCheckpointState=previousState;
-      healthEvidence.lastCapacityCheckpointPercent=previousPercent;
       console.warn('[Project Constellation] Capacity checkpoint pending:',String(error?.message||error));
     });
   }

@@ -52,7 +52,7 @@ window.__monitorCalls=[]; window.__monitorEvents=[]; window.__monitorFixture=fix
 // The UI clock is fixed so unchanged nodes are tested independently of labels
 // legitimately changing from e.g. 17s to 18s during a slow hosted run.
 Date.now=()=>FIXTURE_NOW;
-window.chrome={runtime:{id:'monitor-test',getManifest:()=>({version:'0.25.0'}),
+window.chrome={runtime:{id:'monitor-test',getManifest:()=>({version:'0.26.0'}),
 onMessage:{addListener:fn=>__monitorEvents.push(fn)},sendMessage:async m=>{
   __monitorCalls.push(m);
   if(__monitorReadErrors[m.type])throw new Error(__monitorReadErrors[m.type]);
@@ -87,6 +87,14 @@ with sync_playwright() as p:
     page.evaluate('''() => {window.__keptSession=document.activeElement.closest('.session');window.__keptFocus=document.activeElement;__monitorFixture.monitor.snapshot.sessions[0].title+=' · updated';}''')
     refresh_state()
     assert page.evaluate('__keptSession.isConnected && __keptSession.querySelector("button")===__keptFocus && document.activeElement===__keptFocus'), 'Changing an earlier row must preserve unchanged action nodes and focus'
+    page.evaluate('''() => {__monitorFixture.monitor.snapshot.sessions[4].reason='Tool output has advanced';}''')
+    refresh_state()
+    assert page.evaluate('''!__keptFocus.isConnected && document.activeElement.closest('.session')?.textContent.includes('ModHunter')'''), 'New evidence in the focused row preserves its same-context action focus'
+    page.evaluate('''() => {__monitorFixture.monitor.snapshot.sessions[4].documentId='replacement-document';}''')
+    refresh_state()
+    assert page.evaluate('''!document.activeElement.closest('.session')'''), 'Focus must not carry into a different document occupying the same source tab'
+    page.evaluate('''() => {__monitorFixture.monitor.snapshot.sessions[4].documentId='document-4';}''')
+    refresh_state()
     page.select_option("#sortOrder", "title")
     page.locator("#sessionList .session").filter(has_text="ModHunter").locator("button").focus()
     page.evaluate('''() => {window.__keptFocus=document.activeElement;__monitorFixture.monitor.snapshot.sessions[0].title='ZZZ · reordered INTA';}''')
@@ -101,6 +109,46 @@ with sync_playwright() as p:
     assert page.locator("#sessionList .session").count() == 1
     assert page.locator("#incidentList .incident").count() == 0, "Search applies to the entire inbox as well as activity"
     page.fill("#searchAgents", "")
+    # Every scope is applied to both lists, with exact profile identities even
+    # across renames, unavailable sources and reconnected clients.
+    page.select_option("#profileFilter", "client:firefox:research:two")
+    assert page.locator("#sessionList .session").count() == 2
+    assert page.locator("#incidentList .incident").count() == 1
+    assert "Athena" in page.locator("#incidentList").inner_text()
+    page.evaluate('''() => {__monitorFixture.monitor.snapshot.clients[1].label='Renamed research profile';}''')
+    refresh_state()
+    assert page.locator("#profileFilter").input_value() == "client:firefox:research:two"
+    assert "Renamed research profile" in page.locator("#sessionList").inner_text()
+    page.evaluate('''() => {window.__profileSnapshot=structuredClone(__monitorFixture.monitor.snapshot);const snapshot=__monitorFixture.monitor.snapshot;snapshot.clients=snapshot.clients.filter(row=>row.clientId!=='firefox:research:two');snapshot.sessions=snapshot.sessions.filter(row=>row.clientId!=='firefox:research:two');snapshot.incidents=snapshot.incidents.filter(row=>row.clientId!=='firefox:research:two');}''')
+    refresh_state()
+    assert page.locator("#profileFilter").input_value() == "client:firefox:research:two"
+    assert page.locator("#sessionList .session").count() == 0
+    assert page.locator("#incidentList .incident").count() == 0, 'A missing selected profile cannot widen the visible scope'
+    page.evaluate('''() => {__monitorFixture.monitor.snapshot=__profileSnapshot;__monitorFixture.monitor.snapshot.clients[1].label='Firefox · Research';}''')
+    refresh_state()
+    assert page.locator("#sessionList .session").count() == 2
+    page.locator("#clearFilters").click()
+    page.select_option("#providerFilter", "Claude")
+    assert page.locator("#sessionList .session").count() == 2
+    assert page.locator("#incidentList .incident").count() == 1
+    page.select_option("#browserFilter", "chrome")
+    assert page.locator("#sessionList .session").count() == 0
+    page.locator("#clearFilters").click()
+    assert page.locator("#sessionList .session").count() == 8
+    assert page.locator("#incidentList .incident").count() == 3
+    calls_before_navigation=page.evaluate("__monitorCalls.length")
+    page.locator("#nextIncident").click()
+    assert page.evaluate("document.activeElement.closest('.incident').textContent.includes('INTA')")
+    page.keyboard.press("n")
+    assert page.evaluate("document.activeElement.closest('.incident').textContent.includes('Athena')")
+    page.keyboard.press("Shift+n")
+    assert page.evaluate("document.activeElement.closest('.incident').textContent.includes('INTA')")
+    assert page.evaluate("__monitorCalls.length") == calls_before_navigation, 'Pending navigation changes focus without acting on provider chats'
+    page.locator("#searchAgents").focus();page.keyboard.type("noxviola")
+    assert page.locator("#sessionList .session").count() == 1
+    page.keyboard.press("Escape")
+    assert page.locator("#searchAgents").input_value() == ""
+    assert page.locator("#sessionList .session").count() == 8
     page.select_option("#browserFilter", "firefox")
     assert page.locator("#sessionList .session").count() == 2
     page.select_option("#browserFilter", "all")
@@ -201,5 +249,5 @@ with sync_playwright() as p:
     page.screenshot(path=str(OUT / "agent-monitor-mobile.png"), full_page=True)
     assert not errors, errors
     print(json.dumps({"rendered": "built extension monitor", "viewports": [1512, 390], "sessions": 8, "incidents": 3,
-                      "controls": ["search", "browser filter", "status filter", "inbox triage", "cross-browser focus", "acknowledge", "snooze", "select visible", "bulk acknowledge", "bulk snooze", "profile draft reset", "test alert", "reminders", "mute", "keyboard search"], "regressions":["unchanged DOM reuse", "focus across row updates and reordering", "unavailable-source action disablement", "failed-read inventory retention", "disconnect/reconnect retention", "URL search and hidden selection clearing", "profile drafts across live refresh"], "pageErrors": errors}))
+                      "controls": ["search", "browser filter", "exact profile filter", "provider filter", "clear filters", "pending keyboard navigation", "status filter", "inbox triage", "cross-browser focus", "acknowledge", "snooze", "select visible", "bulk acknowledge", "bulk snooze", "profile draft reset", "test alert", "reminders", "mute", "keyboard search"], "regressions":["unchanged DOM reuse", "focus across row updates and reordering", "same-context action focus retention", "changed-document focus isolation", "missing profile scope retention", "unavailable-source action disablement", "failed-read inventory retention", "disconnect/reconnect retention", "URL search and hidden selection clearing", "profile drafts across live refresh"], "pageErrors": errors}))
     browser.close()

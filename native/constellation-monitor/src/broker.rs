@@ -2,7 +2,7 @@ use crate::{
     lifecycle::Lifecycle,
     now_ms, platform,
     state::{self, Store},
-    wire::{self, read_frame, write_frame},
+    wire::{self, SharedFrame, read_frame, write_frame},
 };
 use serde_json::{Value, json};
 use std::{
@@ -19,8 +19,8 @@ const MAX_DIRECT_MESSAGES: usize = 8;
 
 #[derive(Default)]
 struct OutboxState {
-    direct: VecDeque<Value>,
-    snapshot: Option<Value>,
+    direct: VecDeque<SharedFrame>,
+    snapshot: Option<SharedFrame>,
     closed: bool,
 }
 
@@ -36,23 +36,28 @@ struct Outbox {
 
 impl Outbox {
     fn try_send(&self, value: Value) -> Result<(), ()> {
+        let is_snapshot = value.get("id").is_none() && value["kind"] == "snapshot";
+        self.try_send_frame(SharedFrame::new(&value).map_err(|_| ())?, is_snapshot)
+    }
+
+    fn try_send_frame(&self, frame: SharedFrame, is_snapshot: bool) -> Result<(), ()> {
         let mut state = self.state.lock().unwrap();
         if state.closed {
             return Err(());
         }
-        if value.get("id").is_none() && value["kind"] == "snapshot" {
-            state.snapshot = Some(value);
+        if is_snapshot {
+            state.snapshot = Some(frame);
         } else {
             if state.direct.len() >= MAX_DIRECT_MESSAGES {
                 return Err(());
             }
-            state.direct.push_back(value);
+            state.direct.push_back(frame);
         }
         self.ready.notify_one();
         Ok(())
     }
 
-    fn receive(&self) -> Option<Value> {
+    fn receive(&self) -> Option<SharedFrame> {
         let mut state = self.state.lock().unwrap();
         loop {
             if let Some(value) = state.direct.pop_front().or_else(|| state.snapshot.take()) {
@@ -141,10 +146,15 @@ impl Hub {
         }
     }
     fn broadcast(&mut self, directory: &Path) {
-        let event = json!({"v":1,"kind":"snapshot","data":self.snapshot()});
+        let event = SharedFrame::new(&json!({"v":1,"kind":"snapshot","data":self.snapshot()}));
         let mut failed = Vec::new();
         for (id, peer) in &self.peers {
-            if peer.sender.try_send(event.clone()).is_err() {
+            if event
+                .as_ref()
+                .map_err(|_| ())
+                .and_then(|frame| peer.sender.try_send_frame(frame.clone(), true))
+                .is_err()
+            {
                 failed.push(id.clone());
             }
         }
@@ -370,7 +380,7 @@ fn connection(
     let receiver = sender.clone();
     let writer_thread = thread::spawn(move || {
         while let Some(message) = receiver.receive() {
-            if write_frame(&mut writer, &message).is_err() {
+            if message.write_to(&mut writer).is_err() {
                 break;
             }
         }
@@ -734,10 +744,13 @@ mod tests {
             ))
             .unwrap();
         outbox.close();
-        assert_eq!(outbox.receive().unwrap()["id"], "ack-1");
-        assert_eq!(outbox.receive().unwrap(), focus);
-        assert_eq!(outbox.receive().unwrap()["id"], "snapshot-request");
-        assert_eq!(outbox.receive().unwrap()["data"]["revision"], 10_000);
+        assert_eq!(outbox.receive().unwrap().value()["id"], "ack-1");
+        assert_eq!(outbox.receive().unwrap().value(), focus);
+        assert_eq!(outbox.receive().unwrap().value()["id"], "snapshot-request");
+        assert_eq!(
+            outbox.receive().unwrap().value()["data"]["revision"],
+            10_000
+        );
         assert!(outbox.receive().is_none());
         assert!(outbox.try_send(json!({"kind":"snapshot"})).is_err());
     }
@@ -756,7 +769,7 @@ mod tests {
                 .is_err()
         );
         for index in 0..MAX_DIRECT_MESSAGES {
-            assert_eq!(outbox.receive().unwrap()["id"], index.to_string());
+            assert_eq!(outbox.receive().unwrap().value()["id"], index.to_string());
         }
         let receiver = outbox.clone();
         let reader = thread::spawn(move || receiver.receive());

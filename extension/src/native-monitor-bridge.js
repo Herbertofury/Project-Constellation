@@ -23,7 +23,7 @@
   const text = (value, max=240) => String(value ?? '').replace(/[\u0000-\u001f\u007f-\u009f]/g,' ').trim().slice(0,max);
   const uuid = () => crypto.randomUUID();
   const identity=(value)=>typeof value==='string'&&/^[A-Za-z0-9._@-]{1,80}$/.test(value)?value:uuid();
-  const wireText=(value,max)=>{let out='',bytes=0;const encoder=new TextEncoder();for(const part of text(value,max)){const code=part.charCodeAt(0),ch=part.length===1&&code>=0xd800&&code<=0xdfff?'\ufffd':part;const n=encoder.encode(ch).length;if(bytes+n>max)break;out+=ch;bytes+=n;}return out;};
+  const wireText=(value,max)=>{let out='',bytes=0;for(const part of text(value,max)){const code=part.codePointAt(0),ch=code>=0xd800&&code<=0xdfff?'\ufffd':part;const n=code<0x80?1:code<0x800?2:code<0x10000?3:4;if(bytes+n>max)break;out+=ch;bytes+=n;}return out;};
   function alertPatch(value,complete=false) {
     if(!value||typeof value!=='object'||Array.isArray(value))throw new Error('Alert settings must be an object.');
     const patch={};
@@ -181,15 +181,30 @@
       if(!current())return;
       appliedPolicy=policyToken;
     }
+    let sessionsById=null,targets=null;
+    const sessionIndex=()=>{
+      if(!sessionsById){sessionsById=new Map();for(const row of snapshot.sessions)if(!sessionsById.has(row.sessionId))sessionsById.set(row.sessionId,row);}
+      return sessionsById;
+    };
+    const targetKey=(sourceId,tabId,kind,documentId,runId,url)=>JSON.stringify([sourceId,tabId,kind,documentId,runId,url]);
+    const targetIndex=()=>{
+      if(!targets){
+        targets=new Map();
+        for(const item of local.incidents)if(!item.resolvedAt){
+          const key=targetKey(item.sourceId,item.tabId,item.kind,wireText(item.documentId,80),wireText(item.runId,80),canonical(item.url));
+          if(!targets.has(key))targets.set(key,item);
+        }
+      }
+      return targets;
+    };
     const sessionFor=item=>{
       if(item.resolvedAt||!item.documentId||!item.url)return null;
-      const session=snapshot.sessions.find(x=>x.sessionId===item.sessionId);
+      const session=sessionIndex().get(item.sessionId);
       return session&&session.documentId===item.documentId&&canonical(session.url)===canonical(item.url)&&
         (item.runId===undefined||session.runId===item.runId)?session:null;
     };
-    const targetFor=(item,session,attention)=>attention.incidents.find(x=>
-      x.sourceId===(session.clientId===status.clientId?'local':'native:'+session.clientId)&&x.tabId===session.tabId&&x.kind===item.kind&&!x.resolvedAt&&
-      wireText(x.documentId,80)===item.documentId&&wireText(x.runId,80)===(item.runId||'')&&canonical(x.url)===canonical(item.url));
+    const targetFor=(item,session)=>targetIndex().get(targetKey(
+      session.clientId===status.clientId?'local':'native:'+session.clientId,session.tabId,item.kind,item.documentId,item.runId||'',canonical(item.url)));
     const signature=row=>JSON.stringify([row.status,row.connected,row.documentId,row.runId,row.url,row.title,row.reason,row.observedAt]);
     const token=item=>JSON.stringify([item.acknowledgedAt,item.snoozedUntil,item.resolvedAt]);
     // Stage only an actual policy/owner transition or an unsynced suppression.
@@ -197,7 +212,7 @@
     if(!paused&&snapshot.incidents.some(item=>{
       const session=sessionFor(item);
       return session&&(item.acknowledgedAt||item.snoozedUntil)&&mirrored.get(item.incidentId)!==token(item)&&
-        (targetFor(item,session,local)||(session.clientId!==status.clientId&&remoteSignatures.get(session.sessionId)!==signature(session)));
+        (targetFor(item,session)||(session.clientId!==status.clientId&&remoteSignatures.get(session.sessionId)!==signature(session)));
     }))await pause();
     if(!current())return;
     for(const row of snapshot.sessions){
@@ -213,12 +228,12 @@
       // snapshot. Do not cache success before storage has accepted the row.
       if(current())remoteSignatures.set(row.sessionId,value);
     }
-    local=await globalThis.pcAttentionGet();
+    local=await globalThis.pcAttentionGet();targets=null;
     if(!current())return;
     for(const row of local.sessions.filter(x=>x.sourceId.startsWith('native:')&&x.status!=='closed')){
       if(!current())return;
       const sessionId=row.sourceId.slice(7)+':'+row.tabId;
-      if(!snapshot.sessions.some(x=>x.sessionId===sessionId)){
+      if(!sessionIndex().has(sessionId)){
         await globalThis.pcAttention.closeTab(row.tabId,row.sourceId);remoteSignatures.delete(sessionId);
       }
     }
@@ -228,7 +243,7 @@
       if(mirrored.get(item.incidentId)===value)continue;
       const session=sessionFor(item);
       if(!session)continue;
-      const target=targetFor(item,session,local);
+      const target=targetFor(item,session);
       if(!target)continue;
       if(item.acknowledgedAt||item.snoozedUntil){
         const result=await globalThis.pcAttention.applyIncidentState(target.id,{acknowledgedAt:Number(item.acknowledgedAt)||0,snoozedUntil:Number(item.snoozedUntil)||0});
@@ -241,14 +256,22 @@
     if(status.error===syncFailure)status.error='';
     syncFailure='';
   }
-  async function focusOwned(data) {
+  async function focusOwned(data,sourcePort) {
     const row=localRows.get(Number(data?.tabId));
-    if(!row || row.wireDocumentId!==data.documentId || data.sessionId!==status.clientId+':'+data.tabId || /^(closed|suspended)$/.test(nativeStatus(row)))throw new Error('This chat changed since it was observed. Refresh the monitor.');
+    const current=()=>{
+      const latest=localRows.get(Number(data?.tabId));
+      return sourcePort===port&&status.connected&&row&&latest&&latest.wireDocumentId===data.documentId&&
+        data.sessionId===status.clientId+':'+data.tabId&&sameContext(wireEvent(row),wireEvent(latest))&&
+        !/^(closed|suspended)$/.test(nativeStatus(latest));
+    };
+    if(!current())throw new Error('This chat changed since it was observed. Refresh the monitor.');
     const tab=await api.tabs.get(Number(data.tabId));
-    if(canonical(tab.url)!==canonical(row.url))throw new Error('The observed chat is no longer open in this tab.');
+    if(!current())throw new Error('This chat changed while locating its tab. Refresh the monitor.');
+    if(tab.discarded||tab.frozen||canonical(tab.url)!==canonical(row.url))throw new Error('The observed chat is no longer available in this tab.');
     await api.tabs.update(tab.id,{active:true});
+    if(!current())throw new Error('This chat changed while focusing its tab. Refresh the monitor.');
     if(Number.isInteger(tab.windowId))await api.windows.update(tab.windowId,{focused:true});
-    if(nativeStatus(row)==='permission_required')await api.tabs.sendMessage(tab.id,{type:'PC_ATTENTION_REVEAL_PERMISSION'}).catch(()=>{});
+    if(current()&&nativeStatus(localRows.get(Number(data.tabId)))==='permission_required')await api.tabs.sendMessage(tab.id,{type:'PC_ATTENTION_REVEAL_PERMISSION'}).catch(()=>{});
   }
   function onMessage(message,sourcePort) {
     if(message?.v!==1||sourcePort!==port)return;
@@ -264,7 +287,7 @@
       syncQueue=syncQueue.then(()=>syncRemote(message.data,sourcePort)).catch(error=>{if(sourcePort===port){syncFailure=text(error.message);status.error=syncFailure;announce();}});
       announce();
     }
-    if(message.kind==='focus')void focusOwned(message.data).catch(error=>{status.error=text(error.message);announce();});
+    if(message.kind==='focus')void focusOwned(message.data,sourcePort).catch(error=>{if(sourcePort===port){status.error=text(error.message);announce();}});
   }
   async function lost(error='') {
     port=null;status.connected=false;status.connecting=false;status.error=status.waitingForWindow?'':text(error||'The native browser hub disconnected.');
@@ -404,7 +427,7 @@
     if(status.connected)await request('snapshot');
     const providers=globalThis.ProjectConstellationProviders;
     const tabs=(await api.tabs.query({})).filter(tab=>providers?.detectProvider(tab.url));
-    const result={total:tabs.length,observed:0,rescanRequested:0,suspended:0,unavailable:0,at:Date.now()};
+    const result={total:tabs.length,observed:0,rescanRequested:0,suspended:0,superseded:0,unavailable:0,at:Date.now()};
     const ask=async(tabId,type)=>{
       let timer;
       try{return await Promise.race([api.tabs.sendMessage(tabId,{type}),new Promise(resolve=>{timer=setTimeout(()=>resolve(null),2500);})]);}
@@ -416,17 +439,20 @@
         const requestedAt=Date.now();
         const state=await ask(tab.id,'PC_GET_LIVE_SENTINEL_STATE');
         const observedAt=state?.observedAt===undefined?requestedAt:state.observedAt;
-        if(state?.ok&&state.source==='live-sentinel'&&state.version==='0.25.0'&&canonical(state.chat?.url)===canonical(tab.url)&&Number.isSafeInteger(observedAt)&&observedAt>0){
+        if(state?.ok&&state.source==='live-sentinel'&&state.version==='0.26.0'&&canonical(state.chat?.url)===canonical(tab.url)&&Number.isSafeInteger(observedAt)&&observedAt>0){
           const current=await api.tabs.get(tab.id);
           if(current.discarded||current.frozen){result.suspended++;return;}
           if(canonical(current.url)!==canonical(tab.url)){result.unavailable++;return;}
-          await globalThis.pcAttentionObserve({sourceId:'local',tabId:tab.id,
+          const accepted=await globalThis.pcAttentionObserve({sourceId:'local',tabId:tab.id,
             documentId:state.chat.id||canonical(tab.url),url:canonical(tab.url),title:state.chat.title||current.title||'',
             providerId:state.provider?.id||providers.detectProvider(tab.url)?.id||'',
             status:state.chat.status||'idle',healthState:state.chat.healthState||'',
             generation:state.generation,health:state.health,failure:state.failure,source:state.source,
             authoritative:true,suspended:false,observedAt});
-          result.observed++;return;
+          if(accepted?.ok!==true)result.unavailable++;
+          else if(accepted.ignored)result.superseded++;
+          else result.observed++;
+          return;
         }
         const response=await ask(tab.id,'PC_MONITOR_RESCAN');
         if(response?.ok)result.rescanRequested++;else result.unavailable++;

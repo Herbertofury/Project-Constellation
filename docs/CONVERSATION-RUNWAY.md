@@ -31,3 +31,7 @@ A browser API acceptance is not proof that the provider completed the requested 
 - Static integration tests verify the background checkpoint route, local-only behavior, per-chat concurrency coalescing, duplicate suppression and approval scope guards.
 - Full `npm run verify`, rendered browser smoke, native broker tests, Windows setup/repair/rollback and packaged desktop acceptance remain required before release.
 - A release must report local-only checkpoints separately from remote round-trip verification and must not claim provider token-level remaining capacity.
+
+## Checkpoint acknowledgement and navigation
+
+A checkpoint request that arrives while another save is running retains its strongest capacity evidence in one pending follow-up. Saves for that conversation execute serially, and callers wait until pending evidence is persisted. Unrelated conversations save independently. The content monitor advances its saved state only after a confirmed response; attempts have their own bounded cooldown. Stronger warnings can bypass the ordinary cooldown without launching concurrent same-chat writes. Failed, cancelled and old-navigation replies cannot acknowledge another conversation or roll back a newer saved state. No retry polling loop or provider operation is introduced.

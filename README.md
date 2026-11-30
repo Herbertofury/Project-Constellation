@@ -1,10 +1,10 @@
 # Project Constellation
 
-## 0.25.0 — Bulk triage and durable closure recovery
+## 0.26.0 — Profile control and reliable long runs
 
-Agent Monitor now handles selected incidents together: acknowledge or snooze the visible selection, stop unsent work, and review each failed or unconfirmed outcome. Search includes chat URLs, profile drafts survive background refreshes, and exact matching delivery records explain what happened to sound and notifications.
+Pick an exact browser profile and provider in Agent Monitor, move through pending incidents with **N / Shift+N**, and keep your place while statuses update. Clear scope counts, distinct profile labels, focus retention and cancellation of undispatched batch actions make large agent fleets easier to manage.
 
-This update also repairs stale browser evidence receiving a new timestamp, uncertain sound being replayed, reminders lost after failed persistence, and closed native sessions being resurrected after restart or reconnect. Setup protects linked managed data and runtime directories. The optional local recovery agent reads Windows PowerShell configuration correctly and preserves child failures, timeouts and crash cooldowns.
+This release also delivers configurable conversation closeout reserves, early warnings, durable local checkpoints and explicitly enabled scoped GitHub/Drive approval automation. Checkpoint concurrency and navigation races are repaired. The Rust hub shares immutable wire snapshots, while the browser bridge removes repeated Unicode allocations and fleet lookups. Source-bound performance reports retain full workload and latency evidence.
 
 The desktop runs Electron 45.5.0 with electron-builder 26.18.1. Current release jobs use Node 26.13.1, Rust 1.100.1 and Playwright 1.65.2; actual packaged Windows acceptance and published hashes remain mandatory.
 
@@ -14,12 +14,12 @@ The desktop runs Electron 45.5.0 with electron-builder 26.18.1. Current release 
 
 The Rust hub starts when a browser sensor calls it. Closing the last normal browser window disconnects that profile, including background-app mode. After the last profile disconnects, the hub exits following a five-second reconnect grace. Opening a normal window reconnects on demand. Separate Computer Tools sessions keep their own explicit lifetime.
 
-Permission prompts remain visible for direct user review. Constellation does not click consent or authorization controls automatically. Firefox's sensor is currently unsigned and temporary; reloading after restart and permanent signing remain distribution limits. Configured release builds include the retained Google/GitHub product client IDs: open **Accounts & Connections** and sign in to use account backup. Users of those builds do not need to create OAuth applications. Check the matching build receipt for provider configuration; provisioning alone does not establish a successful signed-in backup or restore.
+Approval Autopilot may handle recognized GitHub/Drive conversation-scoped requests only after you enable and acknowledge it; broader grants and unknown prompts remain visible for direct review. Firefox's sensor is currently unsigned and temporary; reloading after restart and permanent signing remain distribution limits. Configured release builds include the retained Google/GitHub product client IDs: open **Accounts & Connections** and sign in to use account backup. Users of those builds do not need to create OAuth applications. Check the matching build receipt for provider configuration; provisioning alone does not establish a successful signed-in backup or restore.
 
 - [Windows installation and lifecycle](docs/WINDOWS-SETUP.md)
 - [Agent Monitor guide](docs/AGENT-MONITOR.md)
 - [Computer-Link capability and source migration](docs/COMPUTER-LINK-MIGRATION.md)
-- [0.25.0 release notes](docs/v0.25.0-release-notes.md)
+- [0.26.0 release notes](docs/v0.26.0-release-notes.md)
 - [Verification and remaining acceptance](docs/MONITOR-VERIFICATION.md)
 - [Rust companion CLI](native/constellation-monitor/README.md)
 
@@ -64,7 +64,7 @@ Supported surfaces currently include ChatGPT, Claude, Gemini, Grok, DeepSeek, Pe
 
 For a published release:
 
-1. Download `Project-Constellation-v0.25.0-Extension.zip` and `SHA256SUMS-v0.25.0.txt` from the matching GitHub Release.
+1. Download `Project-Constellation-v0.26.0-Extension.zip` and `SHA256SUMS-v0.26.0.txt` from the matching GitHub Release.
 2. Verify the archive checksum.
 3. Extract the archive to a permanent folder.
 4. Open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select the extracted folder.

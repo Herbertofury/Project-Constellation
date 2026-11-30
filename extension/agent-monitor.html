@@ -18,7 +18,7 @@
         <a class="nav-link selected" href="agent-monitor.html" aria-current="page"><span class="ui-icon icon-monitor" aria-hidden="true"></span>Agent monitor<span class="nav-count" id="navCount">0</span></a>
         <a class="nav-link" href="home.html"><span class="ui-icon icon-grid" aria-hidden="true"></span>Command center</a>
         <a class="nav-link" href="chat-vault.html"><span class="ui-icon icon-vault" aria-hidden="true"></span>Chat vault</a>
-        <a class="nav-link" href="home.html#connections"><span class="ui-icon icon-open" aria-hidden="true"></span>Accounts & connections</a>
+        <a class="nav-link" href="home.html?view=connections"><span class="ui-icon icon-open" aria-hidden="true"></span>Accounts & connections</a>
       </nav>
       <div class="sidebar-bottom">
         <div class="local-note"><span class="status-dot"></span><div>Local by design<small>Monitoring stays on this PC.</small></div></div>
@@ -37,7 +37,13 @@
       </section>
       <div class="workspace-columns">
         <div class="primary-column">
-          <div class="toolbar"><label class="search-box"><span class="ui-icon icon-search" aria-hidden="true"></span><input id="searchAgents" type="search" placeholder="Find a chat, browser or issue…" aria-label="Search observed agents"><kbd>/</kbd></label><label class="browser-filter"><span class="sr-only">Browser</span><select id="browserFilter"><option value="all">All browsers</option><option value="chrome">Chrome</option><option value="firefox">Firefox</option><option value="opera_gx">Opera GX</option><option value="edge">Edge</option><option value="chromium">Chromium</option></select></label></div>
+          <div class="toolbar"><label class="search-box"><span class="ui-icon icon-search" aria-hidden="true"></span><input id="searchAgents" type="search" placeholder="Find a chat, profile or issue…" aria-label="Search observed agents" aria-keyshortcuts="/"><kbd>/</kbd></label><label class="browser-filter"><span class="sr-only">Browser</span><select id="browserFilter" title="Filter both the attention inbox and activity by browser"><option value="all">All browsers</option><option value="chrome">Chrome</option><option value="firefox">Firefox</option><option value="opera_gx">Opera GX</option><option value="edge">Edge</option><option value="chromium">Chromium</option></select></label></div>
+          <div class="scope-controls" role="group" aria-label="Focus the agent workspace">
+            <label class="profile-filter"><span>Profile</span><select id="profileFilter" title="Focus one exact browser profile. Profile names are your labels, not verified provider account identities."><option value="all">All profiles</option></select></label>
+            <label class="provider-filter"><span>Provider</span><select id="providerFilter" title="Filter both the attention inbox and activity by provider"><option value="all">All providers</option></select></label>
+            <button id="nextIncident" class="button quiet" aria-keyshortcuts="n" title="Focus the next available, unacknowledged and unsnoozed incident in this view. Press N for next or Shift+N for previous; Enter opens the focused chat." disabled>Next pending <kbd>N</kbd></button>
+          </div>
+          <div class="scope-summary"><span id="scopeSummary" role="status">Waiting for observations</span><button id="clearFilters" class="text-button" title="Show all profiles, providers, browsers and statuses, clear search, and hide resolved incidents" hidden>Clear filters</button></div>
           <section class="incident-section" aria-labelledby="inboxTitle">
             <div class="section-heading"><div><h2 id="inboxTitle">Attention inbox <span id="inboxCount" class="count-badge">0</span></h2><p>One incident per problem. Clear evidence and a direct next step.</p></div><div class="inbox-controls"><label><span class="sr-only">Filter incidents</span><select id="inboxFilter"><option value="all">All open incidents</option><option value="pending">Needs you</option><option value="acknowledged">Acknowledged</option><option value="snoozed">Snoozed</option><option value="unavailable">Source unavailable</option></select></label><button id="showResolved" class="text-button" aria-pressed="false">Show resolved</button></div></div>
             <div id="bulkActions" class="bulk-actions" aria-label="Selected incident actions" hidden>
@@ -84,7 +90,7 @@
             <div class="quiet-controls"><button id="quietHour" class="button quiet">Mute for 1 hour</button><button id="unmute" class="text-button" hidden>Unmute</button></div>
             <div id="alertDelivery" class="delivery-note" role="status">Use Test alert to check sound and notifications.</div>
           </section>
-          <section class="inspector-card review-note"><span class="review-icon ui-icon icon-open" aria-hidden="true"></span><div><h3>Approvals stay in your hands</h3><p>Permission prompts are detected and highlighted. Open the chat to select “Allow for this conversation” yourself.</p></div></section>
+          <section class="inspector-card review-note"><span class="review-icon ui-icon icon-open" aria-hidden="true"></span><div><h3>Approvals with a clear scope</h3><p>Enabled, acknowledged Autopilot can handle recognized GitHub and Google Drive conversation approvals. Unknown requests and broader grants still need your review.</p><a href="home.html?view=attention">Review Autopilot settings</a></div></section>
         </aside>
       </div>
     </main>

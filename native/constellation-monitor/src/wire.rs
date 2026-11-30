@@ -1,5 +1,8 @@
 use serde_json::Value;
-use std::io::{self, Read, Write};
+use std::{
+    io::{self, Read, Write},
+    sync::Arc,
+};
 
 // Below the browser's 1 MiB native-message limit, while allowing the complete
 // bounded session/history snapshot including immutable incident identities.
@@ -36,16 +39,47 @@ pub fn read_frame(reader: &mut impl Read) -> io::Result<Option<Value>> {
     Ok(Some(message))
 }
 
-pub fn write_frame(writer: &mut impl Write, message: &Value) -> io::Result<()> {
-    let bytes = serde_json::to_vec(message)?;
-    if bytes.is_empty() || bytes.len() > MAX_FRAME {
+fn encoded_bytes(message: &Value) -> io::Result<Vec<u8>> {
+    let mut bytes = Vec::with_capacity(128);
+    bytes.extend_from_slice(&[0; 4]);
+    serde_json::to_writer(&mut bytes, message)?;
+    let length = bytes.len() - 4;
+    if length == 0 || length > MAX_FRAME {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
             "outgoing frame too large",
         ));
     }
-    writer.write_all(&(bytes.len() as u32).to_ne_bytes())?;
-    writer.write_all(&bytes)?;
+    bytes[..4].copy_from_slice(&(length as u32).to_ne_bytes());
+    Ok(bytes)
+}
+
+/// One immutable wire image can be queued for every browser without cloning
+/// the JSON tree or serializing the same snapshot once per connection. Keep
+/// the Vec behind Arc so sharing does not copy its potentially large buffer.
+#[derive(Clone, Debug)]
+pub(crate) struct SharedFrame(Arc<Vec<u8>>);
+
+impl SharedFrame {
+    pub(crate) fn new(message: &Value) -> io::Result<Self> {
+        Ok(Self(Arc::new(encoded_bytes(message)?)))
+    }
+
+    pub(crate) fn write_to(&self, writer: &mut impl Write) -> io::Result<()> {
+        writer.write_all(&self.0)?;
+        writer.flush()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn value(&self) -> Value {
+        read_frame(&mut self.0.as_slice()).unwrap().unwrap()
+    }
+}
+
+pub fn write_frame(writer: &mut impl Write, message: &Value) -> io::Result<()> {
+    // Header and body form one write. Partial writes still use write_all's
+    // exact retry contract, and no bytes leave the process before validation.
+    writer.write_all(&encoded_bytes(message)?)?;
     writer.flush()
 }
 
@@ -91,5 +125,69 @@ mod tests {
             ))
             .is_err()
         );
+    }
+
+    struct PartialWriter {
+        bytes: Vec<u8>,
+        interrupted: bool,
+        flushes: usize,
+    }
+
+    impl Write for PartialWriter {
+        fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+            if !self.interrupted {
+                self.interrupted = true;
+                return Err(io::ErrorKind::Interrupted.into());
+            }
+            let length = bytes.len().min(3);
+            self.bytes.extend_from_slice(&bytes[..length]);
+            Ok(length)
+        }
+
+        fn flush(&mut self) -> io::Result<()> {
+            self.flushes += 1;
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn shared_frames_preserve_unicode_partial_writes_and_immutable_fanout() {
+        let mut message = json!({"v":1,"kind":"snapshot","data":{"title":"猫 🛰","revision":7}});
+        let first = SharedFrame::new(&message).unwrap();
+        let second = first.clone();
+        assert!(Arc::ptr_eq(&first.0, &second.0));
+        message["data"]["revision"] = json!(8);
+        for frame in [first, second] {
+            let mut writer = PartialWriter {
+                bytes: Vec::new(),
+                interrupted: false,
+                flushes: 0,
+            };
+            frame.write_to(&mut writer).unwrap();
+            assert_eq!(writer.flushes, 1);
+            let received = read_frame(&mut Cursor::new(writer.bytes)).unwrap().unwrap();
+            assert_eq!(received["data"]["title"], "猫 🛰");
+            assert_eq!(received["data"]["revision"], 7);
+        }
+    }
+
+    #[test]
+    fn frame_limit_excludes_header_and_rejects_before_writing() {
+        let message = json!({"text":"x".repeat(MAX_FRAME - 11)});
+        assert_eq!(serde_json::to_vec(&message).unwrap().len(), MAX_FRAME);
+        let frame = SharedFrame::new(&message).unwrap();
+        let mut bytes = Vec::new();
+        frame.write_to(&mut bytes).unwrap();
+        assert_eq!(bytes.len(), MAX_FRAME + 4);
+        assert_eq!(read_frame(&mut Cursor::new(bytes)).unwrap(), Some(message));
+
+        let oversized = json!({"text":"x".repeat(MAX_FRAME - 10)});
+        let mut untouched = vec![42];
+        assert_eq!(
+            write_frame(&mut untouched, &oversized).unwrap_err().kind(),
+            io::ErrorKind::InvalidData
+        );
+        assert_eq!(untouched, [42]);
+        assert!(SharedFrame::new(&oversized).is_err());
     }
 }

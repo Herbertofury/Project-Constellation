@@ -190,7 +190,7 @@ import './attention-audio.js';
       if(!tab||core.canonicalUrl(tab.url)!==row.url){await service.closeTab(row.tabId,'local',row);return;}
       if(tab.discarded||tab.frozen){await service.observe({...row,status:'suspended',healthState:'',observedAt:Math.max(Date.now(),Number(row.observedAt||0))},row);return;}
       const requestedAt=Date.now(),state=await ask(tab.id,'PC_GET_LIVE_SENTINEL_STATE');
-      if(state?.ok&&state.source==='live-sentinel'&&state.version==='0.25.0'&&typeof state?.chat?.status==='string'&&state.chat.status&&core.canonicalUrl(state.chat.url)===row.url){
+      if(state?.ok&&state.source==='live-sentinel'&&state.version==='0.26.0'&&typeof state?.chat?.status==='string'&&state.chat.status&&core.canonicalUrl(state.chat.url)===row.url){
         const current=await chrome.tabs.get(tab.id).catch(()=>null);
         if(!current||current.discarded||current.frozen||core.canonicalUrl(current.url)!==row.url)return;
         await service.observe({sourceId:'local',tabId:tab.id,documentId:state.chat.id||row.url,

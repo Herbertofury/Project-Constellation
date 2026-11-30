@@ -77,7 +77,7 @@ const HEALTH_CORE_FILE = 'src/health-core.js';
 const LIVE_SENTINEL_FILE = 'src/live-sentinel.js';
 const CHATGPT_PAGE_PROBE_FILE = 'src/chatgpt-page-probe.js';
 const TAB_BEACON_FILE = 'src/tab-beacon.js';
-const LIVE_SENTINEL_VERSION = '0.25.0';
+const LIVE_SENTINEL_VERSION = '0.26.0';
 const CHATGPT_PAGE_PROBE_VERSION = '0.18.1';
 const TAB_BEACON_VERSION = '0.17.6';
 const TAB_GROUP_PREFIX = 'PC ✦';
@@ -4453,11 +4453,52 @@ async function prepareChatHandoff(chatId, input = {}) {
 
 const capacityRunwayCheckpointInFlight = new Map();
 const capacityRunwaySeverity = Object.freeze({ clear:0, off:0, watch:1, handoff:2, reached:3 });
+function capacityRunwayCount(...values) {
+  return Math.max(0,...values.map(value=>Number.isFinite(Number(value)) ? Number(value) : 0));
+}
+function mergeCapacityRunwayInput(previous, incoming) {
+  const before=previous?.capacity || {};
+  const after=incoming?.capacity || {};
+  const capacity={...before,...after};
+  const beforeState=String(before.state || before.level || 'watch');
+  const afterState=String(after.state || after.level || 'watch');
+  capacity.state=(capacityRunwaySeverity[beforeState] ?? 1)>(capacityRunwaySeverity[afterState] ?? 1) ? beforeState : afterState;
+  for(const field of ['turnCount','transcriptTurns','storedTurns','sessionTurns','capturedChars','transcriptChars','storedChars','activeBranchMessages','structuredMessages','toolMessages','safetyPercent']) {
+    if(field in before || field in after) capacity[field]=capacityRunwayCount(before[field],after[field]);
+  }
+  return {...previous,...incoming,capacity};
+}
 async function checkpointChatRunway(chatId, input = {}) {
   const id=String(chatId || '');
   if(!id || id.endsWith(':home')) return {ok:false,error:'A real conversation ID is required.'};
-  if(capacityRunwayCheckpointInFlight.has(id)) return capacityRunwayCheckpointInFlight.get(id);
-  const operation=(async()=>{
+  const active=capacityRunwayCheckpointInFlight.get(id);
+  if(active) {
+    // Coalesce pending evidence, not its acknowledgement: an escalation that
+    // arrives during a save must itself reach disk before any waiter succeeds.
+    active.pending=mergeCapacityRunwayInput(active.pending || active.current,input);
+    return active.promise;
+  }
+  const work={pending:mergeCapacityRunwayInput(null,input),current:null,promise:null};
+  work.promise=Promise.resolve().then(async()=>{
+    try {
+      let result;
+      while(work.pending) {
+        const next=work.pending;
+        work.pending=null;
+        work.current=next;
+        result=await persistChatRunwayCheckpoint(id,next);
+      }
+      return result;
+    } finally {
+      // Remove the entry before the drain resolves, so a new request cannot
+      // attach evidence to an already-finished promise between microtasks.
+      if(capacityRunwayCheckpointInFlight.get(id)===work) capacityRunwayCheckpointInFlight.delete(id);
+    }
+  });
+  capacityRunwayCheckpointInFlight.set(id,work);
+  return work.promise;
+}
+async function persistChatRunwayCheckpoint(id, input) {
     const current=input.capacity || {};
     const chat=await getOne('chats',id);
     const previousId=String(chat?.runwayCheckpointId || '');
@@ -4467,26 +4508,25 @@ async function checkpointChatRunway(chatId, input = {}) {
     const oldState=String(old.state || 'clear');
     const severity=capacityRunwaySeverity[state] ?? 1;
     const oldSeverity=capacityRunwaySeverity[oldState] ?? 0;
-    const turns=Math.max(0,Number(current.turnCount || current.transcriptTurns || current.storedTurns || 0));
-    const oldTurns=Math.max(0,Number(old.turnCount || old.transcriptTurns || old.storedTurns || 0));
-    const chars=Math.max(0,Number(current.capturedChars || current.transcriptChars || current.storedChars || 0));
-    const oldChars=Math.max(0,Number(old.capturedChars || old.transcriptChars || old.storedChars || 0));
+    const turns=capacityRunwayCount(current.turnCount,current.transcriptTurns,current.storedTurns,current.sessionTurns);
+    const oldTurns=capacityRunwayCount(old.turnCount,old.transcriptTurns,old.storedTurns,old.sessionTurns);
+    const chars=capacityRunwayCount(current.capturedChars,current.transcriptChars,current.storedChars);
+    const oldChars=capacityRunwayCount(old.capturedChars,old.transcriptChars,old.storedChars);
     const reached=state==='reached';
     const changed=!previous || severity>oldSeverity || turns>=oldTurns+8 || chars>=oldChars+16000 ||
       (reached && (turns>oldTurns || chars>oldChars));
     if(previous?.kind==='safe-chat-handoff' && previous.markdown && !changed) {
-      return {ok:true,skipped:true,checkpointId:previousId,reason:'no-material-capacity-growth'};
+      return {ok:true,skipped:true,checkpointId:previousId,state:oldState,localOnly:true,reason:'no-material-capacity-growth'};
     }
     const result=await prepareChatHandoff(id,{url:String(input.url || chat?.url || ''),capacity:current,localOnly:true});
     if(!result?.ok || !result.markdown) throw new Error('Local runway checkpoint was not confirmed.');
     const stamp=Date.now();
-    await upsert('checkpoints',{id:result.checkpointId,kind:'safe-chat-handoff',reason:'capacity-runway',capacity:{...current,state,turnCount:turns,capturedChars:chars},updatedAt:stamp});
+    const savedTurns=capacityRunwayCount(turns,result.capacity?.turnCount,result.capacity?.storedTurns);
+    const savedChars=capacityRunwayCount(chars,result.capacity?.capturedChars);
+    await upsert('checkpoints',{id:result.checkpointId,kind:'safe-chat-handoff',reason:'capacity-runway',capacity:{...result.capacity,...current,state,turnCount:savedTurns,capturedChars:savedChars},updatedAt:stamp});
     await upsert('chats',{id,runwayCheckpointId:result.checkpointId,runwayCheckpointAt:stamp,runwayCheckpointState:state,updatedAt:stamp});
-    await addEvent('capacity-runway-checkpoint-saved','chat',id,id,{checkpointId:result.checkpointId,state,turnCount:turns,capturedChars:chars});
+    await addEvent('capacity-runway-checkpoint-saved','chat',id,id,{checkpointId:result.checkpointId,state,turnCount:savedTurns,capturedChars:savedChars});
     return {ok:true,checkpointId:result.checkpointId,state,localOnly:true};
-  })();
-  capacityRunwayCheckpointInFlight.set(id,operation);
-  try{return await operation;}finally{if(capacityRunwayCheckpointInFlight.get(id)===operation)capacityRunwayCheckpointInFlight.delete(id);}
 }
 
 function branchContinuationPrompt(markdown, sourceUrl = '', checkpointId = '') {

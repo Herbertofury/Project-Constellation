@@ -72,8 +72,8 @@ extension returns to local monitoring and marks remote sources unavailable.
 
 ## Triage a selection
 
-1. Use search, the browser filter and the inbox filter to show the incidents you want. Search also matches the full recorded chat URL.
-2. Select individual incident checkboxes or choose **Select visible**. Changing search or filters clears the selection so hidden incidents are not acted on accidentally.
+1. Use search and the browser, profile, provider and inbox filters to show the incidents you want. Search also matches the full recorded chat URL.
+2. Select individual incident checkboxes or choose **Select visible**. Changing search or filters clears the selection and stops undispatched batch actions. Already-sent requests finish with their individual outcomes.
 3. Choose **Acknowledge selected**, or select 5, 10, 30 or 60 minutes and choose **Snooze selected**.
 4. Read the result: completed, unconfirmed and unsent/already-handled counts are separate. Failed items remain selected when their original context is still available.
 
@@ -96,7 +96,7 @@ sensor observations; it does not bypass browser isolation.
 
 ### Windows
 
-1. Run **Constellation-0.25.0-Windows-Setup.exe** from the matching GitHub release and choose **Install / Repair**.
+1. Run **Constellation-0.26.0-Windows-Setup.exe** from the matching GitHub release and choose **Install / Repair**.
 2. Use the button for Chrome, Edge or Opera GX. Setup opens its extension page and copies the sensor path. Enable Developer mode, choose **Load unpacked**, and select that folder.
 3. Open **Agent Monitor**, choose **Connect browser hub**, and approve the browser's native-messaging permission yourself.
 4. Repeat sensor setup in each browser/profile. Use a clear name such as `Chrome · Work` or `Edge · Testing`.
@@ -104,11 +104,11 @@ sensor observations; it does not bypass browser isolation.
 
 Setup registers the native host for your Windows user and provides diagnostics,
 repair, rollback and uninstall. Its **Computer Tools** button opens the migrated
-native desktop application. See [Windows setup](Windows-Setup) for portable
+native desktop application. See [Windows setup](WINDOWS-SETUP.md) for portable
 paths, updating, and which actions remain in the browser.
 
 The Windows release packages the hub in Setup. For a standalone hub built from
-source, follow the [native CLI build instructions](https://github.com/Herbertofury/Project-Constellation/blob/main/native/constellation-monitor/README.md#build-and-connect),
+source, follow the [native CLI build instructions](../native/constellation-monitor/README.md#build-and-connect),
 then run `constellation-monitor.exe install --browser all` and `doctor` from its
 permanent folder. Load the separately packaged sensors in each browser/profile.
 Keep the hub folder in place or register its new path after moving it.
@@ -143,15 +143,9 @@ displayed as a connected sensor.
 
 ## Approval prompts
 
-Constellation detects active permission controls, opens the affected chat, and
-can bring the prompt into view. It **does not automatically click** Allow once,
-Allow for this conversation, authorization, sign-in, security, or consent
-controls. Saved older Approval Autopilot preferences cannot enable permission
-clicking in this build. Existing user drafts are preserved.
+Constellation detects active permission controls and can bring the affected chat into view. Approval Autopilot requires both **Enable** and explicit acknowledgement in **Settings**. It recognizes GitHub and Google Drive prompts and may choose the exact **Allow for this conversation** control. The separately enabled one-time fallback may choose **Allow once**. Unknown connectors, broader/account-wide grants, sign-in and ambiguous scopes remain manual. Existing drafts are preserved.
 
-For fewer repeated interruptions, the user may choose a provider's supported
-conversation-scoped permission option directly in its own prompt. The monitor
-records the observed prompt clearing; it never invents approval success.
+The provider dialog must close before a scoped decision is recorded as accepted. An uncertain click stops for review. Approval recovery does not submit a message, click provider Retry or claim the provider operation completed. See [conversation runway and approval policy](Conversation-Runway).
 
 ## Diagnostics and shutdown
 
@@ -187,7 +181,7 @@ embedded source archive.
 Synthetic sensor tests prove transport and state behavior; they are not proof
 of the user's live Chrome/Firefox/Edge/Opera GX installation. The exact verified
 commands and unresolved acceptance items are recorded in
-[`MONITOR-VERIFICATION.md`](https://github.com/Herbertofury/Project-Constellation/blob/main/docs/MONITOR-VERIFICATION.md). Real signed-in providers,
+[`MONITOR-VERIFICATION.md`](MONITOR-VERIFICATION.md). Real signed-in providers,
 OS notification behavior, Firefox signing, and browser-specific native host
 setup require target-environment evidence.
 
@@ -276,3 +270,11 @@ After a native session closes, private closure ordering survives removal from th
 The browser reconciles retained closed documents against its own hub sessions when it reconnects, including intermediate documents closed while offline. A failed native durable write remains a failure and uses the bounded reconnect sequence. A successful handshake alone does not reset the retry budget before replay succeeds.
 
 Private closure records expire only when the existing 24-hour input window makes their rejected observations inadmissible. They share the existing 1 MB durable-state bound without consuming public session or incident slots. Storage overflow or a failed write rejects and rolls back the mutation with an explicit persistence-health error. Protocol version 1 and its published capacity limits remain unchanged.
+
+## Profile scopes and keyboard triage
+
+The browser, **Profile** and **Provider** filters apply to both activity and incidents. Profile values use exact connected-profile identities, so same-browser profiles with the same name or chat URL remain distinct. The profile label is user-configured; it does not verify a provider account. Duplicate labels receive a unique identity suffix. If a selected source disappears, its scope remains selected and empty instead of widening to other profiles.
+
+The scope summary reports shown chats and incidents. **Clear filters** restores the complete view. Press **N** for the next pending available incident and **Shift+N** for the previous one. These keys focus its Open chat control; they do not activate it. Press **Enter** to use the focused action. **/** focuses search and **Escape** clears it. Editing controls and modified shortcuts retain their normal keyboard behavior.
+
+Updates preserve the focused control for the same document and run. A new document or run cannot inherit a stale action's focus. Refresh feedback separates accepted observations, superseded evidence and unavailable sources. All matching rows remain present; no viewport culling or record reduction is used.
