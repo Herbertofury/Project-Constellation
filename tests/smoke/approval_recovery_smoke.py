@@ -44,6 +44,7 @@ with sync_playwright() as p:
       assert page.evaluate('__clicks')==[]
       results.append({'action':response['action'],'connector':response.get('connector','')})
 
+    trusted_results=[]
     trusted_fixtures=[
       ('<div role="dialog"><h2>Allow ChatGPT to use GitHub?</h2><button>Allow for this conversation</button><button>Deny</button></div>','always-allow','Allow for this conversation'),
       ('<div role="dialog"><h2>Allow ChatGPT to use Google Drive?</h2><button>Allow once</button><button>Deny</button></div>','allow-once','Allow once'),
@@ -54,6 +55,7 @@ with sync_playwright() as p:
       assert response['ok'] and response['action']==expected,response
       assert response['providerDialogClosed'] is True,response
       assert page.evaluate('__clicks')==[label]
+      trusted_results.append({'action':response['action'],'connector':response['connector'],'scope':response['scope']})
 
     broad='<div role="dialog"><h2>Allow GitHub to access all repositories in your account?</h2><button>Allow for this conversation</button><button>Deny</button></div>'
     page.evaluate('''(html)=>{__clicks=[];document.querySelector('#main').innerHTML=html;for(const node of document.querySelectorAll('#main button'))node.addEventListener('click',()=>__clicks.push(node.textContent));}''',broad)
@@ -67,5 +69,5 @@ with sync_playwright() as p:
       assert result['action']==expected,result
       assert page.evaluate('__clicks')==[]
     assert not errors,errors
-    print(json.dumps({'permission_variants':results,'clicks':0,'draft_preserved':True,'errors':errors}))
+    print(json.dumps({'manual_permission_variants':results,'trusted_approvals':trusted_results,'manual_clicks':0,'draft_preserved':True,'errors':errors}))
     browser.close()
