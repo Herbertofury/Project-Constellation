@@ -92,7 +92,7 @@
   let lastStatus = 'idle';
   let lastStatusTextHash = '';
   let routeStartedAt = Date.now();
-  const healthEvidence = { lastTurnProgressAt: Date.now(), lastDomProgressAt: Date.now(), lastStatusChangeAt: Date.now(), lastToolProgressAt: 0, lastToolStartedAt: 0, lastToolEntryCount: 0, lastToolSignature: '', lastToolLabel: '', lastHealthActivitySignature: '', latestMountedTurn: null, lastToolHash: '' };
+  const healthEvidence = { lastTurnProgressAt: Date.now(), lastDomProgressAt: Date.now(), lastStatusChangeAt: Date.now(), lastToolProgressAt: 0, lastToolStartedAt: 0, lastToolEntryCount: 0, lastToolSignature: '', lastToolLabel: '', lastHealthActivitySignature: '', lastCapacityCheckpointState:'', lastCapacityCheckpointPercent:0, lastCapacityCheckpointAttemptAt:0, latestMountedTurn: null, lastToolHash: '' };
 
   const rescueJournal = {
     pendingByTurn:new Map(),
@@ -1970,6 +1970,7 @@
       const sentinel = liveSentinelState(false);
       const failure = sentinel?.failure?.active ? sentinel.failure : sentinel?.chat?.failure?.active ? sentinel.chat.failure : providerFailureSurface();
       const snapshot = reconcileHealthSnapshotWithSentinel(health.deriveHealth({ now:Date.now(), settings:liveHealthSettings, chatStatus:lastStatus, running:lastStatus==='running', network:context.network || {}, tool, page, capacity, failure, provider:sentinel?.generation?.transcriptProof ? { status:sentinel.generation.transcriptStatus, observedAt:Number(sentinel.generation.transcriptObservedAt || 0), lastActivityAt:Number(sentinel.generation.latestAssistantUpdatedAt || 0), currentTurnOwned:true, requestActive:Boolean(sentinel.generation.active), activityTrail:Array.isArray(sentinel.generation.providerActivityTrail) ? sentinel.generation.providerActivityTrail : [] } : null, runtime:sentinel?.generation ? { currentTurnOwned:Boolean(sentinel.generation.transcriptProof), requestActive:Boolean(sentinel.generation.active && sentinel.generation.transcriptProof), stopControl:Boolean(sentinel.generation.stopControl), composerBusy:Boolean(sentinel.generation.streaming || sentinel.generation.assistantBusy) } : null, integrityFindings:context.integrityFindings || [], baselineVersion:context.baseline?.latestVersion || '', lastTurnProgressAt:healthEvidence.lastTurnProgressAt, lastDomProgressAt:healthEvidence.lastDomProgressAt, lastStatusChangeAt:healthEvidence.lastStatusChangeAt }));
+      maybeCheckpointCapacity(snapshot);
       const prior = healthEvidence.lastHealthState || '';
       const activitySignature = hashText(`${snapshot.state}|${snapshot.level}|${snapshot.activity?.kind || ''}|${snapshot.activity?.phase || ''}|${snapshot.activity?.label || ''}|${snapshot.activity?.entryCount || 0}|${snapshot.networkActive ? 1 : 0}`);
       if (prior !== snapshot.state || activitySignature !== healthEvidence.lastHealthActivitySignature) {
@@ -1980,6 +1981,36 @@
       }
       renderLiveHealthHud(snapshot, context, page);
     } finally { liveHealthPollBusy = false; }
+  }
+
+  function maybeCheckpointCapacity(snapshot) {
+    const capacity=snapshot?.capacity;
+    if(!capacity || !['watch','handoff','reached'].includes(String(capacity.state||''))) return;
+    const state=String(capacity.state);
+    const percent=Math.max(0,Number(capacity.safetyPercent||0));
+    const rank={watch:1,handoff:2,reached:3};
+    const previousRank=rank[healthEvidence.lastCapacityCheckpointState]||0;
+    const escalated=(rank[state]||0)>previousRank;
+    const grown=percent>=Number(healthEvidence.lastCapacityCheckpointPercent||0)+10;
+    if(!escalated&&!grown) return;
+    const now=Date.now();
+    if(now-Number(healthEvidence.lastCapacityCheckpointAttemptAt||0)<30000) return;
+    healthEvidence.lastCapacityCheckpointAttemptAt=now;
+    healthEvidence.lastCapacityCheckpointState=state;
+    healthEvidence.lastCapacityCheckpointPercent=percent;
+    Promise.resolve(chrome.runtime.sendMessage({
+      type:'PC_CHECKPOINT_CHAT_RUNWAY',
+      chatId:currentChatId(),
+      url:location.href,
+      capacity
+    })).then(result=>{
+      if(!result?.ok) throw new Error(result?.error||'Local capacity checkpoint was not confirmed.');
+    }).catch(error=>{
+      // Keep the health HUD responsive. A failed local save can retry after the
+      // bounded cooldown on the next meaningful capacity observation.
+      healthEvidence.lastCapacityCheckpointAttemptAt=Date.now()-25000;
+      console.warn('[Project Constellation] Capacity checkpoint pending:',String(error?.message||error));
+    });
   }
 
   function scheduleLiveHealthPulse(delay, urgent = false) {
