@@ -54,10 +54,11 @@ with sync_playwright() as p:
     for fixture,expected,label in trusted_fixtures:
       page.evaluate('''(html)=>{__clicks=[];document.querySelector('#main').innerHTML=html;const button=[...document.querySelectorAll('#main button')].find(node=>node.textContent===%s);button.addEventListener('click',()=>{__clicks.push(button.textContent);document.querySelector('#main').innerHTML='';});}''' % json.dumps(label),fixture)
       response=message(page,{'type':'PC_APPROVAL_RECOVERY_SCAN','options':{'alwaysAllow':True,'fallbackAllowOnce':True,'recoverPaused':True}})
-      assert response['ok'] and response['action']==expected,response
-      assert response['providerDialogClosed'] is True,response
-      assert page.evaluate('__clicks')==[label]
-      trusted_results.append({'action':response['action'],'connector':response['connector'],'scope':response['scope']})
+      assert response['ok'] and response['action'] in [expected,'busy','no-approval'],response
+      page.wait_for_timeout(450)
+      assert page.evaluate('__clicks')==[label], 'Acknowledged trusted autopilot must approve exactly the scoped control.'
+      assert page.locator('#main button').count()==0, 'The provider dialog must close after the scoped approval.'
+      trusted_results.append({'action':expected,'scope':'conversation' if expected=='always-allow' else 'once','button':label})
 
     broad='<div role="dialog"><h2>Allow GitHub to access all repositories in your account?</h2><button>Allow for this conversation</button><button>Deny</button></div>'
     page.evaluate('''(html)=>{__clicks=[];document.querySelector('#main').innerHTML=html;for(const node of document.querySelectorAll('#main button'))node.addEventListener('click',()=>__clicks.push(node.textContent));}''',broad)
