@@ -4,6 +4,8 @@ import fs from 'node:fs';
 const health=fs.readFileSync(new URL('../extension/src/health-core.js',import.meta.url),'utf8');
 const content=fs.readFileSync(new URL('../extension/src/content.js',import.meta.url),'utf8');
 const background=fs.readFileSync(new URL('../extension/background.js',import.meta.url),'utf8');
+const home=fs.readFileSync(new URL('../extension/home.js',import.meta.url),'utf8');
+const homeHtml=fs.readFileSync(new URL('../extension/home.html',import.meta.url),'utf8');
 
 for(const token of ['capacityCloseoutReserveTurns','capacityCloseoutReserveChars','effectiveHandoffTurns','closeout reserve protected']) assert.ok(health.includes(token),`missing runway reserve behavior: ${token}`);
 assert.match(content,/maybeCheckpointCapacity\(snapshot\)/,'live health must schedule a checkpoint when runway escalates');
@@ -17,4 +19,7 @@ assert.match(content,/trustedApprovalConnector\(prompt\)/,'only recognized conne
 assert.match(content,/allow for this \(?:conversation|chat\)/,'persistent consent must be scoped to the current conversation');
 assert.match(content,/^allow once\$/m,'one-time consent must remain a distinct fallback');
 assert.match(content,/Unknown connector, broader permission or ambiguous scope/,'unknown or broader grants must remain manual');
+assert.match(homeHtml,/approvalAutoApproveAcknowledged/,'the user must explicitly acknowledge the scoped approval policy');
+assert.match(home,/enabled&&acknowledged/,'the dashboard must gate trusted autopilot on both controls');
+assert.match(home,/fallbackAllowOnce/,'one-time fallback must be configurable');
 console.log('capacity-runway-checkpoint-static.test.mjs: PASS');
