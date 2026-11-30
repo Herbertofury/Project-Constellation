@@ -74,9 +74,9 @@
     <div id="panelScheduleGuardianActivity" class="guardian-panel-activity"></div>
   </article>
   <article class="card approval-recovery-card">
-    <div class="card-title"><div><h2>Permission review</h2><p>Find blocked chats, then review each permission request directly in the provider.</p></div><span id="panelApprovalBadge" class="system-badge">MANUAL</span></div>
+    <div class="card-title"><div><h2>Permission review</h2><p>Find blocked chats. Trusted scoped approval automation is configured in Constellation Home; unknown or broader requests remain manual.</p></div><span id="panelApprovalBadge" class="system-badge">MANUAL</span></div>
     <p><a href="agent-monitor.html" target="_blank" rel="noopener">Open Agent Monitor for alerts and review →</a></p>
-    <label class="switch-row"><span><strong>Resume paused responses during a scan</strong><small>Your scan may use visible Continue/Resume controls. Permission prompts wait for you.</small></span><input id="panelApprovalResume" type="checkbox"></label>
+    <label class="switch-row"><span><strong>Resume paused responses during a scan</strong><small>Your scan may use visible Continue/Resume controls. Permission scope behavior follows the acknowledged Home settings.</small></span><input id="panelApprovalResume" type="checkbox"></label>
     <div class="actions"><button id="panelFixDetected" class="primary">Scan detected open tabs</button><button id="panelFixAll">Scan all open chats</button><button id="panelStopApproval">Stop</button></div>
     <div class="progress"><div id="panelApprovalBar"></div></div><p id="panelApprovalStatus" class="status">Permission decisions stay with you.</p>
   </article>
