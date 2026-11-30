@@ -51,12 +51,18 @@ async function restore(bundleName, repository, entries, destination) {
     // No bundle/archive is created, published, re-encoded or added to a release.
     if (!/^https:\/\/github\.com\/Herbertofury\/Computer-Link(?:\.wiki)?\.git$/.test(repository)) throw new Error('Unexpected source repository');
     await git(['init', '--bare', destination]);
-    const refspecs = entries.map(entry => {
-      const upstream = entry.ref.replace(/^refs\/remotes\/origin\//, 'refs/heads/');
-      if (!/^refs\/heads\/[a-zA-Z0-9_./-]+$/.test(upstream) || upstream.includes('..')) throw new Error('Unexpected source ref');
-      return `+${upstream}:${entry.ref}`;
-    });
-    await git(['fetch', '--no-tags', '--no-write-fetch-head', repository, ...refspecs], destination);
+    // Resolve the immutable commit IDs recorded by the source manifest, not
+    // today's mutable branch heads. Upstream main/feature refs may legitimately
+    // advance after import; verification must still reproduce the exact source.
+    const commits = [...new Set(entries.map(entry => entry.commit))];
+    for (const commit of commits) {
+      if (!/^[a-f0-9]{40}$/i.test(commit)) throw new Error('Unexpected pinned source commit');
+      await git(['fetch', '--no-tags', '--no-write-fetch-head', repository, commit], destination);
+    }
+    for (const entry of entries) {
+      if (!/^refs\/remotes\/origin\/[a-zA-Z0-9_./-]+$/.test(entry.ref) || entry.ref.includes('..')) throw new Error('Unexpected source ref');
+      await git(['update-ref', entry.ref, entry.commit], destination);
+    }
     sources.push({ repository, mode: 'temporary-public-fetch' });
   }
   for (const entry of entries) {

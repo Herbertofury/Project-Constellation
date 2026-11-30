@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const sourceArchive=fs.readFileSync(new URL('../tools/source-archive.mjs',import.meta.url),'utf8');
+const sourceVerifier=fs.readFileSync(new URL('../tools/computer-link/verify-import.mjs',import.meta.url),'utf8');
 const packager=fs.readFileSync(new URL('../tools/package-unified-release.mjs',import.meta.url),'utf8');
 const ciWorkflow=fs.readFileSync(new URL('../.github/workflows/ci.yml',import.meta.url),'utf8');
 const windowsWorkflow=fs.readFileSync(new URL('../.github/workflows/windows-runtime.yml',import.meta.url),'utf8');
@@ -11,6 +12,9 @@ assert.match(sourceArchive,/git', \['cat-file', 'blob'/);
 assert.match(sourceArchive,/Unsupported git file mode/);
 assert.match(sourceArchive,/zip', \['-X', '-q', target, '-@'/);
 assert.match(sourceArchive,/export function writeDirectoryFilesZip/);
+assert.match(sourceVerifier,/entries\.map\(entry => entry\.commit\)/);
+assert.match(sourceVerifier,/repository, commit\], destination\)/);
+assert.match(sourceVerifier,/update-ref', entry\.ref, entry\.commit/);
 assert.match(sourceArchive,/tar\.exe', \['-a', '-c', '-f', target, '-T', '-'/);
 assert.match(packager,/writeExactGitSourceZip/);
 assert.match(packager,/writeDirectoryFilesZip/);
