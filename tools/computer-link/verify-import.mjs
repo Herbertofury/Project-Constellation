@@ -60,7 +60,7 @@ async function restore(bundleName, repository, entries, destination) {
       await git(['fetch', '--no-tags', '--no-write-fetch-head', repository, commit], destination);
     }
     for (const entry of entries) {
-      if (!/^refs\/remotes\/origin\/[a-zA-Z0-9_./-]+$/.test(entry.ref) || entry.ref.includes('..')) throw new Error('Unexpected source ref');
+      if (!/^refs\/(?:remotes\/origin|heads)\/[a-zA-Z0-9_./-]+$/.test(entry.ref) || entry.ref.includes('..')) throw new Error('Unexpected source ref');
       await git(['update-ref', entry.ref, entry.commit], destination);
     }
     sources.push({ repository, mode: 'temporary-public-fetch' });
