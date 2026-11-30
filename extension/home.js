@@ -29,15 +29,20 @@
   };
   const chatHealthStatus = (chat) => chat?.outputRegression?.active ? 'output-regressed' : liveHealthFresh(chat) ? chat.liveHealthState : (chat?.status || 'idle');
   const chatHealthDetail = (chat) => {
-    if(chat?.outputRegression?.active)return chat.outputRegression.detail||'Saved output is missing from the currently rendered chat.';
-    if(!liveHealthFresh(chat)) return chat?.statusDetail || chat?.lastExcerpt || '';
     const bits=[];
-    if(chat.liveHealthDetail)bits.push(chat.liveHealthDetail);
-    if(chat.liveHealthProofVerdict)bits.push(`truth ${chat.liveHealthProofVerdict}${chat.liveHealthProofCertainty ? ` (${chat.liveHealthProofCertainty})` : ''}`);
-    const activity=[chat.liveHealthActivityPhase,chat.liveHealthActivityLabel].filter(Boolean).join(' · ');
-    if(activity)bits.push(activity);
-    if(Number(chat.liveHealthToolSteps||0)>0)bits.push(`${Number(chat.liveHealthToolSteps)} tool step${Number(chat.liveHealthToolSteps)===1?'':'s'}`);
+    if(chat?.outputRegression?.active)bits.push(chat.outputRegression.detail||'Saved output is missing from the currently rendered chat.');
+    else if(!liveHealthFresh(chat)) {
+      const detail=chat?.statusDetail || chat?.lastExcerpt || '';
+      if(detail)bits.push(detail);
+    } else {
+      if(chat.liveHealthDetail)bits.push(chat.liveHealthDetail);
+      if(chat.liveHealthProofVerdict)bits.push(`truth ${chat.liveHealthProofVerdict}${chat.liveHealthProofCertainty ? ` (${chat.liveHealthProofCertainty})` : ''}`);
+      const activity=[chat.liveHealthActivityPhase,chat.liveHealthActivityLabel].filter(Boolean).join(' · ');
+      if(activity)bits.push(activity);
+      if(Number(chat.liveHealthToolSteps||0)>0)bits.push(`${Number(chat.liveHealthToolSteps)} tool step${Number(chat.liveHealthToolSteps)===1?'':'s'}`);
+    }
     if(chat.rescueJournalStatus === 'saved' && Number(chat.rescueJournalCommittedAt||0)>0)bits.push(`Work Rescue saved ${ago(chat.rescueJournalCommittedAt)}${Number(chat.rescueJournalChars||0)>0 ? ` · ${fmt(chat.rescueJournalChars)} chars` : ''}`);
+    if(chat.runwayCheckpointId && Number(chat.runwayCheckpointAt||0)>0)bits.push(`Closeout checkpoint saved ${ago(chat.runwayCheckpointAt)}${chat.runwayCheckpointState ? ` · ${String(chat.runwayCheckpointState)}` : ''}`);
     return bits.join(' · ') || chat?.statusDetail || chat?.lastExcerpt || '';
   };
   const stableHash = (value) => {
