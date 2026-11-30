@@ -2018,6 +2018,8 @@
     if(!escalated&&!grown) return;
     const now=Date.now();
     if(now-Number(healthEvidence.lastCapacityCheckpointAttemptAt||0)<30000) return;
+    const previousState=healthEvidence.lastCapacityCheckpointState;
+    const previousPercent=healthEvidence.lastCapacityCheckpointPercent;
     healthEvidence.lastCapacityCheckpointAttemptAt=now;
     healthEvidence.lastCapacityCheckpointState=state;
     healthEvidence.lastCapacityCheckpointPercent=percent;
@@ -2032,6 +2034,8 @@
       // Keep the health HUD responsive. A failed local save can retry after the
       // bounded cooldown on the next meaningful capacity observation.
       healthEvidence.lastCapacityCheckpointAttemptAt=Date.now()-25000;
+      healthEvidence.lastCapacityCheckpointState=previousState;
+      healthEvidence.lastCapacityCheckpointPercent=previousPercent;
       console.warn('[Project Constellation] Capacity checkpoint pending:',String(error?.message||error));
     });
   }
