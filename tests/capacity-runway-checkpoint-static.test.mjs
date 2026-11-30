@@ -24,7 +24,7 @@ assert.ok(approvalStart>=0&&approvalEnd>approvalStart&&!content.slice(approvalSt
 assert.match(content,/Unknown connector, broader permission or ambiguous scope/,'unknown or broader grants must remain manual');
 assert.match(content,/approval-click-unconfirmed/,'an uncertain permission click must stop for manual review instead of retrying');
 assert.match(content,/providerDialogClosed:true/,'the provider dialog must close before a scoped approval is reported accepted');
-assert.match(content,/all repositories\|every repository\|all files\|all data\|entire account/,'broader account/resource grants must be excluded from autopilot');
+assert.match(content,/all repositories|every repository|all files|all data|entire account/,'broader account/resource grants must be excluded from autopilot');
 assert.match(homeHtml,/approvalAutoApproveAcknowledged/,'the user must explicitly acknowledge the scoped approval policy');
 assert.match(homeHtml,/liveHealthCapacityReserveTurns/,'the closeout reserve must be configurable in the dashboard');
 assert.match(home,/capacityCloseoutReserveChars/,'the dashboard must persist the character reserve');
