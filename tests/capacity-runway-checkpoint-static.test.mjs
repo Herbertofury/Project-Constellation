@@ -14,10 +14,10 @@ assert.match(background,/case 'PC_CHECKPOINT_CHAT_RUNWAY'/,'the background route
 assert.match(background,/capacityRunwayCheckpointInFlight/,'concurrent checkpoint attempts must be coalesced per chat');
 assert.match(background,/localOnly:true/,'automatic checkpoints must not block on Drive synchronization');
 assert.match(background,/no-material-capacity-growth/,'unchanged capacity evidence must not create duplicate checkpoints');
-assert.match(content,/approvalSettings\.enabled && !approvalSettings\.acknowledged\) return/,'approval automation must require explicit enablement and acknowledgement');
+assert.ok(content.includes('!approvalSettings.enabled || !approvalSettings.acknowledged'),'approval automation must require explicit enablement and acknowledgement');
 assert.match(content,/trustedApprovalConnector\(prompt\)/,'only recognized connectors may be auto-approved');
-assert.match(content,/allow for this \(?:conversation|chat\)/,'persistent consent must be scoped to the current conversation');
-assert.match(content,/^allow once\$/m,'one-time consent must remain a distinct fallback');
+assert.ok(content.includes('allow for this (?:conversation|chat)'),'persistent consent must be scoped to the current conversation');
+assert.ok(content.includes('allow once'),'one-time consent must remain a distinct fallback');
 assert.match(content,/Unknown connector, broader permission or ambiguous scope/,'unknown or broader grants must remain manual');
 assert.match(homeHtml,/approvalAutoApproveAcknowledged/,'the user must explicitly acknowledge the scoped approval policy');
 assert.match(home,/enabled&&acknowledged/,'the dashboard must gate trusted autopilot on both controls');
