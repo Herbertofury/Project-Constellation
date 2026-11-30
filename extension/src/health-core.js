@@ -19,7 +19,9 @@
     capacityWarningTurns: 120,
     capacityHandoffTurns: 180,
     capacityWarningChars: 160000,
-    capacityHandoffChars: 280000
+    capacityHandoffChars: 280000,
+    capacityCloseoutReserveTurns: 24,
+    capacityCloseoutReserveChars: 50000
   });
 
   const LEVEL = Object.freeze({ healthy: 0, info: 1, active: 2, warning: 3, danger: 4, critical: 5 });
@@ -151,6 +153,8 @@
     settings.capacityHandoffTurns = positiveInt(settings.capacityHandoffTurns, DEFAULTS.capacityHandoffTurns, settings.capacityWarningTurns + 20, 1600);
     settings.capacityWarningChars = positiveInt(settings.capacityWarningChars, DEFAULTS.capacityWarningChars, 50000, 4000000);
     settings.capacityHandoffChars = positiveInt(settings.capacityHandoffChars, DEFAULTS.capacityHandoffChars, settings.capacityWarningChars + 25000, 6000000);
+    settings.capacityCloseoutReserveTurns = positiveInt(settings.capacityCloseoutReserveTurns, DEFAULTS.capacityCloseoutReserveTurns, 8, 240);
+    settings.capacityCloseoutReserveChars = positiveInt(settings.capacityCloseoutReserveChars, DEFAULTS.capacityCloseoutReserveChars, 10000, 1000000);
     settings.toolWatchdogEnabled = settings.toolWatchdogEnabled !== false;
     settings.capacityGuardEnabled = settings.capacityGuardEnabled !== false;
     settings.corner = ['bottom-right','bottom-left','top-right','top-left'].includes(settings.corner) ? settings.corner : DEFAULTS.corner;
@@ -189,15 +193,24 @@
     const toolWarningMessages = Math.max(18, Math.round(cfg.capacityWarningTurns * 0.30));
     const toolHandoffMessages = Math.max(30, Math.round(cfg.capacityHandoffTurns * 0.30));
 
-    const turnRatio = cfg.capacityHandoffTurns ? turnCount / cfg.capacityHandoffTurns : 0;
-    const charRatio = cfg.capacityHandoffChars ? capturedChars / cfg.capacityHandoffChars : 0;
-    const branchRatio = branchHandoffMessages ? activeBranchMessages / branchHandoffMessages : 0;
-    const structuredRatio = structuredHandoffMessages ? structuredMessages / structuredHandoffMessages : 0;
-    const toolRatio = toolHandoffMessages ? toolMessages / toolHandoffMessages : 0;
+    // Protect runway for a final checkpoint, continuation handoff and closeout.
+    // These are conservative local estimates, not the provider's exact token meter.
+    const closeoutReserveTurns = Math.min(cfg.capacityCloseoutReserveTurns, Math.max(8, Math.floor(cfg.capacityHandoffTurns * 0.35)));
+    const closeoutReserveChars = Math.min(cfg.capacityCloseoutReserveChars, Math.max(10000, Math.floor(cfg.capacityHandoffChars * 0.35)));
+    const effectiveHandoffTurns = Math.max(cfg.capacityWarningTurns + 8, cfg.capacityHandoffTurns - closeoutReserveTurns);
+    const effectiveHandoffChars = Math.max(cfg.capacityWarningChars + 10000, cfg.capacityHandoffChars - closeoutReserveChars);
+    const effectiveBranchHandoffMessages = Math.max(branchWarningMessages + 8, branchHandoffMessages - closeoutReserveTurns);
+    const effectiveStructuredHandoffMessages = Math.max(structuredWarningMessages + 4, structuredHandoffMessages - Math.ceil(closeoutReserveTurns * 0.4));
+    const effectiveToolHandoffMessages = Math.max(toolWarningMessages + 4, toolHandoffMessages - Math.ceil(closeoutReserveTurns * 0.3));
+    const turnRatio = effectiveHandoffTurns ? turnCount / effectiveHandoffTurns : 0;
+    const charRatio = effectiveHandoffChars ? capturedChars / effectiveHandoffChars : 0;
+    const branchRatio = effectiveBranchHandoffMessages ? activeBranchMessages / effectiveBranchHandoffMessages : 0;
+    const structuredRatio = effectiveStructuredHandoffMessages ? structuredMessages / effectiveStructuredHandoffMessages : 0;
+    const toolRatio = effectiveToolHandoffMessages ? toolMessages / effectiveToolHandoffMessages : 0;
     const safetyLoad = Math.max(turnRatio, charRatio, branchRatio, structuredRatio, toolRatio);
     const safetyPercent = Math.max(0, Math.round(safetyLoad * 100));
-    const remainingTurns = Math.max(0, cfg.capacityHandoffTurns - turnCount);
-    const remainingChars = Math.max(0, cfg.capacityHandoffChars - capturedChars);
+    const remainingTurns = Math.max(0, effectiveHandoffTurns - turnCount);
+    const remainingChars = Math.max(0, effectiveHandoffChars - capturedChars);
     const projectedMessages = recentAverageChars > 0 ? Math.max(0, remainingChars / recentAverageChars) : null;
     const predictiveWatch = Boolean(projectedMessages !== null && capturedChars >= Math.min(cfg.capacityWarningChars * 0.55, cfg.capacityHandoffChars * 0.45) && projectedMessages <= 3);
     const structuredPressure = Math.max(branchRatio, structuredRatio, toolRatio);
@@ -213,11 +226,12 @@
     if (predictiveWatch) chips.push('heavy-turn runway');
     if (adaptiveWatch || adaptiveHandoff) chips.push('structured branch pressure');
 
-    const common = { turnCount, activeBranchMessages, structuredMessages, toolMessages, capturedChars, storedChars, transcriptChars, transcriptTurns, recentAverageChars, safetyLoad, safetyPercent, remainingTurns, remainingChars, projectedMessages, predictiveWatch, adaptiveWatch, adaptiveHandoff, branchWarningMessages, branchHandoffMessages, structuredWarningMessages, structuredHandoffMessages, toolWarningMessages, toolHandoffMessages, chips };
+    const reserveActive = turnCount >= cfg.capacityWarningTurns || capturedChars >= cfg.capacityWarningChars || structuredPressure >= 0.66 || predictiveWatch;
+    const common = { turnCount, activeBranchMessages, structuredMessages, toolMessages, capturedChars, storedChars, transcriptChars, transcriptTurns, recentAverageChars, safetyLoad, safetyPercent, remainingTurns, remainingChars, projectedMessages, predictiveWatch, adaptiveWatch, adaptiveHandoff, branchWarningMessages, branchHandoffMessages, structuredWarningMessages, structuredHandoffMessages, toolWarningMessages, toolHandoffMessages, closeoutReserveTurns, closeoutReserveChars, effectiveHandoffTurns, effectiveHandoffChars, effectiveBranchHandoffMessages, effectiveStructuredHandoffMessages, effectiveToolHandoffMessages, reserveActive, chips };
     if (!cfg.capacityGuardEnabled) return { state:'off', level:'healthy', score:LEVEL.healthy, title:'Capacity Guard off', detail:'Conversation Capacity Guard is disabled.', recommendedAction:'', ...common, chips:[] };
     if (explicitLimitSignal) return { state:'reached', level:'critical', score:LEVEL.critical, title:'Conversation maximum reached', detail:explicitLimitText || 'The provider says this conversation has reached its maximum length. Branch now; Constellation will not navigate or submit anything without your explicit action.', recommendedAction:'handoff', ...common, safetyLoad:Math.max(1, safetyLoad), safetyPercent:Math.max(100, safetyPercent), chips:[...chips,'provider hard limit'] };
     if (nearLimitSignal) return { state:'handoff', level:'danger', score:LEVEL.danger, title:'Branch now — provider runway warning', detail:nearLimitText || 'The provider is warning that this conversation is close to its usable limit. Secure a continuation now while the current branch is still available.', recommendedAction:'handoff', ...common, chips:[...chips,'provider near-limit signal'] };
-    if (turnCount >= cfg.capacityHandoffTurns || capturedChars >= cfg.capacityHandoffChars || activeBranchMessages >= branchHandoffMessages || structuredMessages >= structuredHandoffMessages || toolMessages >= toolHandoffMessages || adaptiveHandoff) return { state:'handoff', level:'danger', score:LEVEL.danger, title:'Branch now — runway is tight', detail:'This chat crossed a proactive runway boundary. Constellation now counts the full active branch, including structured tool/app messages that can consume conversation capacity without adding much visible text.', recommendedAction:'handoff', ...common, chips:[...chips,adaptiveHandoff ? 'adaptive handoff zone' : 'handoff threshold'] };
+    if (turnCount >= effectiveHandoffTurns || capturedChars >= effectiveHandoffChars || activeBranchMessages >= effectiveBranchHandoffMessages || structuredMessages >= effectiveStructuredHandoffMessages || toolMessages >= effectiveToolHandoffMessages || adaptiveHandoff) return { state:'handoff', level:'danger', score:LEVEL.danger, title:'Closeout reserve active — secure handoff now', detail:'Constellation reached its reserved closeout boundary before the estimated provider limit. Stop adding unrelated work, persist the current task state, prepare the continuation and leave room for a final closeout. This is a conservative local estimate, not an exact provider token meter.', recommendedAction:'handoff', ...common, chips:[...chips,'closeout reserve protected',adaptiveHandoff ? 'adaptive handoff zone' : 'reserved handoff threshold'] };
     if (turnCount >= cfg.capacityWarningTurns || capturedChars >= cfg.capacityWarningChars || activeBranchMessages >= branchWarningMessages || structuredMessages >= structuredWarningMessages || toolMessages >= toolWarningMessages || predictiveWatch || adaptiveWatch) return { state:'watch', level:'warning', score:LEVEL.warning, title:'Branch soon — runway narrowing', detail:predictiveWatch ? 'Recent turns are unusually large, so Constellation is warning before the normal threshold. This is a conservative local runway estimate, not a claim about the provider’s exact remaining context.' : (adaptiveWatch ? 'Tool/app activity is expanding the active branch faster than visible turn counts suggest. Branch early while the chat is still healthy.' : 'This chat is getting large. Constellation is warning early from the strongest stored, transcript, character, and structured-message evidence.'), recommendedAction:'handoff', ...common, chips:[...chips,'early branch warning'] };
     return { state:'clear', level:'healthy', score:LEVEL.healthy, title:'Capacity runway clear', detail:'Conversation size is below your proactive warning thresholds.', recommendedAction:'', ...common };
   }
@@ -328,6 +342,15 @@
         if (['healthy','follow-up'].includes(merged.state)) {
           merged.state = capacity.state === 'reached' ? 'capacity-reached' : capacity.state === 'handoff' ? 'capacity-handoff' : 'capacity-watch';
           merged.title = capacity.title; merged.detail = capacity.detail; merged.reason = 'conversation-capacity'; merged.recommendedAction = capacity.recommendedAction;
+        } else if (!['delivery-timeout','connection-interrupted','response-interrupted','send-failed','refresh-required','rate-limited','blocked-approval','auth-required','unavailable','output-regressed','degraded','stale-page','project-rollback','tool-dead','dead'].includes(merged.state)) {
+          // Capacity is orthogonal to execution health. Keep the true running/tool
+          // state for orchestration, but promote the closeout message so active
+          // work cannot visually bury the warning in the HUD.
+          const activitySummary = merged.title || 'Agent work is still active.';
+          merged.capacityAttention = true;
+          merged.title = capacity.state === 'handoff' ? capacity.title : 'Conversation runway · early warning';
+          merged.detail = `${capacity.detail} Current activity: ${activitySummary}`;
+          if (capacity.state === 'handoff') merged.recommendedAction = 'handoff';
         }
       }
       return merged;

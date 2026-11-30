@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased — Conversation Runway and Scoped Approval Recovery
+
+- Reserve configurable turn and captured-character runway for final checkpointing, continuation handoff and closeout before the estimated provider conversation limit.
+- Keep capacity warnings visible while an agent is actively working; distinguish local estimates from provider token/context meters.
+- Persist automatic local-only handoff checkpoints as capacity escalates or transcript evidence grows materially; coalesce concurrent saves per chat and suppress duplicate checkpoints.
+- Keep emergency local checkpoints independent of Drive synchronization and label local persistence separately from verified remote round-trip backup.
+- Add explicitly enabled and acknowledged trusted GitHub/Google Drive approval automation, limited to exact conversation-only or optional one-time controls.
+- Reject broader/account-wide/privileged permission scopes, leave unknown or ambiguous prompts for manual review, and verify the provider dialog closes before reporting a scoped approval as accepted.
+- Record approval connector, scope and decision timestamp in chat history.
+- Preserve unsaved approval-policy drafts when unrelated settings sections rerender; save approval policy explicitly and report persistence accurately.
+- Add regression coverage for reserve boundaries, active-work warnings, checkpoint integration, approval scope guards, provider click confirmation and cross-section settings-save races.
+
 ## 0.25.0 — Bulk Triage and Durable Closure Recovery
 
 - Select visible incidents for acknowledgement or a 5/10/30/60-minute snooze; keep per-item results, bounded concurrency, stop controls, context invalidation and explicit unconfirmed-action deadlines.

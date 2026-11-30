@@ -5,7 +5,7 @@
     "Rust native coordination and persistence with required browser API bindings",
     "Event-driven observation with explicit unavailable states and no idle polling loops",
     "Durable incident deduplication and tested sound/notification channels",
-    "Direct human permission decisions; never auto-click consent",
+    "Explicitly acknowledged, narrowly scoped trusted-connector approval automation; unknown and broader grants remain human decisions",
     "One native hub with a sensor in each monitored browser/profile; no false single-extension cross-browser claim",
     "Preserve every Computer-Link capability, branch, commit, notice and optional diagnostic route",
     "Install per user with repair, rollback, ownership-aware uninstall and native on-demand lifetime",
@@ -18,7 +18,8 @@
     "External recovery preserves incidents before optional channels and never equates a committed audit with live service health",
     "Keep user-selected incident batches scoped to the visible exact context and disclose uncertain or partial outcomes",
     "Retain private closure order through retirement and restart without enlarging public protocol capacity",
-    "Preserve unsaved profile drafts and external installer path targets through recovery"
+    "Preserve unsaved profile drafts and external installer path targets through recovery",
+    "Protect a configurable conversation closeout reserve and create durable local runway checkpoints before provider hard limits"
   ],
   "lineage": {
     "verifiedBaseVersion": "0.20.1",

@@ -16,9 +16,12 @@ reports, stack receipt and mandatory optimizer assessment before finalization.
 Preserve complete rendered inventories, exact-context selection, bounded and
 honest retries, source observation time/authority, private durable closure order,
 external linked installer targets and runtime launcher exit codes. Never replay
-uncertain sound or fabricate a committed audit heartbeat. No automatic provider
-permission clicks, publication of artifacts outside the declared release scope,
-or unrelated worktree cleanup is authorized by this implementation work.
+uncertain sound or fabricate a committed audit heartbeat. The owner explicitly
+authorized scoped approval automation: only acknowledged Autopilot may approve
+recognized GitHub/Google Drive requests for this conversation, with an optional
+one-time fallback. Unknown connectors and broader account grants remain manual.
+Publication outside the declared release scope and unrelated worktree cleanup
+remain unauthorized.
 
 Run full root verification and every retained release workflow family. Actual
 Windows must execute junction recovery and PowerShell 5.1 launcher cases as

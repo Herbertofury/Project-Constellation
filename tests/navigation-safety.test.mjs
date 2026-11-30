@@ -21,8 +21,9 @@ const homeSaveLine = home.split('\n').find((line) => line.includes("$('saveAppro
 const sideSaveLine = sidepanel.split('\n').find((line) => line.includes("$('panelApprovalResume').addEventListener")) || '';
 assert.ok(homeSaveLine && !homeSaveLine.includes('PC_APPROVAL_RECOVERY_START'), 'saving permission review preferences must not start a sweep');
 assert.ok(sideSaveLine && !sideSaveLine.includes('PC_APPROVAL_RECOVERY_START'), 'changing paused-response preferences must not start a sweep');
-assert.ok(!home.includes("$('approvalAutopilotEnabled').addEventListener") && !sidepanel.includes("$('panelApprovalEnabled').addEventListener"), 'obsolete automatic consent controls are removed');
-assert.ok(home.includes('alwaysAllow:false,fallbackAllowOnce:false') && sidepanel.includes('alwaysAllow:false,fallbackAllowOnce:false'), 'saved review settings cannot restore automatic consent');
+assert.ok(home.includes('approvalAutoApproveAcknowledged') && home.includes('enabled,acknowledged'), 'trusted autopilot requires explicit dashboard acknowledgement');
+assert.ok(!homeSaveLine.includes('enabled:false') && !sideSaveLine.includes('enabled:false'), 'saving unrelated review settings must preserve the owner-configured approval policy');
+assert.ok(sidepanel.includes("trustedAutopilot?'TRUSTED AUTO':'MANUAL'"), 'the side panel must reflect the configured trusted approval state');
 assert.ok(background.includes('alwaysAllow: false') && background.includes('fallbackAllowOnce: false'), 'review scans keep old installed content scripts from granting permission');
 
 const branchStart = content.indexOf('async function resumePendingBranch()');

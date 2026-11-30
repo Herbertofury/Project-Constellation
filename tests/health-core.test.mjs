@@ -157,4 +157,26 @@ assert.equal(hardCapacityRow.state, 'capacity-reached', 'an explicit provider ma
 assert.equal(hardCapacityRow.level, 'critical');
 assert.equal(hardCapacityRow.recommendedAction, 'handoff');
 
+let reserved = core.deriveCapacity({ storedTurns: 235, capturedChars: 100000 }, { capacityWarningTurns:180, capacityHandoffTurns:260, capacityCloseoutReserveTurns:24 });
+assert.equal(reserved.state, 'watch', 'warning begins before the closeout reserve is consumed');
+reserved = core.deriveCapacity({ storedTurns: 236, capturedChars: 100000 }, { capacityWarningTurns:180, capacityHandoffTurns:260, capacityCloseoutReserveTurns:24 });
+assert.equal(reserved.state, 'handoff', 'the closeout reserve moves the handoff threshold earlier');
+assert.equal(reserved.closeoutReserveTurns, 24);
+assert.equal(reserved.effectiveHandoffTurns, 236);
+assert.ok(reserved.chips.includes('closeout reserve protected'));
+reserved = core.deriveCapacity({ storedTurns: 179, capturedChars: 350000 }, { capacityWarningTurns:180, capacityHandoffTurns:260, capacityWarningChars:200000, capacityHandoffChars:400000, capacityCloseoutReserveChars:50000 });
+assert.equal(reserved.state, 'handoff', 'the character reserve protects closeout from unusually large turns');
+assert.equal(reserved.effectiveHandoffChars, 350000);
+
+const activeRunway = core.deriveHealth({
+  now, chatStatus:'running', running:true, lastTurnProgressAt:now-400, lastDomProgressAt:now-300,
+  network:{pending:1,oldestPendingAt:now-500,lastStartAt:now-500,lastResponseAt:now-100},
+  tool:{present:true,active:true,label:'Repository search',entryCount:2,lastProgressAt:now-200},
+  capacity:{storedTurns:236,capturedChars:100000},
+  settings:{capacityWarningTurns:180,capacityHandoffTurns:260,capacityCloseoutReserveTurns:24,capacityWarningChars:200000,capacityHandoffChars:400000}
+});
+assert.equal(activeRunway.capacityAttention,true,'capacity warning must remain visible while the agent is actively working');
+assert.match(activeRunway.title,/Closeout reserve active/,'active work must not visually bury the closeout warning');
+assert.equal(activeRunway.recommendedAction,'handoff');
+
 console.log('health-core.test.mjs: PASS');

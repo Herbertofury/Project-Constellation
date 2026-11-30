@@ -92,7 +92,7 @@
   let lastStatus = 'idle';
   let lastStatusTextHash = '';
   let routeStartedAt = Date.now();
-  const healthEvidence = { lastTurnProgressAt: Date.now(), lastDomProgressAt: Date.now(), lastStatusChangeAt: Date.now(), lastToolProgressAt: 0, lastToolStartedAt: 0, lastToolEntryCount: 0, lastToolSignature: '', lastToolLabel: '', lastHealthActivitySignature: '', latestMountedTurn: null, lastToolHash: '' };
+  const healthEvidence = { lastTurnProgressAt: Date.now(), lastDomProgressAt: Date.now(), lastStatusChangeAt: Date.now(), lastToolProgressAt: 0, lastToolStartedAt: 0, lastToolEntryCount: 0, lastToolSignature: '', lastToolLabel: '', lastHealthActivitySignature: '', lastCapacityCheckpointState:'', lastCapacityCheckpointPercent:0, lastCapacityCheckpointAttemptAt:0, latestMountedTurn: null, lastToolHash: '' };
 
   const rescueJournal = {
     pendingByTurn:new Map(),
@@ -721,6 +721,9 @@
 
   function trustedApprovalConnector(text = '') {
     const normalized = brain.normalizeText(text, 5000);
+    const explicitGrantContext = /\b(?:allow|grant|permission|access|connect(?:or)?)\b.{0,140}\b(?:github(?:\.com)?|google drive|drive\.google\.com)\b/i.test(normalized)
+      || /\b(?:github(?:\.com)?|google drive|drive\.google\.com)\b.{0,140}\b(?:allow|grant|permission|access|connect(?:or)?)\b/i.test(normalized);
+    if (!explicitGrantContext) return null;
     return TRUSTED_APPROVAL_CONNECTORS.find((entry) => entry.pattern.test(normalized)) || null;
   }
 
@@ -915,8 +918,36 @@
       if (surface) {
         const connector = connectorNameFromApproval(surface);
         const prompt = elementLabel(surface, 1800);
+        const trusted = trustedApprovalConnector(prompt);
+        const narrowScope = !/\b(?:all repositories|every repository|all files|all data|all projects|every project|all resources|all permissions|entire account|account[- ]wide|organization[- ]wide|org[- ]wide|full access|full control|admin(?:istrator)? access|owner access|write access|read and write|manage all|manage repositories|manage your account|all of your)\b/i.test(prompt);
+        const controls=[...surface.querySelectorAll(APPROVAL_CONTROL_SELECTOR)].filter(isUsableControl);
+        const scopedAllow=controls.find((node)=>/^allow for this (?:conversation|chat)$/i.test(elementLabel(node,120)));
+        const onceAllow=controls.find((node)=>/^allow once$/i.test(elementLabel(node,120)));
+        // Auto-approval is deliberately narrow: only an explicitly enabled and
+        // acknowledged Autopilot may approve a recognized first-party connector,
+        // and only for this conversation. A one-time fallback is separately
+        // controlled. Unknown apps, broader account grants and ambiguous buttons
+        // always remain in the provider for human review.
+        if(trusted && approvalSettings.enabled===true && approvalSettings.acknowledged===true && narrowScope && options.alwaysAllow===true && scopedAllow) {
+          const label=elementLabel(scopedAllow,120);
+          scopedAllow.click();
+          approvalAutopilotLastAt=Date.now();
+          await new Promise((resolve)=>setTimeout(resolve,300));
+          if(approvalSurface()) return {ok:false,action:'manual-review',strategy:'approval-click-unconfirmed',connector:trusted.label,scope:'conversation',button:label,reason:'The provider dialog remained after the scoped click. Constellation did not retry; inspect the request manually.'};
+          sendBrain('CHAT_UPSERT',{id:currentChatId(),providerId:provider.id,url:location.href,approvalLastDecision:{connector:trusted.id,scope:'conversation',at:Date.now(),source:'acknowledged-autopilot',providerDialogClosed:true},updatedAt:Date.now()});
+          return {ok:true,action:'always-allow',strategy:'trusted-conversation-scope',connector:trusted.label,scope:'conversation',button:label,providerDialogClosed:true,reason:'The provider permission dialog closed after the explicitly acknowledged conversation-scoped approval.'};
+        }
+        if(trusted && approvalSettings.enabled===true && approvalSettings.acknowledged===true && narrowScope && options.fallbackAllowOnce===true && onceAllow) {
+          const label=elementLabel(onceAllow,120);
+          onceAllow.click();
+          approvalAutopilotLastAt=Date.now();
+          await new Promise((resolve)=>setTimeout(resolve,300));
+          if(approvalSurface()) return {ok:false,action:'manual-review',strategy:'approval-click-unconfirmed',connector:trusted.label,scope:'once',button:label,reason:'The provider dialog remained after the one-time click. Constellation did not retry; inspect the request manually.'};
+          sendBrain('CHAT_UPSERT',{id:currentChatId(),providerId:provider.id,url:location.href,approvalLastDecision:{connector:trusted.id,scope:'once',at:Date.now(),source:'acknowledged-autopilot',providerDialogClosed:true},updatedAt:Date.now()});
+          return {ok:true,action:'allow-once',strategy:'trusted-one-time-scope',connector:trusted.label,scope:'once',button:label,providerDialogClosed:true,reason:'The provider permission dialog closed after the explicitly acknowledged one-time approval.'};
+        }
         sendBrain('STATUS_EVENT', {providerId:provider.id,chatId:currentChatId(),status:'blocked-approval',detail:'Permission requires your review in the provider.',url:location.href,approvalConnector:connector,updatedAt:Date.now()});
-        return {ok:true,action:'manual-review',strategy:'review-in-provider',connector,prompt:prompt.slice(0,1200),retryForbidden:true,automaticRetryForbidden:true,reason:'Open this chat and choose the permission scope yourself. Constellation does not grant permissions.'};
+        return {ok:true,action:'manual-review',strategy:'review-in-provider',connector,prompt:prompt.slice(0,1200),retryForbidden:true,automaticRetryForbidden:true,reason:'Unknown connector, broader permission or ambiguous scope: choose the permission scope yourself in the provider.'};
       }
       if (options.recoverPaused !== false) {
         const resume = findResumeControl();
@@ -931,7 +962,7 @@
   }
 
   function maybeRunApprovalAutopilot(signals) {
-    if (provider.id !== 'chatgpt' || !approvalSettings.enabled || !approvalSettings.acknowledged || !signals?.approval) return;
+    if (!approvalSettings.enabled || !approvalSettings.acknowledged || !signals?.approval) return;
     scheduleApprovalAutopilotScan(30);
   }
 
@@ -952,7 +983,7 @@
   }
 
   function scheduleApprovalAutopilotScan(delay = 90) {
-    if (provider.id !== 'chatgpt' || !approvalSettings.enabled || !approvalSettings.acknowledged) return;
+    if (!approvalSettings.enabled || !approvalSettings.acknowledged) return;
     if (approvalAutopilotTimer) return;
     approvalAutopilotTimer = setTimeout(async () => {
       approvalAutopilotTimer = 0;
@@ -971,7 +1002,7 @@
   }
 
   function setupApprovalObserver() {
-    if (provider.id !== 'chatgpt' || approvalObserver) return;
+    if (approvalObserver) return;
     approvalObserver = new MutationObserver((mutations) => {
       if (!approvalSettings.enabled || !approvalSettings.acknowledged) return;
       if (approvalMutationHint(mutations)) scheduleApprovalAutopilotScan(80);
@@ -1970,6 +2001,7 @@
       const sentinel = liveSentinelState(false);
       const failure = sentinel?.failure?.active ? sentinel.failure : sentinel?.chat?.failure?.active ? sentinel.chat.failure : providerFailureSurface();
       const snapshot = reconcileHealthSnapshotWithSentinel(health.deriveHealth({ now:Date.now(), settings:liveHealthSettings, chatStatus:lastStatus, running:lastStatus==='running', network:context.network || {}, tool, page, capacity, failure, provider:sentinel?.generation?.transcriptProof ? { status:sentinel.generation.transcriptStatus, observedAt:Number(sentinel.generation.transcriptObservedAt || 0), lastActivityAt:Number(sentinel.generation.latestAssistantUpdatedAt || 0), currentTurnOwned:true, requestActive:Boolean(sentinel.generation.active), activityTrail:Array.isArray(sentinel.generation.providerActivityTrail) ? sentinel.generation.providerActivityTrail : [] } : null, runtime:sentinel?.generation ? { currentTurnOwned:Boolean(sentinel.generation.transcriptProof), requestActive:Boolean(sentinel.generation.active && sentinel.generation.transcriptProof), stopControl:Boolean(sentinel.generation.stopControl), composerBusy:Boolean(sentinel.generation.streaming || sentinel.generation.assistantBusy) } : null, integrityFindings:context.integrityFindings || [], baselineVersion:context.baseline?.latestVersion || '', lastTurnProgressAt:healthEvidence.lastTurnProgressAt, lastDomProgressAt:healthEvidence.lastDomProgressAt, lastStatusChangeAt:healthEvidence.lastStatusChangeAt }));
+      maybeCheckpointCapacity(snapshot);
       const prior = healthEvidence.lastHealthState || '';
       const activitySignature = hashText(`${snapshot.state}|${snapshot.level}|${snapshot.activity?.kind || ''}|${snapshot.activity?.phase || ''}|${snapshot.activity?.label || ''}|${snapshot.activity?.entryCount || 0}|${snapshot.networkActive ? 1 : 0}`);
       if (prior !== snapshot.state || activitySignature !== healthEvidence.lastHealthActivitySignature) {
@@ -1980,6 +2012,40 @@
       }
       renderLiveHealthHud(snapshot, context, page);
     } finally { liveHealthPollBusy = false; }
+  }
+
+  function maybeCheckpointCapacity(snapshot) {
+    const capacity=snapshot?.capacity;
+    if(!capacity || !['watch','handoff','reached'].includes(String(capacity.state||''))) return;
+    const state=String(capacity.state);
+    const percent=Math.max(0,Number(capacity.safetyPercent||0));
+    const rank={watch:1,handoff:2,reached:3};
+    const previousRank=rank[healthEvidence.lastCapacityCheckpointState]||0;
+    const escalated=(rank[state]||0)>previousRank;
+    const grown=percent>=Number(healthEvidence.lastCapacityCheckpointPercent||0)+10;
+    if(!escalated&&!grown) return;
+    const now=Date.now();
+    if(now-Number(healthEvidence.lastCapacityCheckpointAttemptAt||0)<30000) return;
+    const previousState=healthEvidence.lastCapacityCheckpointState;
+    const previousPercent=healthEvidence.lastCapacityCheckpointPercent;
+    healthEvidence.lastCapacityCheckpointAttemptAt=now;
+    healthEvidence.lastCapacityCheckpointState=state;
+    healthEvidence.lastCapacityCheckpointPercent=percent;
+    Promise.resolve(chrome.runtime.sendMessage({
+      type:'PC_CHECKPOINT_CHAT_RUNWAY',
+      chatId:currentChatId(),
+      url:location.href,
+      capacity
+    })).then(result=>{
+      if(!result?.ok) throw new Error(result?.error||'Local capacity checkpoint was not confirmed.');
+    }).catch(error=>{
+      // Keep the health HUD responsive. A failed local save can retry after the
+      // bounded cooldown on the next meaningful capacity observation.
+      healthEvidence.lastCapacityCheckpointAttemptAt=Date.now()-25000;
+      healthEvidence.lastCapacityCheckpointState=previousState;
+      healthEvidence.lastCapacityCheckpointPercent=previousPercent;
+      console.warn('[Project Constellation] Capacity checkpoint pending:',String(error?.message||error));
+    });
   }
 
   function scheduleLiveHealthPulse(delay, urgent = false) {
@@ -2622,7 +2688,7 @@
       liveHealthSettings = health.normalizeSettings({ ...liveHealthSettings, ...(changes[BRAIN_SETTINGS_KEY].newValue?.liveHealth || {}) });
       if (liveHealthHost) { liveHealthHost.dataset.corner = liveHealthSettings.corner; liveHealthHost.dataset.density = liveHealthSettings.density; liveHealthHost.dataset.visible = liveHealthSettings.enabled ? '1' : '0'; }
       scheduleLiveHealthPulse(100);
-      if (approvalSettings.enabled && approvalSettings.acknowledged && provider.id === 'chatgpt') {
+      if (approvalSettings.enabled && approvalSettings.acknowledged) {
         scheduleApprovalAutopilotScan(40);
         queueMicrotask(() => detectStatus());
       }

@@ -29,15 +29,20 @@
   };
   const chatHealthStatus = (chat) => chat?.outputRegression?.active ? 'output-regressed' : liveHealthFresh(chat) ? chat.liveHealthState : (chat?.status || 'idle');
   const chatHealthDetail = (chat) => {
-    if(chat?.outputRegression?.active)return chat.outputRegression.detail||'Saved output is missing from the currently rendered chat.';
-    if(!liveHealthFresh(chat)) return chat?.statusDetail || chat?.lastExcerpt || '';
     const bits=[];
-    if(chat.liveHealthDetail)bits.push(chat.liveHealthDetail);
-    if(chat.liveHealthProofVerdict)bits.push(`truth ${chat.liveHealthProofVerdict}${chat.liveHealthProofCertainty ? ` (${chat.liveHealthProofCertainty})` : ''}`);
-    const activity=[chat.liveHealthActivityPhase,chat.liveHealthActivityLabel].filter(Boolean).join(' · ');
-    if(activity)bits.push(activity);
-    if(Number(chat.liveHealthToolSteps||0)>0)bits.push(`${Number(chat.liveHealthToolSteps)} tool step${Number(chat.liveHealthToolSteps)===1?'':'s'}`);
+    if(chat?.outputRegression?.active)bits.push(chat.outputRegression.detail||'Saved output is missing from the currently rendered chat.');
+    else if(!liveHealthFresh(chat)) {
+      const detail=chat?.statusDetail || chat?.lastExcerpt || '';
+      if(detail)bits.push(detail);
+    } else {
+      if(chat.liveHealthDetail)bits.push(chat.liveHealthDetail);
+      if(chat.liveHealthProofVerdict)bits.push(`truth ${chat.liveHealthProofVerdict}${chat.liveHealthProofCertainty ? ` (${chat.liveHealthProofCertainty})` : ''}`);
+      const activity=[chat.liveHealthActivityPhase,chat.liveHealthActivityLabel].filter(Boolean).join(' · ');
+      if(activity)bits.push(activity);
+      if(Number(chat.liveHealthToolSteps||0)>0)bits.push(`${Number(chat.liveHealthToolSteps)} tool step${Number(chat.liveHealthToolSteps)===1?'':'s'}`);
+    }
     if(chat.rescueJournalStatus === 'saved' && Number(chat.rescueJournalCommittedAt||0)>0)bits.push(`Work Rescue saved ${ago(chat.rescueJournalCommittedAt)}${Number(chat.rescueJournalChars||0)>0 ? ` · ${fmt(chat.rescueJournalChars)} chars` : ''}`);
+    if(chat.runwayCheckpointId && Number(chat.runwayCheckpointAt||0)>0)bits.push(`Local closeout checkpoint saved ${ago(chat.runwayCheckpointAt)}${chat.runwayCheckpointState ? ` · ${String(chat.runwayCheckpointState)}` : ''}`);
     return bits.join(' · ') || chat?.statusDetail || chat?.lastExcerpt || '';
   };
   const stableHash = (value) => {
@@ -372,6 +377,8 @@
     $('liveHealthDeadStall').value=String(healthCfg.deadStallMs||240000);
     $('liveHealthCapacityWarning').value=String(healthCfg.capacityWarningTurns||120);
     $('liveHealthCapacityHandoff').value=String(healthCfg.capacityHandoffTurns||180);
+    $('liveHealthCapacityReserveTurns').value=String(healthCfg.capacityCloseoutReserveTurns||24);
+    $('liveHealthCapacityReserveChars').value=String(healthCfg.capacityCloseoutReserveChars||50000);
     if($('liveHealthSettingsStatus').dataset.state==='ready'){$('liveHealthSettingsStatus').dataset.state='saved';$('liveHealthSettingsStatus').textContent=healthCfg.enabled===false?'Saved automatically · Live Chat Health is off.':`Saved automatically · Execution Pulse on · Watchdog ${healthCfg.toolWatchdogEnabled===false?'off':'on'} · Capacity Guard ${healthCfg.capacityGuardEnabled===false?'off':'on'}.`;}
     const guardianTelemetry=guardianCfg.telemetry||{};const guardianCounts=guardianTelemetry.counts||{};
     $('scheduleGuardianEnabled').checked=Boolean(guardianCfg.enabled);
@@ -404,10 +411,19 @@
     $('scheduleGuardianSync').textContent=guardianTelemetry.syncedAt?`Task state ${ago(guardianTelemetry.syncedAt)} · ${esc(guardianTelemetry.source||'observed')}`:'No task state observed yet. Open Scheduled once if ChatGPT has not exposed task state in this session.';
     const guardianEvents=Array.isArray(guardianTelemetry.events)?guardianTelemetry.events.slice(0,8):[];
     $('scheduleGuardianActivity').innerHTML=guardianEvents.length?guardianEvents.map((event)=>`<article class="library-card"><div class="work-head"><h3>${esc(event.title||'Scheduled Task Guardian')}</h3><span class="status ${event.level==='danger'?'errored':event.level==='warning'?'waiting-user':event.level==='success'?'running':'paused'}">${esc((event.type||'event').replace(/-/g,' '))}</span></div><div class="meta">${ago(event.at)}</div><p class="snippet">${esc(event.message||'Scheduled state changed.')}</p></article>`).join(''):'<div class="empty">No Scheduled state transitions recorded yet. Guardian will not fabricate activity from timers.</div>';
-    $('approvalAutoRecoverPaused').checked=cfg.autoRecoverPaused!==false;
-    $('approvalAutopilotBadge').textContent='MANUAL';
-    $('approvalAutopilotBadge').classList.remove('heavy');
-    if($('approvalSettingsStatus').dataset.state==='ready'){$('approvalSettingsStatus').dataset.state='saved';$('approvalSettingsStatus').textContent=`Saved automatically · Permission review is manual · resume during scans ${cfg.autoRecoverPaused===false?'off':'on'}.`;}
+    // renderAttention() also runs after unrelated settings writes. Do not let
+    // those renders overwrite an approval-policy draft the user has not saved.
+    const approvalDraftActive=['unsaved','saving','error'].includes($('approvalSettingsStatus').dataset.state);
+    if(!approvalDraftActive) {
+      $('approvalAutoApproveTrusted').checked=Boolean(cfg.enabled);
+      $('approvalAutoApproveAcknowledged').checked=Boolean(cfg.acknowledged);
+      $('approvalAutoAllowOnce').checked=cfg.fallbackAllowOnce!==false;
+      $('approvalAutoRecoverPaused').checked=cfg.autoRecoverPaused!==false;
+    }
+    const approvalAutopilotActive=Boolean(cfg.enabled&&cfg.acknowledged);
+    $('approvalAutopilotBadge').textContent=approvalAutopilotActive?'TRUSTED AUTO':'MANUAL';
+    $('approvalAutopilotBadge').classList.toggle('heavy',approvalAutopilotActive);
+    if($('approvalSettingsStatus').dataset.state==='ready'){$('approvalSettingsStatus').dataset.state='saved';$('approvalSettingsStatus').textContent=`Saved settings · ${approvalAutopilotActive?'Trusted GitHub/Drive scope automation on':'Permission review manual'} · one-time fallback ${cfg.fallbackAllowOnce===false?'off':'on'} · resume during scans ${cfg.autoRecoverPaused===false?'off':'on'}.`;}
     const running=state.status==='running';const total=Math.max(0,Number(state.total||0));const scanned=Math.max(0,Number(state.scanned||0));
     $('approvalRecoveryBar').style.width=`${total?Math.min(100,(scanned/total)*100):state.status==='completed'?100:0}%`;
     document.querySelector('.approval-autopilot-card')?.setAttribute('data-running',running?'1':'0');
@@ -923,7 +939,7 @@
         const saved=r.settings?.[section]||patch;
         home={...(home||{}),[section]:{...(home?.[section]||{}),...saved}};
         renderAttention();
-        showSettingsSaveState(section,'saved',`Saved at ${new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})} · autosave is on.`);
+        showSettingsSaveState(section,'saved',`Saved at ${new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})} · changes are persisted.`);
         return r;
       }catch(error){showSettingsSaveState(section,'error',String(error?.message||error));throw error;}
     });
@@ -940,7 +956,7 @@
     return response;
   }
   async function updateScheduledGuardian(patch){try{await saveScheduledGuardian(patch);setTimeout(()=>loadHome().catch(()=>{}),350);}catch(e){toast(e.message);}}
-  async function saveApprovalAutopilot(patch){return queueSettingsSave('approvalAutopilot',{...patch,enabled:false,acknowledged:false,alwaysAllow:false,fallbackAllowOnce:false,backgroundRecovery:false},'Could not save permission review settings.');}
+  async function saveApprovalAutopilot(patch){return queueSettingsSave('approvalAutopilot',{...(home?.approvalAutopilot||{}),...patch},'Could not save permission review settings.');}
   async function saveLiveHealth(patch){return queueSettingsSave('liveHealth',patch,'Could not save Live Chat Health settings.');}
   async function updateLiveHealthSetting(patch){try{await saveLiveHealth(patch);}catch(e){toast(e.message);}}
   $('scheduleGuardianEnabled').addEventListener('change',()=>updateScheduledGuardian({enabled:$('scheduleGuardianEnabled').checked}));
@@ -969,10 +985,14 @@
   $('liveHealthDeadStall').addEventListener('change',()=>updateLiveHealthSetting({deadStallMs:Number($('liveHealthDeadStall').value)}));
   $('liveHealthCapacityWarning').addEventListener('change',()=>updateLiveHealthSetting({capacityWarningTurns:Number($('liveHealthCapacityWarning').value)}));
   $('liveHealthCapacityHandoff').addEventListener('change',()=>updateLiveHealthSetting({capacityHandoffTurns:Number($('liveHealthCapacityHandoff').value)}));
-  $('saveLiveHealthSettings').addEventListener('click',async()=>{try{await saveLiveHealth({enabled:$('liveHealthEnabled').checked,showHealthy:$('liveHealthShowHealthy').checked,toolWatchdogEnabled:$('liveHealthToolWatchdog').checked,capacityGuardEnabled:$('liveHealthCapacityGuard').checked,corner:$('liveHealthCorner').value,density:$('liveHealthDensity').value,softStallMs:Number($('liveHealthSoftStall').value),hardStallMs:Number($('liveHealthHardStall').value),deadStallMs:Number($('liveHealthDeadStall').value),capacityWarningTurns:Number($('liveHealthCapacityWarning').value),capacityHandoffTurns:Number($('liveHealthCapacityHandoff').value)});toast('Live Chat Health settings saved');}catch(e){toast(e.message);}});
-  $('saveApprovalSettings').addEventListener('click',async()=>{try{await saveApprovalAutopilot({autoRecoverPaused:$('approvalAutoRecoverPaused').checked});toast('Permission review settings saved');}catch(e){toast(e.message);}});
+  $('liveHealthCapacityReserveTurns').addEventListener('change',()=>updateLiveHealthSetting({capacityCloseoutReserveTurns:Number($('liveHealthCapacityReserveTurns').value)}));
+  $('liveHealthCapacityReserveChars').addEventListener('change',()=>updateLiveHealthSetting({capacityCloseoutReserveChars:Number($('liveHealthCapacityReserveChars').value)}));
+  $('saveLiveHealthSettings').addEventListener('click',async()=>{try{await saveLiveHealth({enabled:$('liveHealthEnabled').checked,showHealthy:$('liveHealthShowHealthy').checked,toolWatchdogEnabled:$('liveHealthToolWatchdog').checked,capacityGuardEnabled:$('liveHealthCapacityGuard').checked,corner:$('liveHealthCorner').value,density:$('liveHealthDensity').value,softStallMs:Number($('liveHealthSoftStall').value),hardStallMs:Number($('liveHealthHardStall').value),deadStallMs:Number($('liveHealthDeadStall').value),capacityWarningTurns:Number($('liveHealthCapacityWarning').value),capacityHandoffTurns:Number($('liveHealthCapacityHandoff').value),capacityCloseoutReserveTurns:Number($('liveHealthCapacityReserveTurns').value),capacityCloseoutReserveChars:Number($('liveHealthCapacityReserveChars').value)});toast('Live Chat Health settings saved');}catch(e){toast(e.message);}});
+  $('saveApprovalSettings').addEventListener('click',async()=>{try{const enabled=$('approvalAutoApproveTrusted').checked;const acknowledged=$('approvalAutoApproveAcknowledged').checked;if(enabled&&!acknowledged)throw new Error('Acknowledge the scoped permission policy before enabling automatic approval.');await saveApprovalAutopilot({enabled,acknowledged,alwaysAllow:true,fallbackAllowOnce:$('approvalAutoAllowOnce').checked,autoRecoverPaused:$('approvalAutoRecoverPaused').checked});toast(enabled&&acknowledged?'Trusted approval autopilot enabled':'Permission review settings saved');}catch(e){toast(e.message);}});
   $('runIntegrityScan').addEventListener('click',async()=>{try{$('runIntegrityScan').disabled=true;$('integrityStatus').textContent='Scanning changed project baselines locally…';const r=await call({type:'PC_INTEGRITY_SCAN',force:true});if(!r?.ok)throw new Error(r?.error||'Project integrity scan failed.');await loadHome();toast(`Integrity scan: ${fmt(r.scanned)} projects · ${fmt(r.findings)} findings`);}catch(e){$('integrityStatus').textContent=e.message;}finally{$('runIntegrityScan').disabled=false;}});
-  $('approvalAutoRecoverPaused').addEventListener('change',async()=>{const autoRecoverPaused=$('approvalAutoRecoverPaused').checked;try{await saveApprovalAutopilot({autoRecoverPaused});}catch(e){toast(e.message);}});
+  const markApprovalSettingsDirty=()=>{$('approvalSettingsStatus').dataset.state='unsaved';$('approvalSettingsStatus').textContent='Unsaved changes · Select Save settings to apply the approval policy.';};
+  $('approvalAutoApproveTrusted').addEventListener('change',()=>{if(!$('approvalAutoApproveTrusted').checked)$('approvalAutoApproveAcknowledged').checked=false;markApprovalSettingsDirty();});
+  for(const id of ['approvalAutoApproveAcknowledged','approvalAutoAllowOnce','approvalAutoRecoverPaused']) $(id).addEventListener('change',markApprovalSettingsDirty);
   $('fixDetectedChats').addEventListener('click',async()=>{try{$('fixDetectedChats').disabled=true;$('approvalRecoveryStatus').textContent='Scanning open blocked/paused ChatGPT tabs…';const r=await call({type:'PC_APPROVAL_RECOVERY_START',mode:'attention'});if(!r?.ok)throw new Error(r?.error||'Recovery could not start.');home.approvalRecovery=r.state||home.approvalRecovery;renderAttention();await refreshHomeAfterCompletedAction('Recovery start');}catch(e){$('approvalRecoveryStatus').textContent=e.message;}finally{if(home?.approvalRecovery?.status!=='running')$('fixDetectedChats').disabled=false;}});
   $('fixAllBlockedChats').addEventListener('click',async()=>{try{$('fixAllBlockedChats').disabled=true;$('approvalRecoveryStatus').textContent='Scanning all currently open ChatGPT chats · closed chats will not be opened…';const r=await call({type:'PC_APPROVAL_RECOVERY_START',mode:'all-known'});if(!r?.ok)throw new Error(r?.error||'Fix All could not start.');home.approvalRecovery=r.state||home.approvalRecovery;renderAttention();await refreshHomeAfterCompletedAction('Full recovery start');}catch(e){$('approvalRecoveryStatus').textContent=e.message;}finally{if(home?.approvalRecovery?.status!=='running')$('fixAllBlockedChats').disabled=false;}});
   $('stopApprovalRecovery').addEventListener('click',async()=>{try{$('stopApprovalRecovery').disabled=true;const r=await call({type:'PC_APPROVAL_RECOVERY_STOP'});if(!r?.ok)throw new Error(r?.error||'Could not stop recovery.');home.approvalRecovery=r.state||home.approvalRecovery;renderAttention();await refreshHomeAfterCompletedAction('Recovery stop');}catch(e){$('approvalRecoveryStatus').textContent=e.message;}finally{$('stopApprovalRecovery').disabled=home?.approvalRecovery?.status!=='running';}});

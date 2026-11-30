@@ -4375,7 +4375,7 @@ function handoffMarkdown({ checkpointId, generatedAt, chat, baseline, capacity, 
     `Project: ${projectName}${projectId ? ` (${projectId})` : ''}`,
     `Latest tracked project version: ${baseline?.latestVersion || 'not inferred'}`,
     `Conversation capacity evidence: ${Number(capacity?.turnCount || capacity?.storedTurns || 0)} captured turns${Number(capacity?.capturedChars || 0) ? ` · ${Number(capacity.capturedChars)} measured characters across the stored/observable branch` : ''}`,
-    `Durability: ${drive?.verified ? 'Google Drive full snapshot round-trip verified' : drive?.attempted ? 'Local handoff checkpoint saved; Google Drive verification pending/failed for this click' : 'Local handoff checkpoint saved; Google Drive is not currently connected/provisioned in the extension'}`,
+    `Durability: ${drive?.verified ? 'Google Drive full snapshot round-trip verified' : drive?.status === 'local-only' ? 'Local-only runway checkpoint saved; remote synchronization intentionally skipped' : drive?.attempted ? 'Local handoff checkpoint saved; Google Drive verification pending/failed for this click' : 'Local handoff checkpoint saved; Google Drive is not currently connected/provisioned in the extension'}`,
     '',
     '## Resume instruction',
     'Continue this exact conversation/project from the source chat and checkpoint above. Preserve existing project decisions, versions, files, recommendations, links, and follow-ups. Project Constellation retains the full captured catalog; this handoff is a compact continuation index rather than a replacement for the full archive.',
@@ -4427,25 +4427,66 @@ async function prepareChatHandoff(chatId, input = {}) {
   await upsert('chats', { id, handoffCheckpointId: checkpointId, handoffPreparedAt: now, updatedAt: now });
   await addEvent('safe-chat-handoff-prepared', 'chat', id, id, { checkpointId, capacity, turnCount: storedTurns });
   liveHealthContextCache.delete(id);
-  await markDriveDirty();
+  if (!input.localOnly) await markDriveDirty();
 
-  let drive = initialDrive;
-  try {
-    const connection = await driveConnectionStatus({ verify: false });
-    if (connection.connected && googleOAuthProvisioned()) {
-      drive = { attempted: true, verified: false, status: 'syncing', url: '' };
-      const sync = await driveSync({ interactive: false, forceRoundtrip: true });
-      drive = { attempted: true, verified: Boolean(sync?.ok && sync?.mode === 'full' && sync?.fullRoundtrip), status: sync?.ok ? (sync?.fullRoundtrip ? 'roundtrip-verified' : 'verified') : 'failed', url: sync?.url || '', fileId: sync?.fileId || '', sha256: sync?.sha256 || '', size: Number(sync?.size || 0) };
+  let drive = input.localOnly ? { attempted:false, verified:false, status:'local-only', url:'' } : initialDrive;
+  if (!input.localOnly) {
+    try {
+      const connection = await driveConnectionStatus({ verify: false });
+      if (connection.connected && googleOAuthProvisioned()) {
+        drive = { attempted: true, verified: false, status: 'syncing', url: '' };
+        const sync = await driveSync({ interactive: false, forceRoundtrip: true });
+        drive = { attempted: true, verified: Boolean(sync?.ok && sync?.mode === 'full' && sync?.fullRoundtrip), status: sync?.ok ? (sync?.fullRoundtrip ? 'roundtrip-verified' : 'verified') : 'failed', url: sync?.url || '', fileId: sync?.fileId || '', sha256: sync?.sha256 || '', size: Number(sync?.size || 0) };
+      }
+    } catch (error) {
+      drive = { attempted: true, verified: false, status: 'pending', url: '', error: String(error?.message || error).slice(0, 500) };
     }
-  } catch (error) {
-    drive = { attempted: true, verified: false, status: 'pending', url: '', error: String(error?.message || error).slice(0, 500) };
   }
 
   markdown = handoffMarkdown({ checkpointId, generatedAt, chat: resolvedChat, baseline, capacity, turns, knowledgeItems, files, drive });
   await upsert('checkpoints', { ...checkpoint, markdown, drive, updatedAt: Date.now() });
   await addEvent('safe-chat-handoff-ready', 'chat', id, id, { checkpointId, drive: { attempted: drive.attempted, verified: drive.verified, status: drive.status, fileId: drive.fileId || '' } });
-  if (!drive.verified) await markDriveDirty();
+  if (!drive.verified && !input.localOnly) await markDriveDirty();
   return { ok: true, checkpointId, markdown, drive, capacity, sourceUrl: resolvedChat.url || String(input.url || '') };
+}
+
+
+const capacityRunwayCheckpointInFlight = new Map();
+const capacityRunwaySeverity = Object.freeze({ clear:0, off:0, watch:1, handoff:2, reached:3 });
+async function checkpointChatRunway(chatId, input = {}) {
+  const id=String(chatId || '');
+  if(!id || id.endsWith(':home')) return {ok:false,error:'A real conversation ID is required.'};
+  if(capacityRunwayCheckpointInFlight.has(id)) return capacityRunwayCheckpointInFlight.get(id);
+  const operation=(async()=>{
+    const current=input.capacity || {};
+    const chat=await getOne('chats',id);
+    const previousId=String(chat?.runwayCheckpointId || '');
+    const previous=previousId ? await getOne('checkpoints',previousId) : null;
+    const old=previous?.capacity || {};
+    const state=String(current.state || current.level || 'watch');
+    const oldState=String(old.state || 'clear');
+    const severity=capacityRunwaySeverity[state] ?? 1;
+    const oldSeverity=capacityRunwaySeverity[oldState] ?? 0;
+    const turns=Math.max(0,Number(current.turnCount || current.transcriptTurns || current.storedTurns || 0));
+    const oldTurns=Math.max(0,Number(old.turnCount || old.transcriptTurns || old.storedTurns || 0));
+    const chars=Math.max(0,Number(current.capturedChars || current.transcriptChars || current.storedChars || 0));
+    const oldChars=Math.max(0,Number(old.capturedChars || old.transcriptChars || old.storedChars || 0));
+    const reached=state==='reached';
+    const changed=!previous || severity>oldSeverity || turns>=oldTurns+8 || chars>=oldChars+16000 ||
+      (reached && (turns>oldTurns || chars>oldChars));
+    if(previous?.kind==='safe-chat-handoff' && previous.markdown && !changed) {
+      return {ok:true,skipped:true,checkpointId:previousId,reason:'no-material-capacity-growth'};
+    }
+    const result=await prepareChatHandoff(id,{url:String(input.url || chat?.url || ''),capacity:current,localOnly:true});
+    if(!result?.ok || !result.markdown) throw new Error('Local runway checkpoint was not confirmed.');
+    const stamp=Date.now();
+    await upsert('checkpoints',{id:result.checkpointId,kind:'safe-chat-handoff',reason:'capacity-runway',capacity:{...current,state,turnCount:turns,capturedChars:chars},updatedAt:stamp});
+    await upsert('chats',{id,runwayCheckpointId:result.checkpointId,runwayCheckpointAt:stamp,runwayCheckpointState:state,updatedAt:stamp});
+    await addEvent('capacity-runway-checkpoint-saved','chat',id,id,{checkpointId:result.checkpointId,state,turnCount:turns,capturedChars:chars});
+    return {ok:true,checkpointId:result.checkpointId,state,localOnly:true};
+  })();
+  capacityRunwayCheckpointInFlight.set(id,operation);
+  try{return await operation;}finally{if(capacityRunwayCheckpointInFlight.get(id)===operation)capacityRunwayCheckpointInFlight.delete(id);}
 }
 
 function branchContinuationPrompt(markdown, sourceUrl = '', checkpointId = '') {
@@ -4671,6 +4712,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       case 'PC_REFRESH_RECOVERY_REQUEST': return recoverTabByRefresh(sender?.tab?.id, message.chatId || providers.chatIdFromUrl(sender?.tab?.url || message.url || '', 'chatgpt'), message.url || sender?.tab?.url || '', message.detail || '', 'live-content');
       case 'PC_REFRESH_RECOVERY_STATUS': return { ok: true, state: publicRefreshRecoveryState(await refreshRecoveryState()) };
       case 'PC_PREPARE_CHAT_HANDOFF': return prepareChatHandoff(message.chatId || providers.chatIdFromUrl(sender?.tab?.url || message.url || '', providers.detectProvider(sender?.tab?.url || message.url || '')?.id || 'chatgpt'), { url: message.url || sender?.tab?.url || '', capacity: message.capacity || {} });
+      case 'PC_CHECKPOINT_CHAT_RUNWAY': return checkpointChatRunway(message.chatId || providers.chatIdFromUrl(sender?.tab?.url || message.url || '', providers.detectProvider(sender?.tab?.url || message.url || '')?.id || 'chatgpt'), { url:message.url || sender?.tab?.url || '', capacity:message.capacity || {} });
       case 'PC_BRANCH_CHAT': return branchChat(message.chatId || providers.chatIdFromUrl(sender?.tab?.url || message.url || '', providers.detectProvider(sender?.tab?.url || message.url || '')?.id || 'chatgpt'), { url:message.url || sender?.tab?.url || '', capacity:message.capacity || {} }, sender);
       case 'PC_BRANCH_CONTINUATION_CLAIM': return claimBranchContinuation(message.providerId || providers.detectProvider(sender?.tab?.url || message.url || '')?.id || '', sender);
       case 'PC_BRANCH_CONTINUATION_COMPLETE': return completeBranchContinuation(message, sender);

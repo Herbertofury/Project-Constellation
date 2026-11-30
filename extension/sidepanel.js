@@ -301,7 +301,7 @@
   function renderApprovalRecoveryState(){
     const cfg=dashboard?.approvalAutopilot||settingsState?.settings?.approvalAutopilot||{};const state=dashboard?.approvalRecovery||{};
     $('panelApprovalResume').checked=cfg.autoRecoverPaused!==false;
-    $('panelApprovalBadge').textContent='MANUAL';$('panelApprovalBadge').dataset.state='connected';
+    const trustedAutopilot=Boolean(cfg.enabled&&cfg.acknowledged);$('panelApprovalBadge').textContent=trustedAutopilot?'TRUSTED AUTO':'MANUAL';$('panelApprovalBadge').dataset.state=trustedAutopilot?'active':'connected';
     const running=state.status==='running';const total=Math.max(0,Number(state.total||0));const scanned=Math.max(0,Number(state.scanned||0));$('panelApprovalBar').style.width=`${total?Math.min(100,scanned/total*100):state.status==='completed'?100:0}%`;
     document.querySelector('.approval-recovery-card')?.setAttribute('data-running',running?'1':'0');
     $('panelFixDetected').disabled=running;$('panelFixAll').disabled=running;$('panelStopApproval').disabled=!running;
@@ -384,7 +384,7 @@
   $('panelScheduleGuardianTest').addEventListener('click',async()=>{const r=await call({type:'PC_SCHEDULE_GUARDIAN_TEST_NOTIFICATION'});$('panelScheduleGuardianStatus').textContent=r?.ok?'Test popup sent.':r?.error||'Test popup failed.';});
   $('panelScheduleGuardianMute').addEventListener('click',async()=>{const r=await call({type:'PC_SCHEDULE_GUARDIAN_MUTE',minutes:60});if(r?.ok){if(dashboard?.scheduledTaskGuardian)dashboard.scheduledTaskGuardian.telemetry=r.telemetry||{};renderScheduledTaskGuardianState();}else $('panelScheduleGuardianStatus').textContent=r?.error||'Could not mute popups.';});
 
-  async function updateApprovalSettings(patch){const current=settingsState?.settings?.approvalAutopilot||dashboard?.approvalAutopilot||{};await updateSettings({approvalAutopilot:{...current,...patch,enabled:false,acknowledged:false,alwaysAllow:false,fallbackAllowOnce:false,backgroundRecovery:false}});await load();}
+  async function updateApprovalSettings(patch){const current=settingsState?.settings?.approvalAutopilot||dashboard?.approvalAutopilot||{};await updateSettings({approvalAutopilot:{...current,...patch}});await load();}
   $('panelApprovalResume').addEventListener('change',async()=>{await updateApprovalSettings({autoRecoverPaused:$('panelApprovalResume').checked});});
   $('panelFixDetected').addEventListener('click',async()=>{$('panelApprovalStatus').textContent='Scanning open blocked/paused chats…';const r=await call({type:'PC_APPROVAL_RECOVERY_START',mode:'attention'});if(!r?.ok)$('panelApprovalStatus').textContent=r?.error||'Recovery failed to start.';await load();});
   $('panelFixAll').addEventListener('click',async()=>{$('panelApprovalStatus').textContent='Scanning all currently open ChatGPT chats…';const r=await call({type:'PC_APPROVAL_RECOVERY_START',mode:'all-known'});if(!r?.ok)$('panelApprovalStatus').textContent=r?.error||'Fix All failed to start.';await load();});
