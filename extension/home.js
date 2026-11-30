@@ -42,7 +42,7 @@
       if(Number(chat.liveHealthToolSteps||0)>0)bits.push(`${Number(chat.liveHealthToolSteps)} tool step${Number(chat.liveHealthToolSteps)===1?'':'s'}`);
     }
     if(chat.rescueJournalStatus === 'saved' && Number(chat.rescueJournalCommittedAt||0)>0)bits.push(`Work Rescue saved ${ago(chat.rescueJournalCommittedAt)}${Number(chat.rescueJournalChars||0)>0 ? ` · ${fmt(chat.rescueJournalChars)} chars` : ''}`);
-    if(chat.runwayCheckpointId && Number(chat.runwayCheckpointAt||0)>0)bits.push(`Closeout checkpoint saved ${ago(chat.runwayCheckpointAt)}${chat.runwayCheckpointState ? ` · ${String(chat.runwayCheckpointState)}` : ''}`);
+    if(chat.runwayCheckpointId && Number(chat.runwayCheckpointAt||0)>0)bits.push(`Local closeout checkpoint saved ${ago(chat.runwayCheckpointAt)}${chat.runwayCheckpointState ? ` · ${String(chat.runwayCheckpointState)}` : ''}`);
     return bits.join(' · ') || chat?.statusDetail || chat?.lastExcerpt || '';
   };
   const stableHash = (value) => {
