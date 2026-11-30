@@ -1443,7 +1443,7 @@ fn repair_or_upgrade_rejects_linked_managed_directories_without_touching_targets
             let incoming = if action == "repair" {
                 old
             } else {
-                f.payload("0.25.0")
+                f.payload("0.26.0")
             };
             let result = if action == "rollback" {
                 engine::rollback(&f.options, &mut s)
