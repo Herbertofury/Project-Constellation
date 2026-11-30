@@ -418,7 +418,7 @@
     const approvalAutopilotActive=Boolean(cfg.enabled&&cfg.acknowledged);
     $('approvalAutopilotBadge').textContent=approvalAutopilotActive?'TRUSTED AUTO':'MANUAL';
     $('approvalAutopilotBadge').classList.toggle('heavy',approvalAutopilotActive);
-    if($('approvalSettingsStatus').dataset.state==='ready'){$('approvalSettingsStatus').dataset.state='saved';$('approvalSettingsStatus').textContent=`Saved automatically · ${approvalAutopilotActive?'Trusted GitHub/Drive scope automation on':'Permission review manual'} · one-time fallback ${cfg.fallbackAllowOnce===false?'off':'on'} · resume during scans ${cfg.autoRecoverPaused===false?'off':'on'}.`;}
+    if($('approvalSettingsStatus').dataset.state==='ready'){$('approvalSettingsStatus').dataset.state='saved';$('approvalSettingsStatus').textContent=`Saved settings · ${approvalAutopilotActive?'Trusted GitHub/Drive scope automation on':'Permission review manual'} · one-time fallback ${cfg.fallbackAllowOnce===false?'off':'on'} · resume during scans ${cfg.autoRecoverPaused===false?'off':'on'}.`;}
     const running=state.status==='running';const total=Math.max(0,Number(state.total||0));const scanned=Math.max(0,Number(state.scanned||0));
     $('approvalRecoveryBar').style.width=`${total?Math.min(100,(scanned/total)*100):state.status==='completed'?100:0}%`;
     document.querySelector('.approval-autopilot-card')?.setAttribute('data-running',running?'1':'0');
@@ -934,7 +934,7 @@
         const saved=r.settings?.[section]||patch;
         home={...(home||{}),[section]:{...(home?.[section]||{}),...saved}};
         renderAttention();
-        showSettingsSaveState(section,'saved',`Saved at ${new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})} · autosave is on.`);
+        showSettingsSaveState(section,'saved',`Saved at ${new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})} · changes are persisted.`);
         return r;
       }catch(error){showSettingsSaveState(section,'error',String(error?.message||error));throw error;}
     });
