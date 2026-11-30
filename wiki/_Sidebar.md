@@ -2,7 +2,8 @@
 ### Project Constellation
 
 - [Home](Home)
-- [0.25.0 release notes](Release-0.25.0)
+- [0.26.0 release notes](Release-0.26.0)
+- [Conversation runway](Conversation-Runway)
 - [Installation](Installation)
 - [OAuth & provider setup](OAuth-and-Provider-Setup)
 - [AI provider support](AI-Provider-Support)

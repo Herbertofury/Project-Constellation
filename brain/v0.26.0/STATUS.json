@@ -1,0 +1,89 @@
+{
+  "version": "0.26.0",
+  "status": "source-candidate-requires-matching-hosted-release-receipts",
+  "publicationAuthorized": true,
+  "publicationInstruction": "Owner explicitly approved publishing the reviewed v0.26.0 source, required CI, fixes and release on 2026-11-30.",
+  "branch": "feat/constellation-v0.26.0-command-center",
+  "baselineCommit": "e6a88a4ac8e3584c1f9a96d98238905b5ce0d623",
+  "baselineRelease": "https://github.com/Herbertofury/Project-Constellation/releases/tag/v0.25.0",
+  "baselineCloseout": {
+    "githubAssetsVerified": 15,
+    "wikiPagesVerified": 25,
+    "source": "Drive active checkpoint reconciled against live GitHub metadata on 2026-11-30"
+  },
+  "rootTestScripts": 55,
+  "uiMessageContracts": 94,
+  "releaseWorkflow": ".github/workflows/release.yml",
+  "requiredWindowsSetupChecks": [
+    "install",
+    "repair",
+    "diagnostics",
+    "rollback",
+    "rollback-manager-repair",
+    "uninstall",
+    "setup-gui",
+    "owner-gui",
+    "integrations-restored",
+    "native-hub-lifecycle",
+    "idle-and-corrupt-state-diagnostics"
+  ],
+  "acceptanceRemaining": [
+    "Physical audio and operating-system notification visibility",
+    "Owner Chrome/Edge/Opera GX/Firefox profile enrollment",
+    "Permanent Firefox signing",
+    "Windows publisher signing",
+    "Signed-in account backup and restore round trips"
+  ],
+  "evidence": [
+    "docs/MONITOR-VERIFICATION.md",
+    "docs/RELEASE-OPTIMIZATION-0.26.0.json",
+    "docs/RELEASE-OPTIMIZATION-0.26.0-RECHECK.json",
+    "docs/RELEASE-OPTIMIZATION-0.26.0-FINAL.json",
+    "docs/AGENT-MONITOR-PERFORMANCE-0.26.0.json",
+    "docs/NATIVE-BRIDGE-PERFORMANCE-0.26.0.json",
+    "docs/NATIVE-FANOUT-PERFORMANCE-0.26.0.json",
+    "docs/v0.26.0-release-notes.md",
+    "hosted constellation-dashboard-evidence artifact"
+  ],
+  "note": "Committed source evidence is a candidate checkpoint. The matching tag, completed workflows and published receipts establish executed release acceptance. No runtime or account success is inferred from prepared tests.",
+  "historicalBundlePublication": {
+    "publicUploadAuthorized": false,
+    "instruction": "Publish only the declared current release artifacts. Preserve original source provenance and historical evidence; use public upstream references for verification."
+  },
+  "requiredAdditionalWindowsWorkflowSteps": [
+    "Windows PowerShell 5.1 local-agent launcher preserves literal paths and actual exits 7/0",
+    "Exact-checkout local-agent install, three payload SHA-256 comparisons, and disposable task/profile cleanup"
+  ],
+  "requiredWorkflowFamilies": [
+    "ci.yml",
+    "windows-runtime.yml",
+    "windows-setup.yml",
+    "native-monitor.yml",
+    "computer-tools.yml",
+    "chatgpt-ui-scheduler-rescue.yml"
+  ],
+  "implementationBase": "5f1b103297f9f45cf9d9adb1d2c7876a0c7b5e6f",
+  "releasePreflightRepairs": [
+    "Verify imported historical sources by immutable recorded commits when upstream branches move",
+    "Derive native payload and Electron runtime version from the authoritative package metadata and verify version/provenance parity"
+  ],
+  "runtimeFreeze": {
+    "publishedCheckpoint": "8057b2377d7b0e71d563fd0a39394038ef15ed37",
+    "tree": "f24feeef466c5366199f0f16b79fb3f9987cb0fd",
+    "dashboardSha256": "ad6283a6a7a20b97638305bfed472563be0a31fcd5f8dfdc931926f9728a06c9",
+    "laterSourceChanges": "Reviewed evidence and release documentation only; final receipts identify the full release tree."
+  },
+  "hostedRuntimePreflight": {
+    "status": "all-triggered-workflows-passed",
+    "commit": "8057b2377d7b0e71d563fd0a39394038ef15ed37",
+    "tree": "f24feeef466c5366199f0f16b79fb3f9987cb0fd",
+    "runs": {
+      "browserCore": 46476010591,
+      "nativeMonitor": 46476010636,
+      "computerTools": 46476010623,
+      "windowsRuntime": 46476010602,
+      "windowsSetup": 46476010757
+    },
+    "qualification": "Final publication requires all six unified workflow families and published asset readback on the merged release commit."
+  }
+}

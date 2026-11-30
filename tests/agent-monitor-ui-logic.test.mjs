@@ -14,33 +14,37 @@ class Element {
   get nextSibling(){if(!this.parentNode)return null;return this.parentNode.children[this.parentNode.children.indexOf(this)+1]||null;}
   append(...items){for(const item of items)this.insertBefore(item,null);}
   insertBefore(item,reference){if(item.parentNode)item.parentNode.removeChild(item);const at=reference?this.children.indexOf(reference):this.children.length;assert.ok(at>=0);this.children.splice(at,0,item);item.parentNode=this;return item;}
-  removeChild(item){const at=this.children.indexOf(item);assert.ok(at>=0);this.children.splice(at,1);item.parentNode=null;return item;}
+  removeChild(item){const at=this.children.indexOf(item);assert.ok(at>=0);if(item.contains(this.ownerDocument?.activeElement))this.ownerDocument.activeElement=null;this.children.splice(at,1);item.parentNode=null;return item;}
   replaceChild(next,previous){this.insertBefore(next,previous);this.removeChild(previous);return previous;}
   prepend(...items){for(const item of items.reverse())this.insertBefore(item,this.firstChild);}
   replaceChildren(...items){this.ownText='';for(const child of this.children)child.parentNode=null;this.children=[];this.append(...items);}
   setAttribute(key,value){this.attrs[key]=value;}
   addEventListener(type,fn){this.listeners.set(type,fn);}
   click(){return this.listeners.get('click')?.({});}
-  focus(){}
+  contains(other){return this===other||this.children.some(child=>child.contains(other));}
+  focus(){if(this.ownerDocument)this.ownerDocument.activeElement=this;}
 }
 const descendants=(root,predicate)=>root.children.flatMap(child=>[...(predicate(child)?[child]:[]),...descendants(child,predicate)]);
 const flush=async()=>{for(let i=0;i<12;i++)await new Promise(setImmediate);};
-async function dashboard(fixture,{firefox=false,sharedSettingsError='',connectResult,readErrors={},incompleteReads={},actionHandler,monitorRead,timers,clock}={}){
+async function dashboard(fixture,{firefox=false,sharedSettingsError='',connectResult,readErrors={},incompleteReads={},actionHandler,monitorRead,timers,clock,urlClass=URL,refresh={total:4,observed:2,rescanRequested:1,suspended:0,unavailable:1}}={}){
   const elements=new Map([...html.matchAll(/\bid="([^"]+)"/g)].map(([,id])=>[id,new Element()]));
   elements.get('browserFilter').value='all';elements.get('sortOrder').value='attention';
-  const calls=[],events=[];
+  const calls=[],events=[],documentEvents=new Map();
   let nextTimer=0;
-  const context={console,URL,Date:clock?class extends Date{static now(){return clock();}}:Date,Blob,Promise,queueMicrotask,
+  const document={getElementById:id=>elements.get(id),createElement:tag=>{const element=new Element(tag);element.ownerDocument=document;return element;},createTextNode:text=>{const el=new Element('#text');el.textContent=text;return el;},querySelectorAll:()=>[],addEventListener:(type,handler)=>documentEvents.set(type,handler),activeElement:null};
+  for(const element of elements.values())element.ownerDocument=document;
+  elements.get('searchAgents').tagName='INPUT';
+  const context={console,URL:urlClass,Date:clock?class extends Date{static now(){return clock();}}:Date,Blob,Promise,queueMicrotask,
     setTimeout:(fn,ms)=>{const id=++nextTimer;timers?.set(id,{fn,ms});return id;},clearTimeout:id=>timers?.delete(id),
-    document:{getElementById:id=>elements.get(id),createElement:tag=>new Element(tag),createTextNode:text=>{const el=new Element('#text');el.textContent=text;return el;},querySelectorAll:()=>[],addEventListener:()=>{},activeElement:null},
-    chrome:{runtime:{getManifest:()=>({version:'0.25.0'}),onMessage:{addListener:fn=>events.push(fn)},sendMessage:async message=>{
+    document,
+    chrome:{runtime:{getManifest:()=>({version:'0.26.0'}),onMessage:{addListener:fn=>events.push(fn)},sendMessage:async message=>{
       calls.push(structuredClone(message));
       if(readErrors[message.type])throw new Error(readErrors[message.type]);
       if(incompleteReads[message.type])return {ok:true};
       if(message.type==='PC_ATTENTION_GET')return {ok:true,attention:structuredClone(fixture.attention)};
       if(message.type==='PC_MONITOR_GET')return monitorRead?monitorRead(fixture):{ok:true,monitor:structuredClone(fixture.monitor)};
       if(message.type==='PC_MONITOR_CONNECT')return connectResult??{ok:true,monitor:structuredClone(fixture.monitor)};
-      if(message.type==='PC_MONITOR_REFRESH')return {ok:true,monitor:{refresh:{total:4,observed:2,rescanRequested:1,suspended:0,unavailable:1}}};
+      if(message.type==='PC_MONITOR_REFRESH')return {ok:true,monitor:{refresh}};
       if(message.type==='PC_MONITOR_ALERT_SETTINGS'&&sharedSettingsError)return {ok:false,error:sharedSettingsError};
       if(message.type==='PC_ATTENTION_TEST')return {ok:false,error:'Audio output is unavailable.',settingsNotice:'Explicit diagnostic: normal alerts are muted.',audio:{ok:false},notification:{ok:true}};
       if(actionHandler)return actionHandler(message,fixture);
@@ -52,7 +56,7 @@ async function dashboard(fixture,{firefox=false,sharedSettingsError='',connectRe
     context.chrome={runtime:{sendMessage:()=>{throw new Error('Firefox dashboard must use the promise-based browser API.');}}};
   }
   vm.runInNewContext(source,context,{filename:'agent-monitor.js'});await flush();
-  return {elements,calls,events,context};
+  return {elements,calls,events,context,documentEvents};
 }
 const now=Date.now();
 const own='chrome:work:session',foreign='edge:work:session',url='https://chatgpt.com/c/shared';
@@ -491,12 +495,56 @@ for(const includeConfig of [false,true]){
   assert.equal(h.calls.length,reads,'deadline rendering does not poll the extension or provider');
 }
 {
+  const input=structuredClone(fixture),timers=new Map();let at=now;
+  input.attention.incidents=[];input.monitor.snapshot.incidents[0].snoozedUntil=now+1000;
+  input.monitor.snapshot.incidents[0].firstSeenAt=now-59000;input.monitor.snapshot.sessions[0].observedAt=now-59000;
+  const h=await dashboard(input,{timers,clock:()=>at});
+  const beforeIncident=h.elements.get('incidentList').children[0],beforeSession=h.elements.get('sessionList').children[0];
+  assert.match(beforeIncident.textContent,/Snoozed until/);assert.match(beforeSession.textContent,/59s ago/);
+  assert.equal(h.elements.get('nextIncident').disabled,true);
+  descendants(beforeIncident,element=>element.tagName==='BUTTON'&&element.textContent.startsWith('Open chat'))[0].focus();
+  const deadline=[...timers.values()].find(timer=>timer.ms===1001);assert.ok(deadline);
+  const reads=h.calls.length;at+=1002;deadline.fn();await flush();
+  const afterIncident=h.elements.get('incidentList').children[0],afterSession=h.elements.get('sessionList').children[0];
+  assert.notEqual(afterIncident,beforeIncident,'unchanged model data still expires the previously rendered snooze state');
+  assert.notEqual(afterSession,beforeSession,'the rendered age projection changes when time advances');
+  assert.doesNotMatch(afterIncident.textContent,/Snoozed until/);
+  assert.match(afterIncident.textContent,/1m ago/);assert.match(afterSession.textContent,/1m ago/);
+  assert.equal(h.elements.get('nextIncident').disabled,false);
+  assert.equal(h.context.document.activeElement,descendants(afterIncident,element=>element.tagName==='BUTTON'&&element.textContent.startsWith('Open chat'))[0],'deadline rendering preserves the same-context action focus');
+  assert.equal(h.calls.length,reads,'snooze expiry and age updates perform no additional status read');
+}
+{
+  const input=structuredClone(fixture);input.attention.incidents=[];
+  Object.assign(input.monitor.snapshot.incidents[0],{acknowledgedAt:now,resolvedAt:now});
+  const h=await dashboard(input,{clock:()=>now});await h.elements.get('showResolved').click();
+  const before=h.elements.get('incidentList').children[0];assert.match(before.textContent,/Acknowledged/);
+  Object.assign(input.monitor.snapshot.incidents[0],{acknowledgedAt:now+10,resolvedAt:now+20});
+  h.events[0]({type:'PC_MONITOR_CHANGED'});await flush();
+  assert.equal(h.elements.get('incidentList').children[0],before,'different truthy acknowledgement/resolution timestamps preserve the unchanged rendered Boolean state');
+  input.monitor.snapshot.incidents[0].acknowledgedAt=0;h.events[0]({type:'PC_MONITOR_CHANGED'});await flush();
+  assert.notEqual(h.elements.get('incidentList').children[0],before,'a changed Boolean acknowledgement state replaces its displayed metadata');
+  assert.doesNotMatch(h.elements.get('incidentList').textContent,/Acknowledged/);
+}
+{
   const input=structuredClone(fixture);
   input.attention.incidents[0].delivery={audio:'interrupted',notification:'accepted',audioError:'Reply lost after playback claim',retryExhausted:false};
   const h=await dashboard(input);
   assert.match(h.elements.get('incidentList').textContent,/Sound: interrupted; playback is uncertain/);
   assert.match(h.elements.get('incidentList').textContent,/Notification: accepted by browser/);
   assert.match(h.elements.get('incidentList').textContent,/Reply lost after playback claim/);
+}
+{
+  const input=structuredClone(fixture);input.attention.incidents[0].delivery={audio:'failed',notification:'accepted',audioError:'Initial delivery failure'};
+  const h=await dashboard(input,{clock:()=>now});
+  const localCard=()=>h.elements.get('incidentList').children.find(element=>element.textContent.includes('Chrome request'));
+  const before=localCard();assert.match(before.textContent,/Initial delivery failure/);
+  h.events[0]({type:'PC_MONITOR_CHANGED'});await flush();
+  assert.equal(localCard(),before,'an equivalent cloned delivery receipt retains its existing row');
+  input.attention.incidents[0].delivery={audio:'started',notification:'accepted'};
+  h.events[0]({type:'PC_MONITOR_CHANGED'});await flush();
+  assert.notEqual(localCard(),before,'changed delivery text updates the existing incident even when its identity and status are unchanged');
+  assert.match(localCard().textContent,/Sound: playback started/);assert.doesNotMatch(localCard().textContent,/Initial delivery failure/);
 }
 {
   const input=structuredClone(fixture);input.attention.incidents=[{...local,id:'remote-delivery',sourceId:'native:'+foreign,documentId:session.documentId,runId:session.runId,delivery:{audio:'failed',notification:'accepted',audioError:'Output unavailable'}}];
@@ -516,4 +564,190 @@ for(const includeConfig of [false,true]){
   assert.equal(h.elements.get('incidentList').children.length,2,'ambiguous native history remains visible');
   assert.doesNotMatch(h.elements.get('incidentList').textContent,/Unique local receipt/,'one delivery record cannot be attributed to two open native episodes');
 }
-console.log('agent-monitor-ui-logic.test.mjs: PASS (identity, focus, settings drafts, complete rendering/search, scoped bulk triage, partial failures, stop/deadline behavior, honest delivery evidence)');
+const viewChange=(h,id,value)=>{h.elements.get(id).value=value;h.elements.get(id).listeners.get(id==='searchAgents'?'input':'change')({});};
+const visibleRows=(h,id,cls)=>h.elements.get(id).children.filter(element=>element.classList.contains(cls));
+{
+  const input=structuredClone(fixture),other='chrome:work:other-session';
+  input.monitor.config.label='Work';
+  input.monitor.snapshot.clients[0].label='Work';
+  input.monitor.snapshot.clients.push({clientId:other,browser:'chrome',label:'Work',connected:true});
+  input.monitor.snapshot.sessions.push({...session,clientId:own,sessionId:own+':7',browser:'chrome',documentId:local.documentId,runId:local.runId,title:'Own account'},
+    {...session,clientId:other,sessionId:other+':7',browser:'chrome',title:'Other account'});
+  input.monitor.snapshot.incidents.push({...incident,clientId:other,sessionId:other+':7',incidentId:'other-profile',title:'Other account'});
+  const h=await dashboard(input,{actionHandler:applyTriage});
+  const options=h.elements.get('profileFilter').children;
+  assert.equal(options.length,4,'each exact source profile has one option, even when browser and labels match');
+  const ownOption=options.find(option=>option.value==='this-browser'),otherOption=options.find(option=>option.value==='client:'+other);
+  assert.notEqual(ownOption.textContent,otherOption.textContent,'duplicate profile labels receive an identity disambiguator');
+  assert.match(ownOption.textContent,/1 chats.*1 need attention/,'native own session and pending local incident share this browser scope');
+  viewChange(h,'profileFilter','this-browser');
+  assert.equal(visibleRows(h,'sessionList','session').length,1);
+  assert.match(h.elements.get('sessionList').textContent,/Own account/);
+  assert.equal(visibleRows(h,'incidentList','incident').length,1);
+  assert.match(h.elements.get('incidentList').textContent,/Chrome request/);
+  assert.match(h.elements.get('scopeSummary').textContent,/1 of 3 chats.*1 incidents shown/);
+  selectVisible(h);viewChange(h,'profileFilter','client:'+other);
+  assert.match(h.elements.get('selectionCount').textContent,/0 selected/,'profile changes cannot keep another profile selected');
+  selectVisible(h);await h.elements.get('acknowledgeSelected').click();await flush();
+  assert.deepEqual(triageCalls(h).map(message=>[message.type,message.id]),[['PC_MONITOR_ACK','other-profile']],'a profile batch cannot acknowledge same-URL incidents in other accounts');
+  assert.equal(input.attention.incidents[0].acknowledgedAt,0);
+}
+{
+  const input=structuredClone(fixture);
+  input.monitor.snapshot.clients.push({clientId:'chrome:alpha:browser-session',browser:'chrome',label:'Same label',connected:true},
+    {clientId:'chrome:beta:browser-session',browser:'chrome',label:'Same label',connected:true});
+  const h=await dashboard(input);
+  const options=h.elements.get('profileFilter').children.filter(option=>option.textContent.includes('Same label'));
+  assert.equal(options.length,2);
+  assert.notEqual(options[0].textContent,options[1].textContent,'distinct profiles with the same instance suffix must remain distinguishable');
+}
+{
+  const input=structuredClone(fixture);input.monitor.config.label='Local research';input.monitor.snapshot=null;input.monitor.connected=false;
+  input.attention.sessions=[{...local,key:'local:7',status:'error'}];
+  const h=await dashboard(input);
+  viewChange(h,'searchAgents','Local research');
+  assert.equal(visibleRows(h,'sessionList','session').length,1,'standalone session search includes the configured profile label');
+  assert.equal(visibleRows(h,'incidentList','incident').length,1,'standalone incident search includes the same configured profile label');
+  assert.match(h.elements.get('sessionList').textContent,/Local research/);
+}
+{
+  const input=structuredClone(fixture),h=await dashboard(input);
+  viewChange(h,'profileFilter','client:'+foreign);
+  input.monitor.snapshot.clients=input.monitor.snapshot.clients.filter(client=>client.clientId!==foreign);
+  input.monitor.snapshot.sessions=[];input.monitor.snapshot.incidents=[];
+  h.events[0]({type:'PC_MONITOR_CHANGED'});await flush();
+  assert.equal(h.elements.get('profileFilter').value,'client:'+foreign,'a disappearing profile does not silently expand the active view');
+  assert.ok(h.elements.get('profileFilter').children.some(option=>option.value==='client:'+foreign&&/no current observations/.test(option.textContent)));
+  assert.equal(visibleRows(h,'incidentList','incident').length,0,'local incident is still outside the selected missing profile');
+  assert.equal(h.elements.get('attentionCount').textContent,'1','global incident count remains truthful outside the current scope');
+  await h.elements.get('clearFilters').click();
+  assert.equal(visibleRows(h,'incidentList','incident').length,1);
+  assert.equal(h.elements.get('profileFilter').value,'all');
+  assert.equal(h.context.document.activeElement,h.elements.get('searchAgents'));
+}
+{
+  const input=structuredClone(fixture);
+  input.monitor.snapshot.sessions[0].url='https://claude.ai/chat/shared';
+  input.monitor.snapshot.incidents[0].url='https://claude.ai/chat/shared';
+  const h=await dashboard(input);
+  assert.deepEqual(h.elements.get('providerFilter').children.map(option=>option.value),['all','ChatGPT','Claude']);
+  viewChange(h,'providerFilter','Claude');
+  assert.equal(visibleRows(h,'sessionList','session').length,1);
+  assert.equal(visibleRows(h,'incidentList','incident').length,1);
+  assert.match(h.elements.get('incidentList').textContent,/Edge request/);
+  viewChange(h,'browserFilter','chrome');
+  assert.equal(visibleRows(h,'incidentList','incident').length,0,'browser and provider scopes intersect');
+  await h.elements.get('clearFilters').click();
+  assert.equal(visibleRows(h,'incidentList','incident').length,2);
+  assert.equal(h.elements.get('clearFilters').hidden,true);
+}
+{
+  const input=structuredClone(fixture);
+  input.monitor.snapshot.sessions[0].url='https://not-chatgpt.com/c/shared';
+  input.monitor.snapshot.incidents[0].url='https://not-chatgpt.com/c/shared';
+  const h=await dashboard(input);
+  viewChange(h,'providerFilter','ChatGPT');
+  assert.equal(visibleRows(h,'sessionList','session').length,0,'lookalike hostnames must not claim a known provider');
+  assert.equal(visibleRows(h,'incidentList','incident').length,1);
+}
+{
+  const input=structuredClone(fixture),h=await dashboard(input),reads=h.calls.length;
+  await h.elements.get('nextIncident').click();
+  const first=h.context.document.activeElement;
+  assert.equal(first.tagName,'BUTTON');assert.match(first.textContent,/Open chat/);
+  let prevented=false;
+  h.documentEvents.get('keydown')({key:'n',preventDefault(){prevented=true;}});
+  assert.equal(prevented,true);assert.notEqual(h.context.document.activeElement,first,'N advances through pending visible incidents');
+  h.documentEvents.get('keydown')({key:'N',shiftKey:true,preventDefault(){}});
+  assert.equal(h.context.document.activeElement,first,'Shift+N moves back');
+  assert.equal(h.calls.length,reads,'keyboard triage only changes focus; it never opens a chat or sends work');
+  viewChange(h,'searchAgents','Chrome');h.elements.get('searchAgents').focus();
+  h.documentEvents.get('keydown')({key:'n',preventDefault(){throw new Error('Typing N must remain text input');}});
+  h.documentEvents.get('keydown')({key:'Escape',preventDefault(){}});
+  assert.equal(h.elements.get('searchAgents').value,'');
+  assert.equal(visibleRows(h,'incidentList','incident').length,2);
+  h.context.document.activeElement={tagName:'DIV',isContentEditable:true};
+  h.documentEvents.get('keydown')({key:'/',preventDefault(){throw new Error('Contenteditable input must retain its slash');}});
+}
+{
+  const input=structuredClone(fixture);input.attention.incidents[0].acknowledgedAt=now;input.monitor.snapshot.incidents[0].snoozedUntil=now+60000;
+  const h=await dashboard(input);
+  assert.equal(h.elements.get('nextIncident').disabled,true,'pending navigation skips acknowledged and snoozed incidents');
+}
+for(const name of ['session','incident']){
+  const input=structuredClone(fixture),h=await dashboard(input),id=name==='session'?'sessionList':'incidentList';
+  const row=visibleRows(h,id,name)[0],open=descendants(row,element=>element.tagName==='BUTTON')[0];
+  open.focus();
+  if(name==='session')input.monitor.snapshot.sessions[0].reason='Still running a known tool';
+  else input.monitor.snapshot.incidents[0].reason='A more precise failure description';
+  // The newest native incident is first because equal timestamps keep source order.
+  h.events[0]({type:'PC_MONITOR_CHANGED'});await flush();
+  const replaced=visibleRows(h,id,name)[0],nextOpen=descendants(replaced,element=>element.tagName==='BUTTON')[0];
+  assert.notEqual(replaced,row,'changed evidence updates its row');
+  assert.equal(h.context.document.activeElement,nextOpen,'same-context evidence replacement preserves the focused action');
+  if(name==='session')input.monitor.snapshot.sessions[0].documentId='new-document';
+  else input.monitor.snapshot.incidents[0].documentId='new-document';
+  h.events[0]({type:'PC_MONITOR_CHANGED'});await flush();
+  assert.notEqual(h.context.document.activeElement,descendants(visibleRows(h,id,name)[0],element=>element.tagName==='BUTTON')[0],'focus does not transfer into a different document');
+}
+for(const action of ['selection','acknowledge','snooze']){
+  const input=structuredClone(fixture);input.attention.incidents=[];
+  const h=await dashboard(input);
+  const control=()=>descendants(visibleRows(h,'incidentList','incident')[0],element=>action==='selection'?element.tagName==='INPUT':element.tagName==='BUTTON'&&element.textContent.startsWith(action==='acknowledge'?'Acknowledge':'Snooze'))[0];
+  const previous=control();previous.focus();
+  input.monitor.snapshot.incidents[0].reason='A newer observation in the same run';
+  h.events[0]({type:'PC_MONITOR_CHANGED'});await flush();
+  assert.notEqual(control(),previous);
+  assert.equal(h.context.document.activeElement,control(),`${action} retains its exact action focus when evidence changes`);
+  input.monitor.snapshot.incidents[0].runId='replacement-run';
+  h.events[0]({type:'PC_MONITOR_CHANGED'});await flush();
+  assert.notEqual(h.context.document.activeElement,control(),`${action} cannot inherit focus across a changed run even if the action remains enabled`);
+}
+{
+  const input=structuredClone(fixture);input.attention.incidents=[];
+  const h=await dashboard(input);
+  const acknowledge=descendants(h.elements.get('incidentList'),element=>element.tagName==='BUTTON'&&element.textContent==='Acknowledge')[0];
+  acknowledge.focus();input.monitor.snapshot.incidents[0].acknowledgedAt=now;
+  h.events[0]({type:'PC_MONITOR_CHANGED'});await flush();
+  assert.equal(h.context.document.activeElement,null,'a removed action cannot transfer focus to another action in the same row');
+  h.elements.get('searchAgents').focus();input.monitor.snapshot.sessions[0].reason='Another live observation';
+  h.events[0]({type:'PC_MONITOR_CHANGED'});await flush();
+  assert.equal(h.context.document.activeElement,h.elements.get('searchAgents'),'refreshes do not scan or disturb focus outside the row lists');
+}
+{
+  const input=structuredClone(fixture),parsed=[];
+  const urlClass=class extends URL{constructor(value){super(value);parsed.push(value);}};
+  const h=await dashboard(input,{urlClass});
+  assert.deepEqual(parsed,[url],'shared session/incident URLs are classified once for the complete model');
+  h.events[0]({type:'PC_MONITOR_CHANGED'});await flush();
+  viewChange(h,'searchAgents','ChatGPT');viewChange(h,'searchAgents','');
+  assert.equal(parsed.length,1,'unchanged status and filtering reuse URL-derived labels without reparsing');
+  const nextUrl='https://claude.ai/chat/replacement';
+  input.monitor.snapshot.sessions[0].url=nextUrl;input.monitor.snapshot.incidents[0].url=nextUrl;
+  h.events[0]({type:'PC_MONITOR_CHANGED'});await flush();
+  assert.deepEqual(parsed,[url,nextUrl],'navigation classifies a changed URL immediately');
+  viewChange(h,'providerFilter','ChatGPT');
+  assert.equal(visibleRows(h,'sessionList','session').length,0);
+  assert.equal(visibleRows(h,'incidentList','incident').length,1,'provider filtering uses the current exact URLs in both lists');
+  input.attention.incidents=[];h.events[0]({type:'PC_MONITOR_CHANGED'});await flush();
+  assert.equal(h.elements.get('providerFilter').value,'ChatGPT','removing the last matching URL does not widen the selected scope');
+  assert.equal(visibleRows(h,'incidentList','incident').length,0);
+  input.attention.incidents=[structuredClone(local)];h.events[0]({type:'PC_MONITOR_CHANGED'});await flush();
+  assert.deepEqual(parsed,[url,nextUrl,url],'URL metadata is bounded to the current complete model; removed URLs are evicted');
+  assert.equal(visibleRows(h,'incidentList','incident').length,1,'a reintroduced source immediately returns to its existing provider scope');
+}
+{
+  const input=batchFixture(),pending=[];
+  const h=await dashboard(input,{actionHandler:(message,data)=>new Promise(resolve=>pending.push(()=>resolve(applyTriage(message,data))))});
+  selectVisible(h);const work=h.elements.get('acknowledgeSelected').click();await flush();
+  viewChange(h,'profileFilter','this-browser');
+  pending.forEach(done=>done());await work;await flush();
+  assert.equal(triageCalls(h).length,4,'changing the profile view stops queued work from the previous scope');
+  assert.match(h.elements.get('bulkResult').textContent,/4 acknowledged\. 0 not confirmed\. 6 not sent/);
+}
+{
+  const h=await dashboard(fixture,{refresh:{total:4,observed:1,rescanRequested:0,suspended:0,unavailable:1,superseded:2}});
+  await h.elements.get('refreshMonitor').click();await flush();
+  assert.match(h.elements.get('toast').textContent,/1 observed.*2 superseded observations ignored/);
+}
+console.log('agent-monitor-ui-logic.test.mjs: PASS (identity, focus, settings drafts, complete rendering/search, exact profile/provider scopes, scoped bulk triage, context-aware keyboard navigation, partial failures, stop/deadline behavior, honest delivery evidence)');

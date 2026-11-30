@@ -88,6 +88,25 @@ jobs:
           npm install --no-audit --no-fund
           npm run check
           npm test
+      - name: Measure complete dashboard workloads
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$PC_SOURCE_ROOT"
+          # Reconstructed legacy source checkouts intentionally have no origin.
+          git fetch --no-tags --depth=1 https://github.com/Herbertofury/Project-Constellation.git 5f1b103297f9f45cf9d9adb1d2c7876a0c7b5e6f
+          python tools/benchmark-agent-monitor.py --baseline 5f1b103297f9f45cf9d9adb1d2c7876a0c7b5e6f --samples 7 --output logs/agent-monitor-benchmark.json
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: constellation-dashboard-evidence
+          path: |
+            logs/agent-monitor-benchmark.json
+            logs/smoke/agent-monitor-*.png
+            pc-source/logs/agent-monitor-benchmark.json
+            pc-source/logs/smoke/agent-monitor-*.png
+          if-no-files-found: ignore
+          retention-days: 14
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

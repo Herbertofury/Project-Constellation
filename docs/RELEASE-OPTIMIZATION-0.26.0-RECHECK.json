@@ -1,0 +1,3312 @@
+{
+  "schema": "constellation-release-optimization-recheck-v1",
+  "candidateVersion": "0.26.0",
+  "assessedAtUtc": "2026-11-30T17:35:09.123641+00:00",
+  "sourceCheckpoint": "458e003259f955392b135065967bfc056b03a0eb",
+  "sourceTree": "183b550fcad3bb282881a0f25aa06133ce077e96",
+  "equivalentPublishedCheckpoint": {
+    "commit": "246dcee6e29bfab71a29a19f725f6cf295d50e8a",
+    "tree": "183b550fcad3bb282881a0f25aa06133ce077e96",
+    "treeEqualityVerified": true
+  },
+  "baselineCommit": "5f1b103297f9f45cf9d9adb1d2c7876a0c7b5e6f",
+  "retained_optimization": true,
+  "assessmentComplete": true,
+  "scope": "Fresh named-tool assessment of the corrected immutable checkpoint after dashboard allocation reductions and release provenance/version repairs. It includes complete bridge API-fixture profiling, browser/native boundary analysis, fresh full Chrome/Firefox builds and all 55 root test invocations. Rendering, target-platform and signed-in account acceptance remain separately measured release gates.",
+  "priorAssessment": {
+    "path": "docs/RELEASE-OPTIMIZATION-0.26.0.json",
+    "bytes": 108322,
+    "sha256": "58e3fd98e230ba180949d4669a70b044b43655b9755795eaf38415e626e805a5",
+    "sourceCheckpoint": "79069ef1593922d0dfe9e426072d2f203f4841d8",
+    "unchanged": true,
+    "independentReview": {
+      "status": "passed",
+      "reviewerRole": "Independent native monitor engineer",
+      "reviewedPreSignoffReceiptSha256": "c52f48791676cb5fca585dbcd8fe599e2bbe9686a319c7aedd29f6c737b6fd98",
+      "scope": "Independently rehashed all 971 tracked files, 27 selected source components, 26 command streams, raw profiler/scan evidence, three executable pins and 28 cached reviewed source pins, the additional pinned Shrink doctor source and Google skill. Checked all 101 production files and both build manifests, 54 npm test invocations with runner groups 13/19/9, both linked gain reports, cut-report applicability and all performance/porting qualifications.",
+      "findingResolved": "Initial review identified missing Fast/Shrink doctor evidence and missing explicit Shrink report applicability. Both diagnostics now pass; actual Shrink report exit 1 is retained and confirmed against its cut-baseline source guard.",
+      "conclusion": "No assessment receipt blocker remains. No source removal or claim that tools generated the measured engineering gains. Final additions only record this verdict and the bounded evidence-retention inventory."
+    },
+    "rawEvidencePreserved": true,
+    "relation": "This recheck supplements the original receipt; it does not replace or rewrite the first assessment or its measurements."
+  },
+  "sourceReconciliation": {
+    "changedTrackedPathsSinceOriginalCheckpoint": [
+      {
+        "path": ".github/workflows/ci.yml",
+        "status": "M",
+        "originalCanonicalSha256": "075bf38eea43c7e4020993d00a3553a3b10ba0671e52be399c511f3da8e5f8fa",
+        "assessedCanonicalSha256": "fa66d6b4351b4edd5ac6ff8f61df7cb9ac4d89829ba48de0f2e85e3d09c86fc6"
+      },
+      {
+        "path": "brain/v0.26.0/STATUS.json",
+        "status": "M",
+        "originalCanonicalSha256": "c32d8d41c7dff2d66ac192cecd807f1fd4407450f6b3d7cc0a29458aa46dd854",
+        "assessedCanonicalSha256": "843b877db71ddd73b237fe49bdec64e5134bcfaad70b4a54309ed678e0da4a9e"
+      },
+      {
+        "path": "desktop/electron/chat-preload.cjs",
+        "status": "M",
+        "originalCanonicalSha256": "41067b8ec027cd92a08d7e6a90f10e7dc93d2d71b7bfc16ee8c9279f8780306c",
+        "assessedCanonicalSha256": "9a87f318230e7ffad69a435db386fcbbf8c83ac77617ffedb9cd9342f0e467f5"
+      },
+      {
+        "path": "desktop/electron/main.cjs",
+        "status": "M",
+        "originalCanonicalSha256": "ffb8f98b8258b9deafd6331fbabb6e68a906736d5139b4b7dd30e88e8460cc61",
+        "assessedCanonicalSha256": "12c3d08e7d4fbf82bd305345cd0cf7fdc3a36e5a488f01b7d00a97f649c6b050"
+      },
+      {
+        "path": "desktop/scripts/electron-smoke.ps1",
+        "status": "M",
+        "originalCanonicalSha256": "9a70fcaffb8922fbb618d8a91298d9b011af92223f35e8a7b6069eeeabe500df",
+        "assessedCanonicalSha256": "c7c07247448f72901ac8e9adca435fcde6b3c47f6b208d7cd21e67e96e0d7a19"
+      },
+      {
+        "path": "desktop/tests/main-boundary.test.mjs",
+        "status": "M",
+        "originalCanonicalSha256": "0b07dc14afa325db828ac129379789a9ae86835dd009e5294a9e8d67941b65f2",
+        "assessedCanonicalSha256": "b14025dd2c43be2c578c99e2f933cac6bc2750a0ddd693bb3b67b2e45c6d033b"
+      },
+      {
+        "path": "desktop/tests/native-electron-acceptance.py",
+        "status": "M",
+        "originalCanonicalSha256": "1b22a43bd63a08f8f1d8b2f4b1dc26985d00221492f9c715d6e2ee7112c201bc",
+        "assessedCanonicalSha256": "f8d718bc6568bdfa11aef1411e566d6b3e64c13076cfe65cbcd6f3f6f4883a88"
+      },
+      {
+        "path": "desktop/tests/native-packaging.test.mjs",
+        "status": "M",
+        "originalCanonicalSha256": "d63fa2f0b0d1077b4ebd8d7765a674f0eab51348b19b0cb2546ead8f2e7772db",
+        "assessedCanonicalSha256": "155e2068d605fd404067bb7f6b2a9625de2be51d725abbeace683f75ff335e04"
+      },
+      {
+        "path": "docs/AGENT-MONITOR-PERFORMANCE-0.26.0.json",
+        "status": "A",
+        "originalCanonicalSha256": null,
+        "assessedCanonicalSha256": "a0bc91b6b8f35ce76e677321d434d2f888e3be6590a84c8d833330b630bf5d91"
+      },
+      {
+        "path": "docs/MONITOR-VERIFICATION.md",
+        "status": "M",
+        "originalCanonicalSha256": "137265cab8871735f2b8830fc5d8f817f628a2211f7fcb5a304e86d769191992",
+        "assessedCanonicalSha256": "79fff8906da7661f04fe90e39c03fb575f3b06ac096d9f0054398145ef21a228"
+      },
+      {
+        "path": "docs/NATIVE-FANOUT-PERFORMANCE-0.26.0.json",
+        "status": "M",
+        "originalCanonicalSha256": "05e987d2e7b7130f02b184e93ff7e6a8a98d8b65d552cc4737ca554149beb83f",
+        "assessedCanonicalSha256": "86b7db4e0385b66bb5da02e262d0e1160136f9fa43727847e78776b6f5e942c7"
+      },
+      {
+        "path": "docs/RELEASE-OPTIMIZATION-0.26.0.json",
+        "status": "A",
+        "originalCanonicalSha256": null,
+        "assessedCanonicalSha256": "58e3fd98e230ba180949d4669a70b044b43655b9755795eaf38415e626e805a5"
+      },
+      {
+        "path": "docs/v0.26.0-release-notes.md",
+        "status": "M",
+        "originalCanonicalSha256": "7ec56b277ecaf08cd0cdcec2abaf076fc82611626922fc4cf704609d021cd32e",
+        "assessedCanonicalSha256": "0ab8d4daa293929124d24d40f12f8623004fafbdd07a837d51ed271abff13ad5"
+      },
+      {
+        "path": "extension/agent-monitor.js",
+        "status": "M",
+        "originalCanonicalSha256": "2314c0fb08a8d5860d04661e6ce96456eb97f2ef07f0d0a5a878bbfb46cc6e81",
+        "assessedCanonicalSha256": "06a09184f97093dddb0ef8abfbe89148545f4dfea54767b8a88f056508e2f4ee"
+      },
+      {
+        "path": "native/constellation-setup/README.md",
+        "status": "M",
+        "originalCanonicalSha256": "68b560cc26437194af1e122d8e6469cc924da9ed5cc490aabd4eb1ada520243d",
+        "assessedCanonicalSha256": "5af3020f4dc6a8deb5b1544909fb5afb3e888bf99830c7a76e150a9cc9485f4e"
+      },
+      {
+        "path": "native/constellation-setup/tests/test_payload_builder.py",
+        "status": "M",
+        "originalCanonicalSha256": "fd1711c073783533242ee03b3a589ec8ae6e14c56a44c86c667034d211539039",
+        "assessedCanonicalSha256": "cc78d78e90a6682abeb171da35ff17a1d5d178ba68d5eef5455afccb5f27d3c5"
+      },
+      {
+        "path": "package.json",
+        "status": "M",
+        "originalCanonicalSha256": "32293a7f8923d0c33da6611ffa3bb254beed58ee7f7ce6e080d457fa539040fb",
+        "assessedCanonicalSha256": "f184d7c228a82edd222b904aa8c3c1a24898942e27188b410f494ba95b2404b4"
+      },
+      {
+        "path": "tests/agent-monitor-ui-logic.test.mjs",
+        "status": "M",
+        "originalCanonicalSha256": "30d1a8a341251e47f85d6dca1b954b9ec08c199159baa8fdd46fe3891bc03cc9",
+        "assessedCanonicalSha256": "4c6edbe6a1ba2442698752c8b37993fde64e6c71794d22beddc04069aaa1f2a0"
+      },
+      {
+        "path": "tests/computer-link-source-verification.test.mjs",
+        "status": "A",
+        "originalCanonicalSha256": null,
+        "assessedCanonicalSha256": "8cd9aa47d47f1fb26e86175595fd565ce8ec47d446668f09f4495df7fcb073c7"
+      },
+      {
+        "path": "tools/build-windows-setup.py",
+        "status": "M",
+        "originalCanonicalSha256": "5f3210e130046a528dc86f5574f8c2ea1494d37c14d1d111d0f781228e085c4a",
+        "assessedCanonicalSha256": "e87791fed9483cc65cba9c1b2aad42363e469161fadcbcea8939f0c7bc55b2b8"
+      },
+      {
+        "path": "tools/computer-link/build-provenance.mjs",
+        "status": "A",
+        "originalCanonicalSha256": null,
+        "assessedCanonicalSha256": "155dabe6f2fd2e044657822daaca492b0607879460ca639c1d473129360468da"
+      },
+      {
+        "path": "tools/computer-link/build.mjs",
+        "status": "M",
+        "originalCanonicalSha256": "b876da664f5d4b5877362ad6aa49bbd5cc8ab22110480a1cea8f8311243f0fa7",
+        "assessedCanonicalSha256": "07aed691e446f23e994bb666129e87cf6ef2d22c0e7e90e07e77004080be2e98"
+      },
+      {
+        "path": "tools/computer-link/verify-import.mjs",
+        "status": "M",
+        "originalCanonicalSha256": "d22b8cf86c3ab83a20ffa847c76b210f4e7410b2feaa62bb5da24e91311cafce",
+        "assessedCanonicalSha256": "af6c3a6574a52791b4f0199dfb0f9fdd4d373241bea93d10fb36fe1cc58fed7f"
+      },
+      {
+        "path": "wiki/Release-0.26.0.md",
+        "status": "M",
+        "originalCanonicalSha256": "7ec56b277ecaf08cd0cdcec2abaf076fc82611626922fc4cf704609d021cd32e",
+        "assessedCanonicalSha256": "0ab8d4daa293929124d24d40f12f8623004fafbdd07a837d51ed271abff13ad5"
+      },
+      {
+        "path": "wiki/Release-Process.md",
+        "status": "M",
+        "originalCanonicalSha256": "cd658f8b9ef328238dce706ffac17019186c2b93d11bc5ef10a27db385c6268a",
+        "assessedCanonicalSha256": "757bf1c03335a4a5fdd53ead45b3e1246152690e919758b839c8ab0d0f10a9a5"
+      }
+    ],
+    "selectedComponents": [
+      {
+        "path": "desktop/electron/chat-preload.cjs",
+        "bytes": 31070,
+        "sha256": "9a87f318230e7ffad69a435db386fcbbf8c83ac77617ffedb9cd9342f0e467f5"
+      },
+      {
+        "path": "desktop/electron/main.cjs",
+        "bytes": 59708,
+        "sha256": "12c3d08e7d4fbf82bd305345cd0cf7fdc3a36e5a488f01b7d00a97f649c6b050"
+      },
+      {
+        "path": "desktop/package.json",
+        "bytes": 5956,
+        "sha256": "bc62505a6460288651e0e785e08d0501dde4b8b14facc55d2cf4455fe2595bb4"
+      },
+      {
+        "path": "desktop/scripts/electron-smoke.ps1",
+        "bytes": 2694,
+        "sha256": "d4482f3725a75c71f3530d891625c9e6b3b108a7161e8268ef9406505b5a4230"
+      },
+      {
+        "path": "desktop/tests/main-boundary.test.mjs",
+        "bytes": 8023,
+        "sha256": "b14025dd2c43be2c578c99e2f933cac6bc2750a0ddd693bb3b67b2e45c6d033b"
+      },
+      {
+        "path": "desktop/tests/native-electron-acceptance.py",
+        "bytes": 16259,
+        "sha256": "f8d718bc6568bdfa11aef1411e566d6b3e64c13076cfe65cbcd6f3f6f4883a88"
+      },
+      {
+        "path": "desktop/tests/native-packaging.test.mjs",
+        "bytes": 5162,
+        "sha256": "155e2068d605fd404067bb7f6b2a9625de2be51d725abbeace683f75ff335e04"
+      },
+      {
+        "path": "extension/agent-monitor.css",
+        "bytes": 24140,
+        "sha256": "b586c91ac8006a140cd60796d0f87aea26dbdfe78eef3144dcc0af62dc28e3e0"
+      },
+      {
+        "path": "extension/agent-monitor.html",
+        "bytes": 13659,
+        "sha256": "ee1083d6a7150cabbe039dba75898eb1f8a943af91a1e1b54d94deade551060a"
+      },
+      {
+        "path": "extension/agent-monitor.js",
+        "bytes": 51710,
+        "sha256": "06a09184f97093dddb0ef8abfbe89148545f4dfea54767b8a88f056508e2f4ee"
+      },
+      {
+        "path": "extension/background.js",
+        "bytes": 418823,
+        "sha256": "af094e17ef4b8c914604b2197c13c88df0ffbeba94a126dd07dbe61521ea60b9"
+      },
+      {
+        "path": "extension/manifest.json",
+        "bytes": 5235,
+        "sha256": "cf7476c608c0e76d7a745dfaf88d97fad4825be705d8aebaba96d221e9fcf7d7"
+      },
+      {
+        "path": "extension/src/attention-background.js",
+        "bytes": 13856,
+        "sha256": "5a60878824d1a6960c698c047457ab15b2e0dc85845fe85c9be3b0bcdcaea272"
+      },
+      {
+        "path": "extension/src/attention-service.js",
+        "bytes": 35132,
+        "sha256": "f341797c58c34ee54524c775d33539fa747757f12d64636a70a40314cc280675"
+      },
+      {
+        "path": "extension/src/browser-monitor-sensor.js",
+        "bytes": 13904,
+        "sha256": "4b8f55e1ee770247400cb6704e6239b2ece99f00ed1bfbac09feb505cb57f103"
+      },
+      {
+        "path": "extension/src/content.js",
+        "bytes": 223311,
+        "sha256": "8e735a8846fd56ff67300182c9a66169684ee9c3a2214e81860a33aa2e58feef"
+      },
+      {
+        "path": "extension/src/health-core.js",
+        "bytes": 51416,
+        "sha256": "1c18282519ca1e31309e0aeb785135877074fc3abd7d6ec0064eae63add23c7f"
+      },
+      {
+        "path": "extension/src/native-monitor-bridge.js",
+        "bytes": 31336,
+        "sha256": "c264e3f3e9fa59dbea91970b5c6fc4cd7e5e11dccbcb27a377c87486c51fafae"
+      },
+      {
+        "path": "native/constellation-monitor/Cargo.lock",
+        "bytes": 9765,
+        "sha256": "c97674ca744b5d74fd08331cd55585aada558fe9618b31bc53190d02ba0cf106"
+      },
+      {
+        "path": "native/constellation-monitor/Cargo.toml",
+        "bytes": 316,
+        "sha256": "4d4c6c0a43f76af76cc51053a3aee81362b7639538b48fb823cf8e7e6200757a"
+      },
+      {
+        "path": "native/constellation-monitor/src/broker.rs",
+        "bytes": 29921,
+        "sha256": "9e93801072eea79082d0e9d5e2f755e342c00390101d980af655be560bc5a289"
+      },
+      {
+        "path": "native/constellation-monitor/src/install.rs",
+        "bytes": 14264,
+        "sha256": "3b36d150ae74765ae78821f4ccde325542acc6427c858cc3ff8cd64281794b23"
+      },
+      {
+        "path": "native/constellation-monitor/src/lib.rs",
+        "bytes": 516,
+        "sha256": "d8cb124169d0199ca833fdf664483f8985846a692663bef56a7da5308b5ee2b3"
+      },
+      {
+        "path": "native/constellation-monitor/src/lifecycle.rs",
+        "bytes": 5809,
+        "sha256": "bb74a107febd9d902aa0eb9c935ad059eb1edd51da8aee7df3e2c7f05f4ebd03"
+      },
+      {
+        "path": "native/constellation-monitor/src/main.rs",
+        "bytes": 3590,
+        "sha256": "33b6261185fad0a4b3870728b560f7aaba8d1db53a3b3cb64a1547bf7df26960"
+      },
+      {
+        "path": "native/constellation-monitor/src/platform.rs",
+        "bytes": 17969,
+        "sha256": "047f612c633e333ec409d5fbd171cb5c4ccb183d30d1a6c10d3162b6e1c92c59"
+      },
+      {
+        "path": "native/constellation-monitor/src/state.rs",
+        "bytes": 71144,
+        "sha256": "c49d3b9056397858b672c14f4453d761be389dcd595f85ae9cae459a1895f23a"
+      },
+      {
+        "path": "native/constellation-monitor/src/wire.rs",
+        "bytes": 6615,
+        "sha256": "b4ecd438e985523877456712e4c64b5459741cc16b97806c7e628619d70657fd"
+      },
+      {
+        "path": "native/constellation-setup/tests/test_payload_builder.py",
+        "bytes": 6737,
+        "sha256": "cc78d78e90a6682abeb171da35ff17a1d5d178ba68d5eef5455afccb5f27d3c5"
+      },
+      {
+        "path": "package.json",
+        "bytes": 3498,
+        "sha256": "f184d7c228a82edd222b904aa8c3c1a24898942e27188b410f494ba95b2404b4"
+      },
+      {
+        "path": "tests/agent-monitor-ui-logic.test.mjs",
+        "bytes": 54661,
+        "sha256": "4c6edbe6a1ba2442698752c8b37993fde64e6c71794d22beddc04069aaa1f2a0"
+      },
+      {
+        "path": "tests/computer-link-source-verification.test.mjs",
+        "bytes": 9374,
+        "sha256": "8cd9aa47d47f1fb26e86175595fd565ce8ec47d446668f09f4495df7fcb073c7"
+      },
+      {
+        "path": "tests/helpers/native-monitor-harness.mjs",
+        "bytes": 11610,
+        "sha256": "7cc68ea14a1e92210ad880a71bdb11c03062d16acd7100ef403e7c3541b908f3"
+      },
+      {
+        "path": "tests/native-monitor-bridge.test.mjs",
+        "bytes": 51172,
+        "sha256": "d86e1bb2df5ab0d3402ba0c690045e024f6cf287bd182891f9ce937ae0f51256"
+      },
+      {
+        "path": "tools/benchmark-native-bridge.mjs",
+        "bytes": 7254,
+        "sha256": "27f3470e131f1e2704308382e5344fc12bad624e7820a3c8a8140b275d753925"
+      },
+      {
+        "path": "tools/build-browser-sensors.mjs",
+        "bytes": 3264,
+        "sha256": "400e6d34a5fca653c21a4d75f237336d800f0c24d49d7b6a7c63345b3c1c9b37"
+      },
+      {
+        "path": "tools/build-windows-setup.py",
+        "bytes": 24883,
+        "sha256": "e87791fed9483cc65cba9c1b2aad42363e469161fadcbcea8939f0c7bc55b2b8"
+      },
+      {
+        "path": "tools/build.mjs",
+        "bytes": 7072,
+        "sha256": "2652e8ff7b09c686dc76017ee1cd7357b10a5ae77b11cac79c3ee3f45ad2abde"
+      },
+      {
+        "path": "tools/computer-link/build-provenance.mjs",
+        "bytes": 1660,
+        "sha256": "155dabe6f2fd2e044657822daaca492b0607879460ca639c1d473129360468da"
+      },
+      {
+        "path": "tools/computer-link/build.mjs",
+        "bytes": 8011,
+        "sha256": "07aed691e446f23e994bb666129e87cf6ef2d22c0e7e90e07e77004080be2e98"
+      },
+      {
+        "path": "tools/computer-link/verify-import.mjs",
+        "bytes": 6959,
+        "sha256": "af6c3a6574a52791b4f0199dfb0f9fdd4d373241bea93d10fb36fe1cc58fed7f"
+      },
+      {
+        "path": "tools/package-agent-monitor.py",
+        "bytes": 8439,
+        "sha256": "50881dd9779861e1ee156d457224e0f67139d6e5434f3cc0edc5dfa4ae59cd87"
+      }
+    ],
+    "bridgeAndNativeMeasuredSourceInputsStillMatch": true,
+    "laterReleaseCommits": "This receipt binds only the stated immutable checkpoint/tree and selected source hashes. Later guide text, documentation or evidence commits have a different whole-tree hash. Final release verification must explicitly reconcile assessed runtime/build inputs and disclose later changes; a scoped match must never be described as whole-tree equality."
+  },
+  "isolation": {
+    "registeredWorktree": "build/optimization-recheck",
+    "assessmentWritesToParentRepository": [
+      "docs/RELEASE-OPTIMIZATION-0.26.0-RECHECK.json",
+      "build/task-ownership.json"
+    ],
+    "localLeaseMetadata": "build/task-ownership.json",
+    "sourceBefore": {
+      "path": "logs/optimization-recheck-0.26.0/source-before.json",
+      "bytes": 165377,
+      "sha256": "a268275e78c2a4074d70adff59a6cf996c5efc8b3787e46c67a2adfa4e1251bc"
+    },
+    "sourceAfter": {
+      "path": "logs/optimization-recheck-0.26.0/source-after.json",
+      "bytes": 165377,
+      "sha256": "a268275e78c2a4074d70adff59a6cf996c5efc8b3787e46c67a2adfa4e1251bc"
+    },
+    "trackedFiles": 975,
+    "gitTree": "183b550fcad3bb282881a0f25aa06133ce077e96",
+    "beforeManifestSha256": "24c941717d7a7d133c0c28132df8c0ed7c6f7285b505dd5b76d4019ef4dd7c9f",
+    "afterManifestSha256": "24c941717d7a7d133c0c28132df8c0ed7c6f7285b505dd5b76d4019ef4dd7c9f",
+    "allTrackedContentUnchanged": true,
+    "indexUnchanged": true,
+    "gitIndexDiffExitCode": 0,
+    "gitWorkingTreeDiffExitCode": 0,
+    "gitWhitespaceCheckExitCode": 0,
+    "manifestAlgorithm": "SHA-256 of UTF-8 json.dumps({relativePath:{bytes,sha256}}, sort_keys=True, separators=(comma,colon)). File hashes cover complete raw checkout bytes before and after.",
+    "canonicalGitBlobParityAfterDeclaredEolNormalization": true,
+    "declaredEolCheckoutConversions": [
+      {
+        "path": "desktop/native/windows-computer-use.ps1",
+        "attributes": {
+          "text": "set",
+          "eol": "crlf"
+        },
+        "gitBlobSha1": "470986fc2ffee2ef99e0ec0f4196db180bdb9499",
+        "checkoutSha256": "3e9d7015d004235a9d5cd19aefdcdd8e699652bcb496c2dcb2a50f3eeda80955",
+        "canonicalBlobSha256": "24578f161ecfa6116a2a6d69220cd02dcf09b6c6179b55091b36a7fccd3edf16"
+      },
+      {
+        "path": "desktop/scripts/apply-update.ps1",
+        "attributes": {
+          "text": "set",
+          "eol": "crlf"
+        },
+        "gitBlobSha1": "5737089cc1b1c862352aba75e671e48532b8b2f8",
+        "checkoutSha256": "c38d47da669ee07ffdd0bc6b8e231a3c08bb7d6b008a2b93d0809a5d1a347bff",
+        "canonicalBlobSha256": "643f8398141f0d9186e482913e6a22a58236a994c6f5ae011fb81a251ed19643"
+      },
+      {
+        "path": "desktop/scripts/build-windows.ps1",
+        "attributes": {
+          "text": "set",
+          "eol": "crlf"
+        },
+        "gitBlobSha1": "ebfe382970dc2d62c5a86dce1806a399208284cc",
+        "checkoutSha256": "5e26a24decf9d85772096313d046bcc4c030fddf00d86a40ba768928bc722124",
+        "canonicalBlobSha256": "3873f3d4b4a157843fcf47122ab132ff86786eba7897c5340c3181922499e2ae"
+      },
+      {
+        "path": "desktop/scripts/electron-smoke.ps1",
+        "attributes": {
+          "text": "set",
+          "eol": "crlf"
+        },
+        "gitBlobSha1": "cc68a7a7f234addbcef4b8942c6272a1a01ead9c",
+        "checkoutSha256": "d4482f3725a75c71f3530d891625c9e6b3b108a7161e8268ef9406505b5a4230",
+        "canonicalBlobSha256": "c7c07247448f72901ac8e9adca435fcde6b3c47f6b208d7cd21e67e96e0d7a19"
+      },
+      {
+        "path": "desktop/scripts/rollback-update.ps1",
+        "attributes": {
+          "text": "set",
+          "eol": "crlf"
+        },
+        "gitBlobSha1": "3e0af9aecae73a4352d61f5d7932f1de0056c687",
+        "checkoutSha256": "d2f4dc5d74b8395696c773289d56a6372c9d72eff244bad48b58259df0839a48",
+        "canonicalBlobSha256": "524db02ef9ff6a59a879cd95b83bc682921d776be622a4054e8ff994f3b27f6e"
+      },
+      {
+        "path": "releases/v0.19.0/Reassemble-Project-Constellation-v0.19.0.ps1",
+        "attributes": {
+          "text": "set",
+          "eol": "crlf"
+        },
+        "gitBlobSha1": "c12a616f605ed8df0a48dee9efb0b50367ffe942",
+        "checkoutSha256": "f32256b9d56425e29fd1a7a60d0a54d84c3c96341edd317e1baae78769d54680",
+        "canonicalBlobSha256": "5be1a90d1037f45ddf73e6007594d6913c10dafcf19e102f8a83ec1bbcc98f68"
+      },
+      {
+        "path": "tests/test_local_rescue_installer.ps1",
+        "attributes": {
+          "text": "set",
+          "eol": "crlf"
+        },
+        "gitBlobSha1": "fcb2f5227dcae10e9e6ce0b38c482a9bdfa4a65f",
+        "checkoutSha256": "8d32398fe782cb68e0f37a6bc6876353b95e905f1fa94e5c8df5d0052a1fd232",
+        "canonicalBlobSha256": "40efa74643e129686abcec0dcbce98d3c7e565e1f4f517fe47033e77b8a308ef"
+      },
+      {
+        "path": "tools/chatgpt-ui-rescue/bootstrap-auth.ps1",
+        "attributes": {
+          "text": "set",
+          "eol": "crlf"
+        },
+        "gitBlobSha1": "798f0414bd328600dfc16e19d3ac7913714ead1f",
+        "checkoutSha256": "5d5728403c044834898652fa84978c31ef4518bd97f90d908b3c10d1501951f6",
+        "canonicalBlobSha256": "de30c97c2abe77b0fbe8190f5fbd19da53062f8bd7eb09c821b61cfe9c57d2e5"
+      }
+    ],
+    "preflightQualification": {
+      "evidence": {
+        "path": "logs/optimization-recheck-0.26.0/preflight-eol.json",
+        "bytes": 727,
+        "sha256": "03ec7f180e36234b88b30e18b5496c060ee9b48fb7ddeb58fc7b20b2f547d8ca"
+      },
+      "description": "An initial raw-byte Git-blob assertion correctly exposed declared PowerShell CRLF checkout conversion before any optimizer ran. The final check explicitly verifies only the committed text=set/eol=crlf transform and preserves exact raw-byte before/after identity. No source bytes or Git policy were changed."
+    },
+    "generatedState": [
+      "logs/optimization-recheck-0.26.0/",
+      ".fast/",
+      ".shrink/",
+      "build/unpacked/",
+      "build/firefox-sensor/",
+      "build/build-info.json"
+    ],
+    "trackedDeletions": 0,
+    "trackedMutations": 0,
+    "portsEnabled": 0,
+    "cutCommands": 0,
+    "externalAgentTasksInvoked": 0,
+    "sourceGroups": {
+      "extension": {
+        "pathPrefix": "extension/",
+        "trackedFiles": 84,
+        "bytes": 1992366,
+        "manifestSha256": "23b1c45338547072edbfff9e3ac4f0af12cf2a599b6843f14e4e5dfdd13385ca",
+        "beforeAfterIdentical": true
+      },
+      "nativeMonitor": {
+        "pathPrefix": "native/constellation-monitor/",
+        "trackedFiles": 17,
+        "bytes": 288159,
+        "manifestSha256": "6b6cc6a9061728f65e9b37edf483d807036d370ece4ee7d720a2d25bcbd53341",
+        "beforeAfterIdentical": true
+      },
+      "desktop": {
+        "pathPrefix": "desktop/",
+        "trackedFiles": 92,
+        "bytes": 624300,
+        "manifestSha256": "23d90714893b93a2a7379b90fbd801cc02f113492fffbb492568b9682f196e85",
+        "beforeAfterIdentical": true
+      },
+      "tests": {
+        "pathPrefix": "tests/",
+        "trackedFiles": 102,
+        "bytes": 867326,
+        "manifestSha256": "3ccc38253447e42c87276ca4dbf33c0ddf24fd1fa9dc85746cc13c6d58faf144",
+        "beforeAfterIdentical": true
+      },
+      "computerToolsBuild": {
+        "pathPrefix": "tools/computer-link/",
+        "trackedFiles": 4,
+        "bytes": 20796,
+        "manifestSha256": "e14f628b1401987ff42ca7ba720410eabf09c3059846155ab7c6020cd93951e5",
+        "beforeAfterIdentical": true
+      },
+      "nativeSetup": {
+        "pathPrefix": "native/constellation-setup/",
+        "trackedFiles": 14,
+        "bytes": 217554,
+        "manifestSha256": "5c5dd8d2df1c710251b2bb0547bd26152e422be9e26aab654eae5daae7799029",
+        "beforeAfterIdentical": true
+      }
+    },
+    "sourceComponents": [
+      {
+        "path": "desktop/electron/chat-preload.cjs",
+        "bytes": 31070,
+        "sha256": "9a87f318230e7ffad69a435db386fcbbf8c83ac77617ffedb9cd9342f0e467f5"
+      },
+      {
+        "path": "desktop/electron/main.cjs",
+        "bytes": 59708,
+        "sha256": "12c3d08e7d4fbf82bd305345cd0cf7fdc3a36e5a488f01b7d00a97f649c6b050"
+      },
+      {
+        "path": "desktop/package.json",
+        "bytes": 5956,
+        "sha256": "bc62505a6460288651e0e785e08d0501dde4b8b14facc55d2cf4455fe2595bb4"
+      },
+      {
+        "path": "desktop/scripts/electron-smoke.ps1",
+        "bytes": 2694,
+        "sha256": "d4482f3725a75c71f3530d891625c9e6b3b108a7161e8268ef9406505b5a4230"
+      },
+      {
+        "path": "desktop/tests/main-boundary.test.mjs",
+        "bytes": 8023,
+        "sha256": "b14025dd2c43be2c578c99e2f933cac6bc2750a0ddd693bb3b67b2e45c6d033b"
+      },
+      {
+        "path": "desktop/tests/native-electron-acceptance.py",
+        "bytes": 16259,
+        "sha256": "f8d718bc6568bdfa11aef1411e566d6b3e64c13076cfe65cbcd6f3f6f4883a88"
+      },
+      {
+        "path": "desktop/tests/native-packaging.test.mjs",
+        "bytes": 5162,
+        "sha256": "155e2068d605fd404067bb7f6b2a9625de2be51d725abbeace683f75ff335e04"
+      },
+      {
+        "path": "extension/agent-monitor.css",
+        "bytes": 24140,
+        "sha256": "b586c91ac8006a140cd60796d0f87aea26dbdfe78eef3144dcc0af62dc28e3e0"
+      },
+      {
+        "path": "extension/agent-monitor.html",
+        "bytes": 13659,
+        "sha256": "ee1083d6a7150cabbe039dba75898eb1f8a943af91a1e1b54d94deade551060a"
+      },
+      {
+        "path": "extension/agent-monitor.js",
+        "bytes": 51710,
+        "sha256": "06a09184f97093dddb0ef8abfbe89148545f4dfea54767b8a88f056508e2f4ee"
+      },
+      {
+        "path": "extension/background.js",
+        "bytes": 418823,
+        "sha256": "af094e17ef4b8c914604b2197c13c88df0ffbeba94a126dd07dbe61521ea60b9"
+      },
+      {
+        "path": "extension/manifest.json",
+        "bytes": 5235,
+        "sha256": "cf7476c608c0e76d7a745dfaf88d97fad4825be705d8aebaba96d221e9fcf7d7"
+      },
+      {
+        "path": "extension/src/attention-background.js",
+        "bytes": 13856,
+        "sha256": "5a60878824d1a6960c698c047457ab15b2e0dc85845fe85c9be3b0bcdcaea272"
+      },
+      {
+        "path": "extension/src/attention-service.js",
+        "bytes": 35132,
+        "sha256": "f341797c58c34ee54524c775d33539fa747757f12d64636a70a40314cc280675"
+      },
+      {
+        "path": "extension/src/browser-monitor-sensor.js",
+        "bytes": 13904,
+        "sha256": "4b8f55e1ee770247400cb6704e6239b2ece99f00ed1bfbac09feb505cb57f103"
+      },
+      {
+        "path": "extension/src/content.js",
+        "bytes": 223311,
+        "sha256": "8e735a8846fd56ff67300182c9a66169684ee9c3a2214e81860a33aa2e58feef"
+      },
+      {
+        "path": "extension/src/health-core.js",
+        "bytes": 51416,
+        "sha256": "1c18282519ca1e31309e0aeb785135877074fc3abd7d6ec0064eae63add23c7f"
+      },
+      {
+        "path": "extension/src/native-monitor-bridge.js",
+        "bytes": 31336,
+        "sha256": "c264e3f3e9fa59dbea91970b5c6fc4cd7e5e11dccbcb27a377c87486c51fafae"
+      },
+      {
+        "path": "native/constellation-monitor/Cargo.lock",
+        "bytes": 9765,
+        "sha256": "c97674ca744b5d74fd08331cd55585aada558fe9618b31bc53190d02ba0cf106"
+      },
+      {
+        "path": "native/constellation-monitor/Cargo.toml",
+        "bytes": 316,
+        "sha256": "4d4c6c0a43f76af76cc51053a3aee81362b7639538b48fb823cf8e7e6200757a"
+      },
+      {
+        "path": "native/constellation-monitor/src/broker.rs",
+        "bytes": 29921,
+        "sha256": "9e93801072eea79082d0e9d5e2f755e342c00390101d980af655be560bc5a289"
+      },
+      {
+        "path": "native/constellation-monitor/src/install.rs",
+        "bytes": 14264,
+        "sha256": "3b36d150ae74765ae78821f4ccde325542acc6427c858cc3ff8cd64281794b23"
+      },
+      {
+        "path": "native/constellation-monitor/src/lib.rs",
+        "bytes": 516,
+        "sha256": "d8cb124169d0199ca833fdf664483f8985846a692663bef56a7da5308b5ee2b3"
+      },
+      {
+        "path": "native/constellation-monitor/src/lifecycle.rs",
+        "bytes": 5809,
+        "sha256": "bb74a107febd9d902aa0eb9c935ad059eb1edd51da8aee7df3e2c7f05f4ebd03"
+      },
+      {
+        "path": "native/constellation-monitor/src/main.rs",
+        "bytes": 3590,
+        "sha256": "33b6261185fad0a4b3870728b560f7aaba8d1db53a3b3cb64a1547bf7df26960"
+      },
+      {
+        "path": "native/constellation-monitor/src/platform.rs",
+        "bytes": 17969,
+        "sha256": "047f612c633e333ec409d5fbd171cb5c4ccb183d30d1a6c10d3162b6e1c92c59"
+      },
+      {
+        "path": "native/constellation-monitor/src/state.rs",
+        "bytes": 71144,
+        "sha256": "c49d3b9056397858b672c14f4453d761be389dcd595f85ae9cae459a1895f23a"
+      },
+      {
+        "path": "native/constellation-monitor/src/wire.rs",
+        "bytes": 6615,
+        "sha256": "b4ecd438e985523877456712e4c64b5459741cc16b97806c7e628619d70657fd"
+      },
+      {
+        "path": "native/constellation-setup/tests/test_payload_builder.py",
+        "bytes": 6737,
+        "sha256": "cc78d78e90a6682abeb171da35ff17a1d5d178ba68d5eef5455afccb5f27d3c5"
+      },
+      {
+        "path": "package.json",
+        "bytes": 3498,
+        "sha256": "f184d7c228a82edd222b904aa8c3c1a24898942e27188b410f494ba95b2404b4"
+      },
+      {
+        "path": "tests/agent-monitor-ui-logic.test.mjs",
+        "bytes": 54661,
+        "sha256": "4c6edbe6a1ba2442698752c8b37993fde64e6c71794d22beddc04069aaa1f2a0"
+      },
+      {
+        "path": "tests/computer-link-source-verification.test.mjs",
+        "bytes": 9374,
+        "sha256": "8cd9aa47d47f1fb26e86175595fd565ce8ec47d446668f09f4495df7fcb073c7"
+      },
+      {
+        "path": "tests/helpers/native-monitor-harness.mjs",
+        "bytes": 11610,
+        "sha256": "7cc68ea14a1e92210ad880a71bdb11c03062d16acd7100ef403e7c3541b908f3"
+      },
+      {
+        "path": "tests/native-monitor-bridge.test.mjs",
+        "bytes": 51172,
+        "sha256": "d86e1bb2df5ab0d3402ba0c690045e024f6cf287bd182891f9ce937ae0f51256"
+      },
+      {
+        "path": "tools/benchmark-native-bridge.mjs",
+        "bytes": 7254,
+        "sha256": "27f3470e131f1e2704308382e5344fc12bad624e7820a3c8a8140b275d753925"
+      },
+      {
+        "path": "tools/build-browser-sensors.mjs",
+        "bytes": 3264,
+        "sha256": "400e6d34a5fca653c21a4d75f237336d800f0c24d49d7b6a7c63345b3c1c9b37"
+      },
+      {
+        "path": "tools/build-windows-setup.py",
+        "bytes": 24883,
+        "sha256": "e87791fed9483cc65cba9c1b2aad42363e469161fadcbcea8939f0c7bc55b2b8"
+      },
+      {
+        "path": "tools/build.mjs",
+        "bytes": 7072,
+        "sha256": "2652e8ff7b09c686dc76017ee1cd7357b10a5ae77b11cac79c3ee3f45ad2abde"
+      },
+      {
+        "path": "tools/computer-link/build-provenance.mjs",
+        "bytes": 1660,
+        "sha256": "155dabe6f2fd2e044657822daaca492b0607879460ca639c1d473129360468da"
+      },
+      {
+        "path": "tools/computer-link/build.mjs",
+        "bytes": 8011,
+        "sha256": "07aed691e446f23e994bb666129e87cf6ef2d22c0e7e90e07e77004080be2e98"
+      },
+      {
+        "path": "tools/computer-link/verify-import.mjs",
+        "bytes": 6959,
+        "sha256": "af6c3a6574a52791b4f0199dfb0f9fdd4d373241bea93d10fb36fe1cc58fed7f"
+      },
+      {
+        "path": "tools/package-agent-monitor.py",
+        "bytes": 8439,
+        "sha256": "50881dd9779861e1ee156d457224e0f67139d6e5434f3cc0edc5dfa4ae59cd87"
+      }
+    ]
+  },
+  "toolProvenance": {
+    "fast-anything": {
+      "version": "0.9.1",
+      "source_commit": "c3e3dc5b5530ae158509b1208bafce6bc8d97643",
+      "source": "https://github.com/EL4CTEO/fast-anything",
+      "license": "MIT",
+      "archive_sha256": "a5a69a2176a7478133c95638e48ab28da3eae6b8b2fd97aa28b0e0a1945f063b",
+      "executable_sha256": "2a33ff6946abbff0ca1c54acff77e8fbe35130758c40baf76bd5c3fc158449b2",
+      "reviewed_sources": [
+        {
+          "path": "Cargo.lock",
+          "url": "https://github.com/EL4CTEO/fast-anything/blob/c3e3dc5b5530ae158509b1208bafce6bc8d97643/Cargo.lock",
+          "sha256": "9764f013cc34e70ae6124da2955d6b155c3e061bde18fcbf1e6a542f9153372f",
+          "bytes": 7340
+        },
+        {
+          "path": "Cargo.toml",
+          "url": "https://github.com/EL4CTEO/fast-anything/blob/c3e3dc5b5530ae158509b1208bafce6bc8d97643/Cargo.toml",
+          "sha256": "587794b837c61b4de42eaba5318d1574e8b4cdf9a92309ed0c8c5ead534c76e5",
+          "bytes": 902
+        },
+        {
+          "path": "LICENSE",
+          "url": "https://github.com/EL4CTEO/fast-anything/blob/c3e3dc5b5530ae158509b1208bafce6bc8d97643/LICENSE",
+          "sha256": "d81d0037e3a29a01ccfefaae420d5ba73e905cabf3995700e9075c7205c06cc5",
+          "bytes": 1064
+        },
+        {
+          "path": "README.md",
+          "url": "https://github.com/EL4CTEO/fast-anything/blob/c3e3dc5b5530ae158509b1208bafce6bc8d97643/README.md",
+          "sha256": "38e839a8e1aaa0e6fd1892109387a2e0fff9950ed5dcb062f8c73c81983f69e0",
+          "bytes": 7007
+        },
+        {
+          "path": "skills/fast-anything/SKILL.md",
+          "url": "https://github.com/EL4CTEO/fast-anything/blob/c3e3dc5b5530ae158509b1208bafce6bc8d97643/skills/fast-anything/SKILL.md",
+          "sha256": "1741dc3b5c22801ba77da70902f1eb2237171abe4718f81fa86bf2c9c96a2cd1",
+          "bytes": 2268
+        },
+        {
+          "path": "src/backend.rs",
+          "url": "https://github.com/EL4CTEO/fast-anything/blob/c3e3dc5b5530ae158509b1208bafce6bc8d97643/src/backend.rs",
+          "sha256": "60918a4239113f38081b3d4cd789aa41b316ff65d18c32e2d111e476a8abea8d",
+          "bytes": 35092
+        },
+        {
+          "path": "src/doctor.rs",
+          "url": "https://github.com/EL4CTEO/fast-anything/blob/c3e3dc5b5530ae158509b1208bafce6bc8d97643/src/doctor.rs",
+          "sha256": "5d3289a1f58d83e49ef5a31b3e07ab1675204d31a77eeab058b89e907cb56347",
+          "bytes": 11342
+        },
+        {
+          "path": "src/main.rs",
+          "url": "https://github.com/EL4CTEO/fast-anything/blob/c3e3dc5b5530ae158509b1208bafce6bc8d97643/src/main.rs",
+          "sha256": "6dd20d270a10e599a90e036423971e0ed832c4596833f6af36e736e97888370a",
+          "bytes": 21560
+        },
+        {
+          "path": "src/pipeline.rs",
+          "url": "https://github.com/EL4CTEO/fast-anything/blob/c3e3dc5b5530ae158509b1208bafce6bc8d97643/src/pipeline.rs",
+          "sha256": "93cf3f66c7fe38af86b24aa11e0a5cb61d7118ed1eda40d65185b6c84cd94861",
+          "bytes": 41737
+        },
+        {
+          "path": "src/util.rs",
+          "url": "https://github.com/EL4CTEO/fast-anything/blob/c3e3dc5b5530ae158509b1208bafce6bc8d97643/src/util.rs",
+          "sha256": "476efa2c5d4e6a25b0cecbce62abfa130cb583a75275c645a92ebebf122d1b5a",
+          "bytes": 8754
+        }
+      ],
+      "executable_rehashed": true,
+      "reviewed_source_pins_rehashed": true,
+      "beforeAfterExecutableAndSourcePinsIdentical": true,
+      "archiveRehashed": true,
+      "archiveSha256": "a5a69a2176a7478133c95638e48ab28da3eae6b8b2fd97aa28b0e0a1945f063b"
+    },
+    "rust-anything": {
+      "version": "5.0.2",
+      "source_commit": "e0c1894b8c890f36701f459764cb808bfca9e534",
+      "source": "https://github.com/erkamyaman/rust-anything",
+      "license": "MIT OR Apache-2.0",
+      "archive_sha256": "0675501ea116cc45de8d55470283e860c0b7c498f3d9431ad1c42638b280995b",
+      "executable_sha256": "479032a6c0c9a2a4962a73ee1726f72ad4dd82e4b4bd6ca6dbc22c7b71716b0a",
+      "reviewed_sources": [
+        {
+          "path": "Cargo.lock",
+          "url": "https://github.com/erkamyaman/rust-anything/blob/e0c1894b8c890f36701f459764cb808bfca9e534/Cargo.lock",
+          "sha256": "bc0f0e41f5412607d2fe2c1afa9e16a169a71c43dc9ab113f5f360b6ea6f05ce",
+          "bytes": 35535
+        },
+        {
+          "path": "Cargo.toml",
+          "url": "https://github.com/erkamyaman/rust-anything/blob/e0c1894b8c890f36701f459764cb808bfca9e534/Cargo.toml",
+          "sha256": "63302da478a9e559774535e109b65d114cda4d3aa23ca2f07d2864e77c42c09b",
+          "bytes": 1661
+        },
+        {
+          "path": "LICENSE-APACHE",
+          "url": "https://github.com/erkamyaman/rust-anything/blob/e0c1894b8c890f36701f459764cb808bfca9e534/LICENSE-APACHE",
+          "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+          "bytes": 9723
+        },
+        {
+          "path": "LICENSE-MIT",
+          "url": "https://github.com/erkamyaman/rust-anything/blob/e0c1894b8c890f36701f459764cb808bfca9e534/LICENSE-MIT",
+          "sha256": "f7c6d76768cf5bdcd8fbc9f4df6b040789ed9802707e49987dd8357a6bd92759",
+          "bytes": 1081
+        },
+        {
+          "path": "README.md",
+          "url": "https://github.com/erkamyaman/rust-anything/blob/e0c1894b8c890f36701f459764cb808bfca9e534/README.md",
+          "sha256": "ac9deb5b990805011bcf53f8742cfc59b35931e7f16d74bc8bf579cb983ac60e",
+          "bytes": 7930
+        },
+        {
+          "path": "skills/rust-anything/SKILL.md",
+          "url": "https://github.com/erkamyaman/rust-anything/blob/e0c1894b8c890f36701f459764cb808bfca9e534/skills/rust-anything/SKILL.md",
+          "sha256": "2f1248fceaf255a1b35a67ef74b445f09946bc8c6d5ccf030f3b6d2e84e3eb60",
+          "bytes": 15146
+        },
+        {
+          "path": "src/analyze.rs",
+          "url": "https://github.com/erkamyaman/rust-anything/blob/e0c1894b8c890f36701f459764cb808bfca9e534/src/analyze.rs",
+          "sha256": "6d5d90cc12499d9711f48247370b7341128a3275d55e5918acc37b12ad1f176d",
+          "bytes": 48296
+        },
+        {
+          "path": "src/doctor.rs",
+          "url": "https://github.com/erkamyaman/rust-anything/blob/e0c1894b8c890f36701f459764cb808bfca9e534/src/doctor.rs",
+          "sha256": "b40cfa02e52f85a07f0b990934fe8c6c9cc5e1849f2ae47aaf7dca57334746dd",
+          "bytes": 52327
+        },
+        {
+          "path": "src/main.rs",
+          "url": "https://github.com/erkamyaman/rust-anything/blob/e0c1894b8c890f36701f459764cb808bfca9e534/src/main.rs",
+          "sha256": "0299a14f8df4d0e4134d38a5597a6c25722a6f32fbd35a70851f26ea8f9ab245",
+          "bytes": 89798
+        },
+        {
+          "path": "src/profile.rs",
+          "url": "https://github.com/erkamyaman/rust-anything/blob/e0c1894b8c890f36701f459764cb808bfca9e534/src/profile.rs",
+          "sha256": "c617df6cf819eb7dd9292639129d3a28f8df070d964424f6e722e5505a04cfa7",
+          "bytes": 145595
+        }
+      ],
+      "executable_rehashed": true,
+      "reviewed_source_pins_rehashed": true,
+      "beforeAfterExecutableAndSourcePinsIdentical": true,
+      "archiveRehashed": true,
+      "archiveSha256": "0675501ea116cc45de8d55470283e860c0b7c498f3d9431ad1c42638b280995b"
+    },
+    "shrink-anything": {
+      "version": "0.1.1",
+      "source_commit": "6b00194eb09b696e7d863bda1cf00bbe5997a5f1",
+      "source": "https://github.com/EL4CTEO/shrink-anything",
+      "license": "MIT",
+      "archive_sha256": "84776e1814bc9be80964b47869232fd70fe4230adfbc3d05a9e94279048bc358",
+      "executable_sha256": "a9f4607fc8c3f001e6877bc13b71ebc3ef07a557e1bafc7c63a5d7a48f4e3a55",
+      "reviewed_sources": [
+        {
+          "path": "README.md",
+          "url": "https://github.com/EL4CTEO/shrink-anything/blob/6b00194eb09b696e7d863bda1cf00bbe5997a5f1/README.md",
+          "sha256": "4c4bc916afb3bf11e49a289ccbb4912e56ca6b8fc8f46b31eeac1204dee99aa3",
+          "bytes": 7740
+        },
+        {
+          "path": "skills/shrink-anything/SKILL.md",
+          "url": "https://github.com/EL4CTEO/shrink-anything/blob/6b00194eb09b696e7d863bda1cf00bbe5997a5f1/skills/shrink-anything/SKILL.md",
+          "sha256": "3d33b99f6d6cba033a85d116467ac7b24d9863ff3a150f0a9076254a5def4f5b",
+          "bytes": 2530
+        },
+        {
+          "path": "src/check.rs",
+          "url": "https://github.com/EL4CTEO/shrink-anything/blob/6b00194eb09b696e7d863bda1cf00bbe5997a5f1/src/check.rs",
+          "sha256": "4aa25b9a19f410570a9f346f481e1166dda35e30a24213c45b679be801fe35bd",
+          "bytes": 7286
+        },
+        {
+          "path": "src/cut.rs",
+          "url": "https://github.com/EL4CTEO/shrink-anything/blob/6b00194eb09b696e7d863bda1cf00bbe5997a5f1/src/cut.rs",
+          "sha256": "a2d736dbfcf076ac225f231eb5c3f4f62ba1e2e741b096ce2f79922043011cb9",
+          "bytes": 17894
+        },
+        {
+          "path": "src/main.rs",
+          "url": "https://github.com/EL4CTEO/shrink-anything/blob/6b00194eb09b696e7d863bda1cf00bbe5997a5f1/src/main.rs",
+          "sha256": "9acda31df627102821782cbecdaf30f684b23139c9c518f2b4eb73760fcf8ed1",
+          "bytes": 10476
+        },
+        {
+          "path": "src/report.rs",
+          "url": "https://github.com/EL4CTEO/shrink-anything/blob/6b00194eb09b696e7d863bda1cf00bbe5997a5f1/src/report.rs",
+          "sha256": "56f6cb89199a43dc477c25a50199b0ccacac5c2c189cfd1fd89fa82b7014e36c",
+          "bytes": 10363
+        },
+        {
+          "path": "src/state.rs",
+          "url": "https://github.com/EL4CTEO/shrink-anything/blob/6b00194eb09b696e7d863bda1cf00bbe5997a5f1/src/state.rs",
+          "sha256": "bdd5ff0141fa68745f7ce2c9ed511b989e9f071216dfd6ddda5e12adb7a9e8ba",
+          "bytes": 10013
+        },
+        {
+          "path": "LICENSE",
+          "url": "https://github.com/EL4CTEO/shrink-anything/blob/6b00194eb09b696e7d863bda1cf00bbe5997a5f1/LICENSE",
+          "sha256": "d81d0037e3a29a01ccfefaae420d5ba73e905cabf3995700e9075c7205c06cc5",
+          "bytes": 1064
+        },
+        {
+          "path": "src/doctor.rs",
+          "url": "https://raw.githubusercontent.com/EL4CTEO/shrink-anything/6b00194eb09b696e7d863bda1cf00bbe5997a5f1/src/doctor.rs",
+          "bytes": 2202,
+          "sha256": "c46872872f8f3b2b087baedc225f18c33de1bd6f031d89403a509016a1b8f87f"
+        }
+      ],
+      "executable_rehashed": true,
+      "reviewed_source_pins_rehashed": true,
+      "beforeAfterExecutableAndSourcePinsIdentical": true,
+      "archiveRehashed": false,
+      "archiveQualification": "Original archive digest retained in prior provenance; this recheck rehashed the retained executable and reviewed source files."
+    },
+    "google-migrate-to-rust": {
+      "version": "1.0.0",
+      "source_commit": "10c799ee69bcdb10b82836403d1531bfcc3d9d24",
+      "source": "https://github.com/google/skills/tree/10c799ee69bcdb10b82836403d1531bfcc3d9d24/skills/developers/migrate-to-rust",
+      "skill_sha256": "efebb12db9b64816c96d5813a288100c256d3a1d68094cb93ea4e603a8a513ec",
+      "mode": "pinned_skill_review"
+    },
+    "review_scope": "Reused and freshly rehashed the same three reviewed executables, all 29 retained source/license/skill files including Shrink doctor, and the pinned Google skill. Fast and Rust release archives were also rehashed. Reviewed applicable CLI routing, CPU profiling, static analysis and scan/verify/weigh/report/doctor branches. No cut, port, external agent task, telemetry helper or global installation was invoked. Doctor probes local executable availability or versions only.",
+    "beforeEvidence": {
+      "path": "logs/optimization-recheck-0.26.0/tool-pins-before.json",
+      "bytes": 5706,
+      "sha256": "f587726e71f15e6ec705bc426e9ed78a37da4daa3fd802923b405d56b4bf5f49"
+    },
+    "afterEvidence": {
+      "path": "logs/optimization-recheck-0.26.0/tool-pins-after.json",
+      "bytes": 5706,
+      "sha256": "f587726e71f15e6ec705bc426e9ed78a37da4daa3fd802923b405d56b4bf5f49"
+    }
+  },
+  "commands": [
+    {
+      "name": "fast-version",
+      "category": "optimizer",
+      "command": [
+        "<REVIEWED_TOOL_CACHE>/tools/fast/bin/fast-anything-x86_64-unknown-linux-gnu/fast-anything",
+        "--version"
+      ],
+      "cwd": "<REGISTERED_WORKTREE>",
+      "startedAtUtc": "2026-11-30T17:32:52.496593+00:00",
+      "wallSeconds": 0.01,
+      "exitCode": 0,
+      "expectedExitCode": 0,
+      "timedOut": false,
+      "stdout": {
+        "path": "logs/optimization-recheck-0.26.0/fast-version.stdout",
+        "bytes": 20,
+        "sha256": "2180466f6d3271a67624dc50c4ec01505ba2b95e59d3d10427dd4768ea91f910"
+      },
+      "stderr": {
+        "path": "logs/optimization-recheck-0.26.0/fast-version.stderr",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "rust-version",
+      "category": "optimizer",
+      "command": [
+        "<REVIEWED_TOOL_CACHE>/tools/rust-anything/bin/rust-anything-v5.0.2-x86_64-unknown-linux-gnu/rust-anything",
+        "--version"
+      ],
+      "cwd": "<REGISTERED_WORKTREE>",
+      "startedAtUtc": "2026-11-30T17:32:52.506942+00:00",
+      "wallSeconds": 0.0079,
+      "exitCode": 0,
+      "expectedExitCode": 0,
+      "timedOut": false,
+      "stdout": {
+        "path": "logs/optimization-recheck-0.26.0/rust-version.stdout",
+        "bytes": 20,
+        "sha256": "0a8293b377eea91d701ba1b9e445339ac18c0f383f20951dbfe7c0f19d94a274"
+      },
+      "stderr": {
+        "path": "logs/optimization-recheck-0.26.0/rust-version.stderr",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "shrink-version",
+      "category": "optimizer",
+      "command": [
+        "<REVIEWED_TOOL_CACHE>/tools/shrink/shrink-anything",
+        "--version"
+      ],
+      "cwd": "<REGISTERED_WORKTREE>",
+      "startedAtUtc": "2026-11-30T17:32:52.515073+00:00",
+      "wallSeconds": 0.0079,
+      "exitCode": 0,
+      "expectedExitCode": 0,
+      "timedOut": false,
+      "stdout": {
+        "path": "logs/optimization-recheck-0.26.0/shrink-version.stdout",
+        "bytes": 22,
+        "sha256": "bc5c12c235ff18ecbbe82e1ee64c9f2d3e39a8d320af7c591349b29ee85895aa"
+      },
+      "stderr": {
+        "path": "logs/optimization-recheck-0.26.0/shrink-version.stderr",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "fast-doctor",
+      "category": "optimizer",
+      "command": [
+        "<REVIEWED_TOOL_CACHE>/tools/fast/bin/fast-anything-x86_64-unknown-linux-gnu/fast-anything",
+        "doctor",
+        "--json"
+      ],
+      "cwd": "<REGISTERED_WORKTREE>",
+      "startedAtUtc": "2026-11-30T17:32:52.523261+00:00",
+      "wallSeconds": 0.1145,
+      "exitCode": 0,
+      "expectedExitCode": 0,
+      "timedOut": false,
+      "stdout": {
+        "path": "logs/optimization-recheck-0.26.0/fast-doctor.stdout",
+        "bytes": 2401,
+        "sha256": "d4615975f4d819f2bc73bdf829df704a9bbb9a1cd0431e9a1343c97bf2d263a6"
+      },
+      "stderr": {
+        "path": "logs/optimization-recheck-0.26.0/fast-doctor.stderr",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "shrink-doctor",
+      "category": "optimizer",
+      "command": [
+        "<REVIEWED_TOOL_CACHE>/tools/shrink/shrink-anything",
+        "doctor"
+      ],
+      "cwd": "<REGISTERED_WORKTREE>",
+      "startedAtUtc": "2026-11-30T17:32:52.638271+00:00",
+      "wallSeconds": 0.0039,
+      "exitCode": 0,
+      "expectedExitCode": 0,
+      "timedOut": false,
+      "stdout": {
+        "path": "logs/optimization-recheck-0.26.0/shrink-doctor.stdout",
+        "bytes": 1040,
+        "sha256": "b44bacad61cfb1374e314d6783a584515de0fcffb0847c549a67909657bad0f9"
+      },
+      "stderr": {
+        "path": "logs/optimization-recheck-0.26.0/shrink-doctor.stderr",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "fast-scan",
+      "category": "optimizer",
+      "command": [
+        "<REVIEWED_TOOL_CACHE>/tools/fast/bin/fast-anything-x86_64-unknown-linux-gnu/fast-anything",
+        "scan",
+        "--json",
+        "--",
+        "node",
+        "tools/benchmark-native-bridge.mjs",
+        "--rounds",
+        "5",
+        "--output",
+        "logs/optimization-recheck-0.26.0/fast-workload.json"
+      ],
+      "cwd": "<REGISTERED_WORKTREE>",
+      "startedAtUtc": "2026-11-30T17:32:52.642553+00:00",
+      "wallSeconds": 1.0231,
+      "exitCode": 0,
+      "expectedExitCode": 0,
+      "timedOut": false,
+      "stdout": {
+        "path": "logs/optimization-recheck-0.26.0/fast-scan.stdout",
+        "bytes": 9003,
+        "sha256": "671c68f74ce0bdfde7b16ed4e7cf474bb5be93d333f004e6213c809abcb2a161"
+      },
+      "stderr": {
+        "path": "logs/optimization-recheck-0.26.0/fast-scan.stderr",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "rust-profile",
+      "category": "optimizer",
+      "command": [
+        "<REVIEWED_TOOL_CACHE>/tools/rust-anything/bin/rust-anything-v5.0.2-x86_64-unknown-linux-gnu/rust-anything",
+        "profile",
+        ".",
+        "--lang",
+        "ts",
+        "--json",
+        "--",
+        "node",
+        "tools/benchmark-native-bridge.mjs",
+        "--rounds",
+        "5",
+        "--output",
+        "logs/optimization-recheck-0.26.0/rust-workload.json"
+      ],
+      "cwd": "<REGISTERED_WORKTREE>",
+      "startedAtUtc": "2026-11-30T17:32:53.666098+00:00",
+      "wallSeconds": 1.2719,
+      "exitCode": 0,
+      "expectedExitCode": 0,
+      "timedOut": false,
+      "stdout": {
+        "path": "logs/optimization-recheck-0.26.0/rust-profile.stdout",
+        "bytes": 9102,
+        "sha256": "74c7c82192def9556ce7479f3701976209b2956c6909e5f4547879049b2d4101"
+      },
+      "stderr": {
+        "path": "logs/optimization-recheck-0.26.0/rust-profile.stderr",
+        "bytes": 6531,
+        "sha256": "cf920270c11fd1cff5f56ae2172ade4d9562f75340fcccf586ad27881e2bf4b8"
+      }
+    },
+    {
+      "name": "rust-analyze-extension",
+      "category": "optimizer",
+      "command": [
+        "<REVIEWED_TOOL_CACHE>/tools/rust-anything/bin/rust-anything-v5.0.2-x86_64-unknown-linux-gnu/rust-anything",
+        "analyze",
+        "extension",
+        "--lang",
+        "ts",
+        "--json"
+      ],
+      "cwd": "<REGISTERED_WORKTREE>",
+      "startedAtUtc": "2026-11-30T17:32:54.938513+00:00",
+      "wallSeconds": 0.1677,
+      "exitCode": 0,
+      "expectedExitCode": 0,
+      "timedOut": false,
+      "stdout": {
+        "path": "logs/optimization-recheck-0.26.0/rust-analyze-extension.stdout",
+        "bytes": 155359,
+        "sha256": "ac06385147bbc11757ebf054dbf0bf92d1c7468b2d588a088d5371a393a8fe45"
+      },
+      "stderr": {
+        "path": "logs/optimization-recheck-0.26.0/rust-analyze-extension.stderr",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "rust-analyze-native",
+      "category": "optimizer",
+      "command": [
+        "<REVIEWED_TOOL_CACHE>/tools/rust-anything/bin/rust-anything-v5.0.2-x86_64-unknown-linux-gnu/rust-anything",
+        "analyze",
+        "native/constellation-monitor/src",
+        "--json"
+      ],
+      "cwd": "<REGISTERED_WORKTREE>",
+      "startedAtUtc": "2026-11-30T17:32:55.106657+00:00",
+      "wallSeconds": 0.0161,
+      "exitCode": 0,
+      "expectedExitCode": 0,
+      "timedOut": false,
+      "stdout": {
+        "path": "logs/optimization-recheck-0.26.0/rust-analyze-native.stdout",
+        "bytes": 528,
+        "sha256": "f60d54dbe88b1fec5071f3c0b78edf5d40cb8bef89412d9399619f2f565b6afc"
+      },
+      "stderr": {
+        "path": "logs/optimization-recheck-0.26.0/rust-analyze-native.stderr",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "shrink-scan",
+      "category": "optimizer",
+      "command": [
+        "<REVIEWED_TOOL_CACHE>/tools/shrink/shrink-anything",
+        "scan",
+        "--json"
+      ],
+      "cwd": "<REGISTERED_WORKTREE>",
+      "startedAtUtc": "2026-11-30T17:32:55.123098+00:00",
+      "wallSeconds": 0.2149,
+      "exitCode": 0,
+      "expectedExitCode": 0,
+      "timedOut": false,
+      "stdout": {
+        "path": "logs/optimization-recheck-0.26.0/shrink-scan.stdout",
+        "bytes": 101534,
+        "sha256": "03c297e00e51dfb7d092bd1c2a76781bf2d46a98a25fb53cc56848f42cb41287"
+      },
+      "stderr": {
+        "path": "logs/optimization-recheck-0.26.0/shrink-scan.stderr",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "shrink-weigh",
+      "category": "optimizer",
+      "command": [
+        "<REVIEWED_TOOL_CACHE>/tools/shrink/shrink-anything",
+        "weigh",
+        "build/unpacked",
+        "build/firefox-sensor"
+      ],
+      "cwd": "<REGISTERED_WORKTREE>",
+      "startedAtUtc": "2026-11-30T17:32:55.338443+00:00",
+      "wallSeconds": 0.0037,
+      "exitCode": 0,
+      "expectedExitCode": 0,
+      "timedOut": false,
+      "stdout": {
+        "path": "logs/optimization-recheck-0.26.0/shrink-weigh.stdout",
+        "bytes": 1917,
+        "sha256": "184907e3e191463d84a725195a95ffa03a70f9186e025a1343e4b9053f8e6278"
+      },
+      "stderr": {
+        "path": "logs/optimization-recheck-0.26.0/shrink-weigh.stderr",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "shrink-verify",
+      "category": "optimizer",
+      "command": [
+        "<REVIEWED_TOOL_CACHE>/tools/shrink/shrink-anything",
+        "verify",
+        "--",
+        "npm",
+        "test"
+      ],
+      "cwd": "<REGISTERED_WORKTREE>",
+      "startedAtUtc": "2026-11-30T17:32:55.342388+00:00",
+      "wallSeconds": 9.0638,
+      "exitCode": 0,
+      "expectedExitCode": 0,
+      "timedOut": false,
+      "stdout": {
+        "path": "logs/optimization-recheck-0.26.0/shrink-verify.stdout",
+        "bytes": 70,
+        "sha256": "48ddd3d3427936a98e859b22eeedd0295726e226e18c46786f077cf471d41e7c"
+      },
+      "stderr": {
+        "path": "logs/optimization-recheck-0.26.0/shrink-verify.stderr",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "shrink-report",
+      "category": "optimizer",
+      "command": [
+        "<REVIEWED_TOOL_CACHE>/tools/shrink/shrink-anything",
+        "report"
+      ],
+      "cwd": "<REGISTERED_WORKTREE>",
+      "startedAtUtc": "2026-11-30T17:33:04.406747+00:00",
+      "wallSeconds": 0.0043,
+      "exitCode": 1,
+      "expectedExitCode": 1,
+      "timedOut": false,
+      "stdout": {
+        "path": "logs/optimization-recheck-0.26.0/shrink-report.stdout",
+        "bytes": 30,
+        "sha256": "d8bac74bb00a2c3f72fe193520fa1e94ff1408e164693de3489955cdd55cd55c"
+      },
+      "stderr": {
+        "path": "logs/optimization-recheck-0.26.0/shrink-report.stderr",
+        "bytes": 83,
+        "sha256": "0d71ba2d25a15bba0d93392b1049a31aad062fadc2799ad0aa25292072fe6b9d"
+      },
+      "disposition": "not_applicable_without_cut_baseline"
+    }
+  ],
+  "buildCommands": [
+    {
+      "name": "build-chromium-production",
+      "category": "build",
+      "command": [
+        "node",
+        "tools/build.mjs",
+        "--mode=production",
+        "--allow-unprovisioned-oauth"
+      ],
+      "cwd": "<REGISTERED_WORKTREE>",
+      "startedAtUtc": "2026-11-30T17:32:52.189244+00:00",
+      "wallSeconds": 0.1198,
+      "exitCode": 0,
+      "expectedExitCode": 0,
+      "timedOut": false,
+      "stdout": {
+        "path": "logs/optimization-recheck-0.26.0/build-chromium-production.stdout",
+        "bytes": 278,
+        "sha256": "f56d5c86bacc38fdc65d608c4e63517d7898075398da612ca27e86ef48a90ba4"
+      },
+      "stderr": {
+        "path": "logs/optimization-recheck-0.26.0/build-chromium-production.stderr",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "environmentOverrides": {
+        "PROJECT_CONSTELLATION_GOOGLE_CLIENT_ID": "",
+        "PROJECT_CONSTELLATION_GITHUB_CLIENT_ID": ""
+      }
+    },
+    {
+      "name": "build-firefox-sensor",
+      "category": "build",
+      "command": [
+        "node",
+        "tools/build-browser-sensors.mjs"
+      ],
+      "cwd": "<REGISTERED_WORKTREE>",
+      "startedAtUtc": "2026-11-30T17:32:52.312833+00:00",
+      "wallSeconds": 0.1796,
+      "exitCode": 0,
+      "expectedExitCode": 0,
+      "timedOut": false,
+      "stdout": {
+        "path": "logs/optimization-recheck-0.26.0/build-firefox-sensor.stdout",
+        "bytes": 165,
+        "sha256": "703c1f70ff1a7ada93deb9f598bb4557a2c359e37e16d22e74708152a3883b82"
+      },
+      "stderr": {
+        "path": "logs/optimization-recheck-0.26.0/build-firefox-sensor.stderr",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  ],
+  "commandSummary": {
+    "optimizerCommands": 13,
+    "optimizerExitZero": 12,
+    "expectedInapplicableExitOne": 1,
+    "successfulBuildCommands": 2,
+    "unexpectedFailures": 0,
+    "timeouts": 0
+  },
+  "core_tools": {
+    "fast-anything": {
+      "status": "no_safe_win",
+      "tool_version": "0.9.1",
+      "command": [
+        [
+          "<REVIEWED_TOOL_CACHE>/tools/fast/bin/fast-anything-x86_64-unknown-linux-gnu/fast-anything",
+          "doctor",
+          "--json"
+        ],
+        [
+          "<REVIEWED_TOOL_CACHE>/tools/fast/bin/fast-anything-x86_64-unknown-linux-gnu/fast-anything",
+          "scan",
+          "--json",
+          "--",
+          "node",
+          "tools/benchmark-native-bridge.mjs",
+          "--rounds",
+          "5",
+          "--output",
+          "logs/optimization-recheck-0.26.0/fast-workload.json"
+        ]
+      ],
+      "evidence": {
+        "doctor": {
+          "ready_to_scan": true,
+          "ready_to_port": false,
+          "tools": [
+            {
+              "name": "cargo",
+              "ok": false,
+              "need": "to port (scan works without it)",
+              "hint": "https://rustup.rs"
+            },
+            {
+              "name": "python",
+              "ok": true,
+              "version": "Python 3.12.14",
+              "need": "for Python apps (3.10+)",
+              "hint": "https://python.org"
+            },
+            {
+              "name": "node",
+              "ok": true,
+              "version": "v24.22.3",
+              "need": "for JS/TS apps (22+)",
+              "hint": "https://nodejs.org"
+            },
+            {
+              "name": "ruby",
+              "ok": false,
+              "need": "for Ruby apps (3.3+)",
+              "hint": "https://ruby-lang.org"
+            },
+            {
+              "name": "java",
+              "ok": false,
+              "version": "openjdk 21.0.13.1 2026-11-17",
+              "problem": "too old, 22 or newer is needed",
+              "need": "for Java apps (22+)",
+              "hint": "https://adoptium.net"
+            },
+            {
+              "name": "go",
+              "ok": false,
+              "need": "for Go apps (1.22+)",
+              "hint": "https://go.dev/dl"
+            },
+            {
+              "name": "php",
+              "ok": false,
+              "need": "for PHP apps (8.1+, extension=ffi)",
+              "hint": "https://php.net"
+            },
+            {
+              "name": "clang",
+              "ok": true,
+              "version": "gcc (Debian 14.2.0-19) 14.2.0",
+              "need": "for C/C++ apps (or gcc, icpx)",
+              "hint": "https://llvm.org"
+            },
+            {
+              "name": "dotnet",
+              "ok": false,
+              "need": "for C# apps (.NET SDK 8+)",
+              "hint": "https://dot.net"
+            },
+            {
+              "name": "Rscript",
+              "ok": false,
+              "need": "for R apps (4.0+)",
+              "hint": "https://www.r-project.org"
+            },
+            {
+              "name": "bun",
+              "ok": false,
+              "need": "to run JS/TS apps on Bun (instead of node)",
+              "hint": "https://bun.sh"
+            },
+            {
+              "name": "deno",
+              "ok": false,
+              "need": "to run JS/TS apps on Deno (instead of node)",
+              "hint": "https://deno.com"
+            },
+            {
+              "name": "claude",
+              "ok": false,
+              "need": "--agent claude",
+              "hint": "https://claude.com/claude-code"
+            },
+            {
+              "name": "codex",
+              "ok": true,
+              "version": "codex-cli 0.172.0-alpha.2",
+              "need": "--agent codex",
+              "hint": "npm i -g @openai/codex"
+            },
+            {
+              "name": "adb",
+              "ok": false,
+              "need": "for scan --android: ranks an Android app's methods with simpleperf on the device",
+              "hint": "https://developer.android.com/tools/adb"
+            }
+          ]
+        },
+        "doctorQualification": "Node is available and the scan succeeded. Cargo is absent from this diagnostic PATH, which is not a scan dependency. The retained already-Rust component has separately pinned build/test evidence; no language port was attempted.",
+        "assessment": "Actual CPU-profile scan of the full production bridge through controlled browser/native API fixtures, not scan --explain.",
+        "workload": {
+          "path": "logs/optimization-recheck-0.26.0/fast-workload.json",
+          "bytes": 16190,
+          "sha256": "f73635e2ceb9210f2b79a46c1185756a000bcd7091311e5a9a2d23e8109f92f3",
+          "roundsPerVariantPerSize": 5,
+          "sizes": [
+            8,
+            128
+          ],
+          "sourceSha256": {
+            "baseline": "f8f4cbbde3fb4a071f77f6a12a6cf0eec7218662035a315de590a78856e07eae",
+            "candidate": "c264e3f3e9fa59dbea91970b5c6fc4cd7e5e11dccbcb27a377c87486c51fafae"
+          },
+          "toolSha256": "27f3470e131f1e2704308382e5344fc12bad624e7820a3c8a8140b275d753925",
+          "completeOutputParitySha256": {
+            "8": "bdd5697472f8b6b06664c41a24f0ea5957f1686ce5f95983302efe4c99996143",
+            "128": "a45fc486f697bac8387dc6b5245a5b09ee4db0d58204eea1059c87c54ef90b9b"
+          },
+          "exactParityPassed": true
+        },
+        "hotspots": [
+          {
+            "blockers": [],
+            "calls": 0,
+            "covered_by": null,
+            "cumtime": 0.266455,
+            "file": "tests/helpers/native-monitor-harness.mjs",
+            "id": "tests.helpers.native-monitor-harness.clone",
+            "line": 12,
+            "portable": true,
+            "self_share": 0.0022119956268592204,
+            "share": 0.3387340774452722,
+            "tottime": 0.00174,
+            "warnings": [
+              "declared with const, it's declared with let while the port is switched on",
+              "no TypeScript types, types are inferred from recorded calls"
+            ],
+            "why_not": null,
+            "worth_porting": true
+          },
+          {
+            "blockers": [],
+            "calls": 0,
+            "covered_by": null,
+            "cumtime": 0.000324,
+            "file": "tests/helpers/native-monitor-harness.mjs",
+            "id": "tests.helpers.native-monitor-harness.event",
+            "line": 15,
+            "portable": true,
+            "self_share": 0.00041188884086344106,
+            "share": 0.00041188884086344106,
+            "tottime": 0.000324,
+            "warnings": [
+              "no TypeScript types, types are inferred from recorded calls"
+            ],
+            "why_not": "too small to matter (0.0% of the run, 2% needed)",
+            "worth_porting": false
+          },
+          {
+            "blockers": [
+              "method or nested function (top-level functions and static methods only for now)",
+              "async",
+              "calls flush, which does I/O: setImmediate"
+            ],
+            "calls": 0,
+            "covered_by": null,
+            "cumtime": 0.087055,
+            "file": "tests/helpers/native-monitor-harness.mjs",
+            "id": "tests.helpers.native-monitor-harness.snapshot",
+            "line": 131,
+            "portable": false,
+            "self_share": 0.0004080750552998907,
+            "share": 0.11066970074495944,
+            "tottime": 0.000321,
+            "warnings": [
+              "calls clone, flush, they get ported together with it",
+              "no TypeScript types, types are inferred from recorded calls"
+            ],
+            "why_not": "method or nested function (top-level functions and static methods only for now)",
+            "worth_porting": false
+          },
+          {
+            "blockers": [
+              "lives in the entry script, which runs on import: put its main code under if (import.meta.main) (or require.main === module)",
+              "async",
+              "calls measure, which does I/O: process"
+            ],
+            "calls": 0,
+            "covered_by": null,
+            "cumtime": 0.07678,
+            "file": "tools/benchmark-native-bridge.mjs",
+            "id": "tools/benchmark-native-bridge.mjs:run",
+            "line": 41,
+            "portable": false,
+            "self_share": 0.00043731407795377696,
+            "share": 0.09760748518979939,
+            "tottime": 0.000344,
+            "warnings": [
+              "calls digest, fixture, measure, they get ported together with it",
+              "no TypeScript types, types are inferred from recorded calls"
+            ],
+            "why_not": "lives in the entry script, which runs on import: put its main code under if (import.meta.main) (or require.main === module)",
+            "worth_porting": false
+          },
+          {
+            "blockers": [
+              "lives in the entry script, which runs on import: put its main code under if (import.meta.main) (or require.main === module)",
+              "does I/O: process",
+              "not deterministic: performance.now"
+            ],
+            "calls": 0,
+            "covered_by": null,
+            "cumtime": 0.063981,
+            "file": "tools/benchmark-native-bridge.mjs",
+            "id": "tools/benchmark-native-bridge.mjs:measure",
+            "line": 37,
+            "portable": false,
+            "self_share": 0.0004233301975540922,
+            "share": 0.08133660471383895,
+            "tottime": 0.000333,
+            "warnings": [
+              "no TypeScript types, types are inferred from recorded calls"
+            ],
+            "why_not": "lives in the entry script, which runs on import: put its main code under if (import.meta.main) (or require.main === module)",
+            "worth_porting": false
+          },
+          {
+            "blockers": [
+              "method or nested function (top-level functions and static methods only for now)"
+            ],
+            "calls": 0,
+            "covered_by": null,
+            "cumtime": 0.061879,
+            "file": "tests/helpers/native-monitor-harness.mjs",
+            "id": "tests.helpers.native-monitor-harness.emit",
+            "line": 33,
+            "portable": false,
+            "self_share": 0.0008352190384175333,
+            "share": 0.07866441229564466,
+            "tottime": 0.000657,
+            "warnings": [
+              "calls clone, they get ported together with it",
+              "no TypeScript types, types are inferred from recorded calls"
+            ],
+            "why_not": "method or nested function (top-level functions and static methods only for now)",
+            "worth_porting": false
+          },
+          {
+            "blockers": [
+              "method or nested function (top-level functions and static methods only for now)",
+              "does I/O: queueMicrotask"
+            ],
+            "calls": 0,
+            "covered_by": null,
+            "cumtime": 0.030386,
+            "file": "tests/helpers/native-monitor-harness.mjs",
+            "id": "tests.helpers.native-monitor-harness.postMessage",
+            "line": 36,
+            "portable": false,
+            "self_share": 0.0030383158322951367,
+            "share": 0.038628562711347285,
+            "tottime": 0.00239,
+            "warnings": [
+              "calls clone, they get ported together with it",
+              "no TypeScript types, types are inferred from recorded calls"
+            ],
+            "why_not": "method or nested function (top-level functions and static methods only for now)",
+            "worth_porting": false
+          },
+          {
+            "blockers": [
+              "async",
+              "does I/O: queueMicrotask, console",
+              "not deterministic: crypto.randomUUID"
+            ],
+            "calls": 0,
+            "covered_by": null,
+            "cumtime": 0.024478,
+            "file": "tests/helpers/native-monitor-harness.mjs",
+            "id": "tests.helpers.native-monitor-harness.harness",
+            "line": 17,
+            "portable": false,
+            "self_share": 0.0016704380768350665,
+            "share": 0.03111794767486207,
+            "tottime": 0.001314,
+            "warnings": [
+              "calls clone, plain, flush, they get ported together with it",
+              "no TypeScript types, types are inferred from recorded calls"
+            ],
+            "why_not": "async",
+            "worth_porting": false
+          },
+          {
+            "blockers": [
+              "async",
+              "does I/O: setImmediate"
+            ],
+            "calls": 0,
+            "covered_by": null,
+            "cumtime": 0.001314,
+            "file": "tests/helpers/native-monitor-harness.mjs",
+            "id": "tests.helpers.native-monitor-harness.flush",
+            "line": 14,
+            "portable": false,
+            "self_share": 0.0012560067122625918,
+            "share": 0.0016704380768350665,
+            "tottime": 0.000988,
+            "warnings": [
+              "declared with const, it's declared with let while the port is switched on",
+              "no TypeScript types, types are inferred from recorded calls"
+            ],
+            "why_not": "async",
+            "worth_porting": false
+          },
+          {
+            "blockers": [
+              "method or nested function (top-level functions and static methods only for now)",
+              "does I/O: queueMicrotask"
+            ],
+            "calls": 0,
+            "covered_by": null,
+            "cumtime": 0.000324,
+            "file": "tests/helpers/native-monitor-harness.mjs",
+            "id": "tests.helpers.native-monitor-harness.connectNative",
+            "line": 30,
+            "portable": false,
+            "self_share": 0.0,
+            "share": 0.00041188884086344106,
+            "tottime": 0.0,
+            "warnings": [
+              "calls clone, event, they get ported together with it",
+              "no TypeScript types, types are inferred from recorded calls"
+            ],
+            "why_not": "method or nested function (top-level functions and static methods only for now)",
+            "worth_porting": false
+          },
+          {
+            "blockers": [
+              "method or nested function (top-level functions and static methods only for now)"
+            ],
+            "calls": 0,
+            "covered_by": null,
+            "cumtime": 0.000318,
+            "file": "tests/helpers/native-monitor-harness.mjs",
+            "id": "tests.helpers.native-monitor-harness.setTimeout",
+            "line": 76,
+            "portable": false,
+            "self_share": 0.00040426126973634025,
+            "share": 0.00040426126973634025,
+            "tottime": 0.000318,
+            "warnings": [
+              "no TypeScript types, types are inferred from recorded calls"
+            ],
+            "why_not": "method or nested function (top-level functions and static methods only for now)",
+            "worth_porting": false
+          }
+        ],
+        "notes": [
+          "only 1.1% of the run is in your own named functions; the rest went to node:internal 56%, garbage collection 6%, V8 / native 4%",
+          "this profiler samples the stack instead of counting calls, so there are no call counts",
+          "your biggest function takes only 34% of the run: the rest is outside your functions (top-level code, the runtime, libraries, startup), which a port can't speed up"
+        ],
+        "wallSeconds": 0.78662,
+        "decision": "The only tool-ranked portable candidate worth porting is the fixture clone wrapper around platform structuredClone. Porting test plumbing would not improve the shipped browser adapter. No additional production Rust port was justified or enabled.",
+        "qualification": "Both exact baseline and candidate bridge sources execute inside fresh VM contexts. Named filesystem frames primarily identify the harness and benchmark; production VM functions are not separately ranked. Sampling counts are not invocation counts. The profiled run cannot establish absence of all production hotspots and supports no production speed claim."
+      }
+    },
+    "rust-anything": {
+      "status": "no_safe_win",
+      "tool_version": "5.0.2",
+      "command": [
+        [
+          "<REVIEWED_TOOL_CACHE>/tools/rust-anything/bin/rust-anything-v5.0.2-x86_64-unknown-linux-gnu/rust-anything",
+          "profile",
+          ".",
+          "--lang",
+          "ts",
+          "--json",
+          "--",
+          "node",
+          "tools/benchmark-native-bridge.mjs",
+          "--rounds",
+          "5",
+          "--output",
+          "logs/optimization-recheck-0.26.0/rust-workload.json"
+        ],
+        [
+          "<REVIEWED_TOOL_CACHE>/tools/rust-anything/bin/rust-anything-v5.0.2-x86_64-unknown-linux-gnu/rust-anything",
+          "analyze",
+          "extension",
+          "--lang",
+          "ts",
+          "--json"
+        ],
+        [
+          "<REVIEWED_TOOL_CACHE>/tools/rust-anything/bin/rust-anything-v5.0.2-x86_64-unknown-linux-gnu/rust-anything",
+          "analyze",
+          "native/constellation-monitor/src",
+          "--json"
+        ]
+      ],
+      "evidence": {
+        "profileWorkload": {
+          "path": "logs/optimization-recheck-0.26.0/rust-workload.json",
+          "bytes": 16226,
+          "sha256": "fc5acaa0dfd06b98561acba87ad5410c856d2c14c61531ccca0aeaa2bb9d8853",
+          "roundsPerVariantPerSize": 5,
+          "sizes": [
+            8,
+            128
+          ],
+          "sourceSha256": {
+            "baseline": "f8f4cbbde3fb4a071f77f6a12a6cf0eec7218662035a315de590a78856e07eae",
+            "candidate": "c264e3f3e9fa59dbea91970b5c6fc4cd7e5e11dccbcb27a377c87486c51fafae"
+          },
+          "toolSha256": "27f3470e131f1e2704308382e5344fc12bad624e7820a3c8a8140b275d753925",
+          "completeOutputParitySha256": {
+            "8": "bdd5697472f8b6b06664c41a24f0ea5957f1686ce5f95983302efe4c99996143",
+            "128": "a45fc486f697bac8387dc6b5245a5b09ee4db0d58204eea1059c87c54ef90b9b"
+          },
+          "exactParityPassed": true
+        },
+        "profileSummary": {
+          "schema": "rust-anything/profile@1",
+          "totalMs": 864.435,
+          "repositoryNamedSelfPercent": 3.9743589743589727,
+          "hot": [
+            {
+              "name": "clone",
+              "file": "tests/helpers/native-monitor-harness.mjs",
+              "line": 12,
+              "unit": null,
+              "exported": true,
+              "self_ms": 2.2165,
+              "total_ms": 272.6294999999999,
+              "total_pct": 31.53846153846153,
+              "callers": [
+                {
+                  "name": "pcAttentionGet",
+                  "file": "tests/helpers/native-monitor-harness.mjs",
+                  "line": 84,
+                  "ms": 117.47449999999999
+                },
+                {
+                  "name": "snapshot",
+                  "file": "tests/helpers/native-monitor-harness.mjs",
+                  "line": 131,
+                  "ms": 53.196000000000005
+                },
+                {
+                  "name": "emit",
+                  "file": "tests/helpers/native-monitor-harness.mjs",
+                  "line": 33,
+                  "ms": 49.87125
+                },
+                {
+                  "name": "postMessage",
+                  "file": "tests/helpers/native-monitor-harness.mjs",
+                  "line": 36,
+                  "ms": 24.3815
+                },
+                {
+                  "name": "applyIncidentState",
+                  "file": "tests/helpers/native-monitor-harness.mjs",
+                  "line": 82,
+                  "ms": 11.0825
+                }
+              ],
+              "advice": "Hot, outside the analyzed units.",
+              "portable": false,
+              "params": [
+                "value"
+              ]
+            },
+            {
+              "name": "pcAttentionGet",
+              "file": "tests/helpers/native-monitor-harness.mjs",
+              "line": 84,
+              "unit": null,
+              "exported": false,
+              "self_ms": 1.10825,
+              "total_ms": 118.58274999999999,
+              "total_pct": 13.717948717948719,
+              "callers": [],
+              "advice": "Hot, outside the analyzed units.",
+              "portable": false,
+              "params": []
+            },
+            {
+              "name": "snapshot",
+              "file": "tests/helpers/native-monitor-harness.mjs",
+              "line": 131,
+              "unit": null,
+              "exported": false,
+              "self_ms": 0.0,
+              "total_ms": 91.98474999999999,
+              "total_pct": 10.64102564102564,
+              "callers": [
+                {
+                  "name": "measure",
+                  "file": "tools/benchmark-native-bridge.mjs",
+                  "line": 37,
+                  "ms": 34.35575
+                }
+              ],
+              "advice": "Hot, outside the analyzed units.",
+              "portable": false,
+              "params": []
+            },
+            {
+              "name": "run",
+              "file": "tools/benchmark-native-bridge.mjs",
+              "line": 41,
+              "unit": "tools/",
+              "exported": false,
+              "self_ms": 0.0,
+              "total_ms": 80.90224999999998,
+              "total_pct": 9.358974358974358,
+              "callers": [],
+              "advice": "Hot inside `tools/`: port the exported function that calls it, with it.",
+              "portable": true,
+              "params": []
+            },
+            {
+              "name": "measure",
+              "file": "tools/benchmark-native-bridge.mjs",
+              "line": 37,
+              "unit": "tools/",
+              "exported": false,
+              "self_ms": 1.10825,
+              "total_ms": 66.49499999999999,
+              "total_pct": 7.692307692307692,
+              "callers": [
+                {
+                  "name": "run",
+                  "file": "tools/benchmark-native-bridge.mjs",
+                  "line": 41,
+                  "ms": 66.49499999999999
+                }
+              ],
+              "advice": "Hot inside `tools/`: port the exported function that calls it, with it.",
+              "portable": true,
+              "params": []
+            },
+            {
+              "name": "(anonymous):50",
+              "file": "tools/benchmark-native-bridge.mjs",
+              "line": 50,
+              "unit": "tools/",
+              "exported": false,
+              "self_ms": 0.0,
+              "total_ms": 58.73725,
+              "total_pct": 6.794871794871796,
+              "callers": [
+                {
+                  "name": "measure",
+                  "file": "tools/benchmark-native-bridge.mjs",
+                  "line": 37,
+                  "ms": 19.9485
+                }
+              ],
+              "advice": "Hot inside `tools/`: port the exported function that calls it, with it.",
+              "portable": true,
+              "params": []
+            },
+            {
+              "name": "emit",
+              "file": "tests/helpers/native-monitor-harness.mjs",
+              "line": 33,
+              "unit": null,
+              "exported": false,
+              "self_ms": 0.0,
+              "total_ms": 54.30425,
+              "total_pct": 6.282051282051283,
+              "callers": [
+                {
+                  "name": "snapshot",
+                  "file": "tests/helpers/native-monitor-harness.mjs",
+                  "line": 131,
+                  "ms": 38.78875
+                }
+              ],
+              "advice": "Hot, outside the analyzed units.",
+              "portable": false,
+              "params": []
+            },
+            {
+              "name": "(anonymous):59",
+              "file": "tools/benchmark-native-bridge.mjs",
+              "line": 59,
+              "unit": "tools/",
+              "exported": false,
+              "self_ms": 1.10825,
+              "total_ms": 50.9795,
+              "total_pct": 5.897435897435898,
+              "callers": [
+                {
+                  "name": "measure",
+                  "file": "tools/benchmark-native-bridge.mjs",
+                  "line": 37,
+                  "ms": 2.2165
+                }
+              ],
+              "advice": "Hot inside `tools/`: port the exported function that calls it, with it.",
+              "portable": true,
+              "params": []
+            },
+            {
+              "name": "(anonymous):43",
+              "file": "tools/benchmark-native-bridge.mjs",
+              "line": 43,
+              "unit": "tools/",
+              "exported": false,
+              "self_ms": 0.0,
+              "total_ms": 46.546499999999995,
+              "total_pct": 5.384615384615384,
+              "callers": [
+                {
+                  "name": "measure",
+                  "file": "tools/benchmark-native-bridge.mjs",
+                  "line": 37,
+                  "ms": 26.598
+                }
+              ],
+              "advice": "Hot inside `tools/`: port the exported function that calls it, with it.",
+              "portable": true,
+              "params": []
+            },
+            {
+              "name": "(anonymous):1",
+              "file": "tools/benchmark-native-bridge.mjs",
+              "line": 1,
+              "unit": "tools/",
+              "exported": false,
+              "self_ms": 2.2165,
+              "total_ms": 36.57225,
+              "total_pct": 4.230769230769231,
+              "callers": [],
+              "advice": "The file's top level: nothing calls it and there is nothing to port. See the functions it calls.",
+              "portable": true,
+              "params": [],
+              "child_pct": 15.151515151515152
+            },
+            {
+              "name": "postMessage",
+              "file": "tests/helpers/native-monitor-harness.mjs",
+              "line": 36,
+              "unit": null,
+              "exported": false,
+              "self_ms": 2.2165,
+              "total_ms": 27.706249999999997,
+              "total_pct": 3.205128205128205,
+              "callers": [
+                {
+                  "name": "measure",
+                  "file": "tools/benchmark-native-bridge.mjs",
+                  "line": 37,
+                  "ms": 1.10825
+                }
+              ],
+              "advice": "Hot, outside the analyzed units.",
+              "portable": false,
+              "params": []
+            },
+            {
+              "name": "harness",
+              "file": "tests/helpers/native-monitor-harness.mjs",
+              "line": 17,
+              "unit": null,
+              "exported": true,
+              "self_ms": 1.10825,
+              "total_ms": 26.598,
+              "total_pct": 3.0769230769230766,
+              "callers": [
+                {
+                  "name": "measure",
+                  "file": "tools/benchmark-native-bridge.mjs",
+                  "line": 37,
+                  "ms": 26.598
+                }
+              ],
+              "advice": "Hot, outside the analyzed units.",
+              "portable": false,
+              "params": [
+                "options"
+              ]
+            },
+            {
+              "name": "(anonymous):56",
+              "file": "tests/helpers/native-monitor-harness.mjs",
+              "line": 56,
+              "unit": null,
+              "exported": false,
+              "self_ms": 1.10825,
+              "total_ms": 16.62375,
+              "total_pct": 1.9230769230769231,
+              "callers": [],
+              "advice": "Hot, outside the analyzed units.",
+              "portable": false,
+              "params": []
+            },
+            {
+              "name": "(anonymous):54",
+              "file": "tools/benchmark-native-bridge.mjs",
+              "line": 54,
+              "unit": "tools/",
+              "exported": false,
+              "self_ms": 1.10825,
+              "total_ms": 15.5155,
+              "total_pct": 1.794871794871795,
+              "callers": [
+                {
+                  "name": "measure",
+                  "file": "tools/benchmark-native-bridge.mjs",
+                  "line": 37,
+                  "ms": 15.5155
+                }
+              ],
+              "advice": "Hot inside `tools/`: port the exported function that calls it, with it.",
+              "portable": true,
+              "params": []
+            },
+            {
+              "name": "digest",
+              "file": "tools/benchmark-native-bridge.mjs",
+              "line": 22,
+              "unit": "tools/",
+              "exported": false,
+              "self_ms": 6.6495,
+              "total_ms": 12.19075,
+              "total_pct": 1.4102564102564104,
+              "callers": [
+                {
+                  "name": "run",
+                  "file": "tools/benchmark-native-bridge.mjs",
+                  "line": 41,
+                  "ms": 12.19075
+                }
+              ],
+              "advice": "Hot inside `tools/`: port the exported function that calls it, with it.",
+              "portable": true,
+              "params": []
+            },
+            {
+              "name": "applyIncidentState",
+              "file": "tests/helpers/native-monitor-harness.mjs",
+              "line": 82,
+              "unit": null,
+              "exported": false,
+              "self_ms": 1.10825,
+              "total_ms": 12.19075,
+              "total_pct": 1.4102564102564104,
+              "callers": [],
+              "advice": "Hot, outside the analyzed units.",
+              "portable": false,
+              "params": []
+            }
+          ]
+        },
+        "extensionAnalysis": {
+          "summary": {
+            "packages": 1,
+            "source_files": 65,
+            "test_files": 0,
+            "ui_files": 0,
+            "loc": 22531,
+            "units": 65,
+            "ready": 47,
+            "caution": 18,
+            "blocked": 0,
+            "keep": 0,
+            "parse_errors": 0
+          },
+          "suggestedStart": [
+            "src/scheduled-task-recovery-policy.js"
+          ],
+          "reviewedBoundaries": [
+            {
+              "id": "background.js",
+              "status": "caution",
+              "bridge": "wasm-bindgen",
+              "platforms": [
+                "browser"
+              ],
+              "exports": 0,
+              "bridgeable": 0,
+              "risks": [
+                "string-offsets",
+                "intl",
+                "regex-syntax",
+                "date-parsing",
+                "async",
+                "ordered-collections",
+                "reflection",
+                "web-apis",
+                "dynamic-typing",
+                "clock-and-random",
+                "exceptions",
+                "json",
+                "number-semantics"
+              ]
+            },
+            {
+              "id": "src/attention-background.js",
+              "status": "ready",
+              "bridge": "wasm-bindgen",
+              "platforms": [
+                "browser"
+              ],
+              "exports": 0,
+              "bridgeable": 0,
+              "risks": [
+                "string-offsets",
+                "regex-syntax",
+                "async",
+                "ordered-collections",
+                "exceptions",
+                "clock-and-random"
+              ]
+            },
+            {
+              "id": "src/browser-monitor-sensor.js",
+              "status": "ready",
+              "bridge": "wasm-bindgen",
+              "platforms": [
+                "browser"
+              ],
+              "exports": 0,
+              "bridgeable": 0,
+              "risks": [
+                "string-offsets",
+                "regex-syntax",
+                "async",
+                "ordered-collections",
+                "web-apis",
+                "clock-and-random",
+                "exceptions",
+                "number-semantics",
+                "json"
+              ]
+            },
+            {
+              "id": "src/native-monitor-bridge.js",
+              "status": "caution",
+              "bridge": "wasm-bindgen",
+              "platforms": [
+                "browser"
+              ],
+              "exports": 0,
+              "bridgeable": 0,
+              "risks": [
+                "string-offsets",
+                "async",
+                "ordered-collections",
+                "reflection",
+                "web-apis",
+                "exceptions",
+                "clock-and-random",
+                "json"
+              ]
+            }
+          ]
+        },
+        "nativeAnalysis": {
+          "schema": "rust-anything/analyze@1",
+          "language": "ts",
+          "summary": {
+            "packages": 1,
+            "source_files": 0,
+            "test_files": 0,
+            "ui_files": 0,
+            "loc": 0,
+            "units": 0,
+            "ready": 0,
+            "caution": 0,
+            "blocked": 0,
+            "keep": 0,
+            "parse_errors": 0
+          },
+          "packages": [],
+          "units": [],
+          "start_here": [],
+          "dependencies": [],
+          "warnings": [
+            "no source files of a supported language (TS/JS, Python, C, Go, Ruby, Java, Kotlin, PHP, C#, PowerShell) under native/constellation-monitor/src"
+          ]
+        },
+        "decision": "Native monitor source is already Rust. Browser event/storage/native-message ownership, asynchronous ordering and document/run identity remain host integration responsibilities. Named hot frames are fixture/benchmark code; no production port is enabled.",
+        "analysisLimits": "Static ready and portable labels are heuristic. An extension-only scan cannot discover sibling tests and its no-tests notes do not imply missing project coverage. Relevant browser boundaries have zero bridgeable exports in this scan. No actual browser DOM, account, native IPC or disk profile is represented."
+      }
+    },
+    "shrink-anything": {
+      "status": "no_safe_win",
+      "tool_version": "0.1.1",
+      "command": [
+        [
+          "<REVIEWED_TOOL_CACHE>/tools/shrink/shrink-anything",
+          "doctor"
+        ],
+        [
+          "<REVIEWED_TOOL_CACHE>/tools/shrink/shrink-anything",
+          "scan",
+          "--json"
+        ],
+        [
+          "<REVIEWED_TOOL_CACHE>/tools/shrink/shrink-anything",
+          "weigh",
+          "build/unpacked",
+          "build/firefox-sensor"
+        ],
+        [
+          "<REVIEWED_TOOL_CACHE>/tools/shrink/shrink-anything",
+          "verify",
+          "--",
+          "npm",
+          "test"
+        ],
+        [
+          "<REVIEWED_TOOL_CACHE>/tools/shrink/shrink-anything",
+          "report"
+        ]
+      ],
+      "evidence": {
+        "doctor": {
+          "output": "›‹ shrink-anything v0.1.1\n  languages\n  dead code and duplicates: Python, JavaScript, TypeScript, Rust, Go, Java, Kotlin, C#, C, C++, PHP, Ruby, Swift, Dart, Lua, Luau, Elixir, Shell\n  dead files: Python, JavaScript, TypeScript, PHP, Ruby, Dart, Lua, Luau\n  dependencies: npm, pnpm, yarn, bun, Cargo, pip (requirements, pyproject), Go modules\n\n  parsers (every edited file is parsed before the check runs)\n  ✓ Python       python\n  ✓ JavaScript   node\n  · PHP          php not found: edits are proven by your check alone\n  · Ruby         ruby not found: edits are proven by your check alone\n  · Lua          luac not found: edits are proven by your check alone\n  ✓ Shell        bash\n    other languages: their compiler in your check is the parser\n\n  package managers (to reinstall after a dependency goes)\n  ✓ npm          \n  ✓ pnpm         \n  · yarn         \n  · bun          \n  · cargo        \n  ✓ go           \n\n  agents (for duplicates and what needs a look)\n  · claude       not found\n  ✓ codex        --agent\n",
+          "exitCode": 0
+        },
+        "report": {
+          "status": "not_applicable",
+          "exitCode": 1,
+          "diagnostic": "✗ nothing has been cut yet: run shrink-anything cut -- <your test command> first",
+          "sourceEvidence": {
+            "path": "src/report.rs",
+            "sourceCommit": "6b00194eb09b696e7d863bda1cf00bbe5997a5f1",
+            "sha256": "56f6cb89199a43dc477c25a50199b0ccacac5c2c189cfd1fd89fa82b7014e36c"
+          },
+          "reason": "The reviewed report implementation requires state.baseline created by cut. No cut was authorized or performed in this read-only assessment. The actual report correctly refuses a cut comparison; no fabricated baseline or removal was introduced to make it pass."
+        },
+        "scanMetrics": {
+          "files": 348,
+          "lines": 70995,
+          "code_lines": 64005,
+          "bytes": 4831801,
+          "deps": 15,
+          "assets": 19,
+          "asset_bytes": 3727690
+        },
+        "languages": [
+          [
+            "JavaScript",
+            227
+          ],
+          [
+            "Rust",
+            61
+          ],
+          [
+            "Python",
+            59
+          ],
+          [
+            "C++",
+            1
+          ]
+        ],
+        "candidates": [],
+        "duplicateGroups": 195,
+        "productionArtifacts": [
+          {
+            "path": "build/unpacked",
+            "files": 84,
+            "bytes": 2017835,
+            "manifestSha256": "59afcaf7e21fbc1bec4d91e807b6a917225a4bfc9334122282206b2c901d163c",
+            "manifestEvidence": {
+              "path": "logs/optimization-recheck-0.26.0/unpacked-artifact-manifest.json",
+              "bytes": 12630,
+              "sha256": "f2530bbfa631937b1a4e31ea7c3d8da2bb79b5686a0db68c7d99441c7aa1c150"
+            },
+            "bridgeSha256": "c264e3f3e9fa59dbea91970b5c6fc4cd7e5e11dccbcb27a377c87486c51fafae",
+            "dashboardSha256": "06a09184f97093dddb0ef8abfbe89148545f4dfea54767b8a88f056508e2f4ee",
+            "matchesAssessedBridgeAndDashboardSource": true
+          },
+          {
+            "path": "build/firefox-sensor",
+            "files": 17,
+            "bytes": 238104,
+            "manifestSha256": "e038ab3c92b477cd0d5dd639c57fde5c97cdb596087b8186efa164a3aa3c7898",
+            "manifestEvidence": {
+              "path": "logs/optimization-recheck-0.26.0/firefox-sensor-artifact-manifest.json",
+              "bytes": 2650,
+              "sha256": "d519f5ee5fd6c3cdfdd5eb665999c3e3ffbd41feac74515304b8d4254b3e39aa"
+            },
+            "bridgeSha256": "c264e3f3e9fa59dbea91970b5c6fc4cd7e5e11dccbcb27a377c87486c51fafae",
+            "dashboardSha256": "06a09184f97093dddb0ef8abfbe89148545f4dfea54767b8a88f056508e2f4ee",
+            "matchesAssessedBridgeAndDashboardSource": true
+          }
+        ],
+        "totalArtifactFiles": 101,
+        "totalArtifactBytes": 2255939,
+        "repeatedBuildHashGroups": 13,
+        "allRepeatedBuildHashesCrossSeparatePackages": true,
+        "buildMetadata": {
+          "schema": "project-constellation-build",
+          "version": "0.26.0",
+          "mode": "production",
+          "oauth": {
+            "google": false,
+            "github": false
+          },
+          "extensionIdStable": true,
+          "builtAt": "2026-11-30T17:32:52.272Z",
+          "evidence": {
+            "path": "build/build-info.json",
+            "bytes": 222,
+            "sha256": "64afa00c6189320a4c36ef4e4b0ce78b442213bba1306de2a6bac872c6db3c88"
+          }
+        },
+        "buildQualification": {
+          "localOAuthProvisioned": false,
+          "google": false,
+          "github": false,
+          "explicitBuildSwitch": "--allow-unprovisioned-oauth",
+          "inheritedOAuthValuesClearedForThisLocalBuild": true,
+          "stableChromiumExtensionId": "geljambmkfjkhodgkpjhnmfojkpcamig",
+          "actualManifestOAuthAbsent": true,
+          "actualGitHubBuiltIdEmpty": true,
+          "sourcePermissionsPreserved": true,
+          "signedInAccountRoundTrip": false,
+          "firefoxPermanentSigning": false,
+          "scope": "Production-mode Chromium packaging and complete unsigned Firefox sensor files are assessed for closure, source parity and footprint. This local build deliberately has no OAuth IDs and does not establish final release OAuth provisioning or authenticated account behavior."
+        },
+        "decision": "The read-only scan reported no cut candidates. All 195 duplicate groups are hypotheses requiring context; required recovery/source/test assets and independent runtime entry points remain intact. The repeated production hashes occur only across the separately installable browser packages. No cut, hidden record, reduced limit or capability removal was applied.",
+        "verification": {
+          "command": [
+            "npm",
+            "test"
+          ],
+          "completePackageScript": "node tests/core.test.mjs && node tests/brain-core.test.mjs && node tests/provider-core.test.mjs && node tests/integrity-core.test.mjs && node tests/knowledge-core.test.mjs && node tests/project-memory-core.test.mjs && node tests/project-router-core.test.mjs && node tests/project-intelligence-core.test.mjs && node tests/health-core.test.mjs && node tests/capacity-runway-checkpoint-static.test.mjs && node --test tests/capacity-runway-checkpoint.test.mjs && node tests/chat-guardian-core.test.mjs && node tests/chat-guardian-runtime-static.test.mjs && node tests/live-state-policy.test.mjs && node tests/navigation-safety.test.mjs && node tests/interruption-safety.test.mjs && node tests/tab-group-convergence.test.mjs && node tests/project-identity-core.test.mjs && node tests/output-integrity-semantic.test.mjs && node tests/scheduled-task-guardian.test.mjs && node tests/recovery-polling-regression.test.mjs && node tests/chat-vault-core.test.mjs && node tests/command-center-action-core.test.mjs && node tests/closed-chat-watch-core.test.mjs && node tests/closed-chat-watch-runtime-static.test.mjs && node tests/closed-chat-vault-bridge-static.test.mjs && node tests/command-center-actions-runtime.test.mjs && node tests/popup-attention-qol.test.mjs && node tests/chat-vault-static.test.mjs && node tests/chat-organizer-project-qol.test.mjs && node tests/runtime-error-hardening.test.mjs && node tests/ui-qol-static.test.mjs && node tests/unified-v019.test.mjs && node tests/provider-health-core.test.mjs && node tests/incident-brain-core.test.mjs && node tests/state-event-bus-core.test.mjs && node tests/background-message-router-core.test.mjs && node tests/no-fixed-polling.test.mjs && node tests/brain-db-v11-static.test.mjs && node tests/provider-health-runtime-static.test.mjs && node tests/full-permissions-regression.test.mjs && node tests/source-archive-static.test.mjs && node tests/attention-service.test.mjs && node tests/attention-background.test.mjs && node tests/native-monitor-bridge.test.mjs && node tests/monitor-sensor.test.mjs && node tests/drive-sync-policy.test.mjs && node tests/drive-sync-guard.test.mjs && node tests/tab-supervisor-core.test.mjs && node tests/reliability-supervisor-contract.test.mjs && node tests/agent-monitor-ui-logic.test.mjs && node tests/release-artifacts.test.mjs && node --test tests/computer-link-source-verification.test.mjs && node --test tests/external-scheduler-recovery.test.mjs && node --test tests/local-rescue-agent.test.mjs",
+          "testFileInvocations": 55,
+          "nodeTestRunnerCounts": [
+            13,
+            13,
+            19,
+            9
+          ],
+          "nodeTestRunnerTotal": 54,
+          "standalonePassLabels": 41,
+          "countQualification": "All 55 test-file invocations ran. Four Node test-runner groups report 13, 13, 19 and 9 tests, while the remaining scripts execute their own assertions. The tool-reported runner sum is not the full assertion count.",
+          "fullLog": {
+            "path": ".shrink/check.log",
+            "bytes": 11195,
+            "sha256": "4c9dda3dd45057a68d89a537c47541ba8ac54af840613b1e184eb75dca6cb0e8"
+          },
+          "exitCode": 0
+        }
+      }
+    },
+    "google-migrate-to-rust": {
+      "status": "not_applicable",
+      "tool_version": "1.0.0",
+      "source_commit": "10c799ee69bcdb10b82836403d1531bfcc3d9d24",
+      "mode": "pinned_skill_review",
+      "evidence": {
+        "skillSha256": "efebb12db9b64816c96d5813a288100c256d3a1d68094cb93ea4e603a8a513ec",
+        "reason": "The changed native monitor is already Rust. The changed JavaScript/WebExtension boundary requires browser host APIs and is not a supported material legacy-to-Rust boundary in the pinned Google workflow. Python/process orchestration and fixtures are not a demonstrated hot production migration candidate. No supported useful pilot is justified by these source and workload results.",
+        "pilotExecuted": false,
+        "telemetryHelperExecuted": false,
+        "providerHandoffExecuted": false,
+        "forcedPort": false,
+        "nativeAnalysisCommand": "rust-anything analyze native/constellation-monitor/src --json",
+        "nativeSupportedLegacyFiles": 0
+      }
+    }
+  },
+  "retainedEngineeringGains": {
+    "causality": "The bridge and native engineering changes were measured and independently reviewed before either named-tool assessment. Their production source and benchmark inputs still match this corrected checkpoint exactly. This recheck does not attribute those gains to automatic ports or cuts and does not substitute its five-round profiled samples for the original complete distributions.",
+    "browserBridge": {
+      "evidence": {
+        "path": "docs/NATIVE-BRIDGE-PERFORMANCE-0.26.0.json",
+        "bytes": 55663,
+        "sha256": "cd1cf61353e1452ef50146dc69a7aa781239184f696ab522c29ba37aad22b921"
+      },
+      "sourceHashesMatchAssessedCheckpoint": true,
+      "sourceSha256": {
+        "baseline": "f8f4cbbde3fb4a071f77f6a12a6cf0eec7218662035a315de590a78856e07eae",
+        "candidate": "c264e3f3e9fa59dbea91970b5c6fc4cd7e5e11dccbcb27a377c87486c51fafae"
+      },
+      "toolSha256": "27f3470e131f1e2704308382e5344fc12bad624e7820a3c8a8140b275d753925",
+      "changes": [
+        "Scalar UTF-8 width accounting preserves complete byte-budget behavior without a per-character TextEncoder allocation.",
+        "Lazy context indexes avoid repeated whole-fleet scans while preserving first-match and fresh-read semantics.",
+        "Native focus rechecks current port, document/run identity and tab availability after asynchronous lookup; superseded observations receive an honest refresh count."
+      ],
+      "roundsPerVariantPerSize": 31,
+      "completeOutputParitySha256": {
+        "8": "bdd5697472f8b6b06664c41a24f0ea5957f1686ce5f95983302efe4c99996143",
+        "128": "a45fc486f697bac8387dc6b5245a5b09ee4db0d58204eea1059c87c54ef90b9b"
+      },
+      "fullSummary": {
+        "8": {
+          "baseline": {
+            "first": {
+              "wallMs": {
+                "p50": 3.3429,
+                "p95": 8.4312,
+                "p99": 11.8663,
+                "min": 2.3583969999999965,
+                "max": 11.866283999999993
+              },
+              "cpuMs": {
+                "p50": 4.017,
+                "p95": 15.155,
+                "p99": 19.544,
+                "min": 2.812,
+                "max": 19.544
+              }
+            },
+            "stable": {
+              "wallMs": {
+                "p50": 1.1434,
+                "p95": 1.778,
+                "p99": 2.7156,
+                "min": 0.8425119999999993,
+                "max": 2.7155740000000037
+              },
+              "cpuMs": {
+                "p50": 1.225,
+                "p95": 2.712,
+                "p99": 2.979,
+                "min": 0.841,
+                "max": 2.979
+              }
+            },
+            "changed": {
+              "wallMs": {
+                "p50": 0.4304,
+                "p95": 1.0486,
+                "p99": 1.5221,
+                "min": 0.34445800000003146,
+                "max": 1.5220630000000028
+              },
+              "cpuMs": {
+                "p50": 0.428,
+                "p95": 1.519,
+                "p99": 2.106,
+                "min": 0.343,
+                "max": 2.106
+              }
+            },
+            "wire": {
+              "wallMs": {
+                "p50": 0.5336,
+                "p95": 2.3072,
+                "p99": 5.573,
+                "min": 0.3984269999999981,
+                "max": 5.5730460000000335
+              },
+              "cpuMs": {
+                "p50": 0.531,
+                "p95": 2.303,
+                "p99": 5.567,
+                "min": 0.397,
+                "max": 5.567
+              }
+            }
+          },
+          "candidate": {
+            "first": {
+              "wallMs": {
+                "p50": 2.5902,
+                "p95": 5.588,
+                "p99": 6.685,
+                "min": 1.8799920000000157,
+                "max": 6.684985999999981
+              },
+              "cpuMs": {
+                "p50": 3.354,
+                "p95": 7.456,
+                "p99": 7.633,
+                "min": 2.415,
+                "max": 7.633
+              }
+            },
+            "stable": {
+              "wallMs": {
+                "p50": 1.1207,
+                "p95": 2.3121,
+                "p99": 2.6651,
+                "min": 0.8311449999999923,
+                "max": 2.6651089999999726
+              },
+              "cpuMs": {
+                "p50": 1.135,
+                "p95": 2.856,
+                "p99": 3.884,
+                "min": 0.829,
+                "max": 3.884
+              }
+            },
+            "changed": {
+              "wallMs": {
+                "p50": 0.4029,
+                "p95": 0.8839,
+                "p99": 0.9587,
+                "min": 0.32489900000001626,
+                "max": 0.9587030000000141
+              },
+              "cpuMs": {
+                "p50": 0.406,
+                "p95": 0.956,
+                "p99": 1.788,
+                "min": 0.323,
+                "max": 1.788
+              }
+            },
+            "wire": {
+              "wallMs": {
+                "p50": 0.2071,
+                "p95": 0.6959,
+                "p99": 2.5209,
+                "min": 0.16649499999999762,
+                "max": 2.520901999999978
+              },
+              "cpuMs": {
+                "p50": 0.204,
+                "p95": 1.456,
+                "p99": 2.517,
+                "min": 0.165,
+                "max": 2.517
+              }
+            }
+          }
+        },
+        "128": {
+          "baseline": {
+            "first": {
+              "wallMs": {
+                "p50": 24.6763,
+                "p95": 42.4661,
+                "p99": 72.3253,
+                "min": 20.888907000000017,
+                "max": 72.32528900000005
+              },
+              "cpuMs": {
+                "p50": 37.154,
+                "p95": 56.708,
+                "p99": 102.903,
+                "min": 26.849,
+                "max": 102.903
+              }
+            },
+            "stable": {
+              "wallMs": {
+                "p50": 12.4448,
+                "p95": 25.2758,
+                "p99": 25.6144,
+                "min": 8.926038000000062,
+                "max": 25.61444399999982
+              },
+              "cpuMs": {
+                "p50": 14.151,
+                "p95": 30.974,
+                "p99": 32.961,
+                "min": 8.922,
+                "max": 32.961
+              }
+            },
+            "changed": {
+              "wallMs": {
+                "p50": 4.5343,
+                "p95": 8.5421,
+                "p99": 12.5228,
+                "min": 4.002410000000054,
+                "max": 12.522801999999956
+              },
+              "cpuMs": {
+                "p50": 4.657,
+                "p95": 11.646,
+                "p99": 14.507,
+                "min": 4,
+                "max": 14.507
+              }
+            },
+            "wire": {
+              "wallMs": {
+                "p50": 7.6468,
+                "p95": 18.1687,
+                "p99": 35.2468,
+                "min": 6.898739000000205,
+                "max": 35.246804999999995
+              },
+              "cpuMs": {
+                "p50": 12.167,
+                "p95": 28.634,
+                "p99": 40.343,
+                "min": 8.866,
+                "max": 40.343
+              }
+            }
+          },
+          "candidate": {
+            "first": {
+              "wallMs": {
+                "p50": 13.9169,
+                "p95": 41.5777,
+                "p99": 47.666,
+                "min": 11.476076999999805,
+                "max": 47.66601999999966
+              },
+              "cpuMs": {
+                "p50": 23.95,
+                "p95": 82.615,
+                "p99": 85.223,
+                "min": 17.673,
+                "max": 85.223
+              }
+            },
+            "stable": {
+              "wallMs": {
+                "p50": 10.3682,
+                "p95": 15.729,
+                "p99": 18.3595,
+                "min": 9.0170820000003,
+                "max": 18.359453999999914
+              },
+              "cpuMs": {
+                "p50": 11.956,
+                "p95": 24.798,
+                "p99": 28.954,
+                "min": 9.013,
+                "max": 28.954
+              }
+            },
+            "changed": {
+              "wallMs": {
+                "p50": 3.8797,
+                "p95": 9.1478,
+                "p99": 9.3802,
+                "min": 3.56307199999992,
+                "max": 9.380169000000024
+              },
+              "cpuMs": {
+                "p50": 3.883,
+                "p95": 12.25,
+                "p99": 12.687,
+                "min": 3.546,
+                "max": 12.687
+              }
+            },
+            "wire": {
+              "wallMs": {
+                "p50": 3.5648,
+                "p95": 5.5979,
+                "p99": 19.4128,
+                "min": 3.123783999999887,
+                "max": 19.412759999999935
+              },
+              "cpuMs": {
+                "p50": 4.359,
+                "p95": 7.573,
+                "p99": 24.417,
+                "min": 3.626,
+                "max": 24.417
+              }
+            }
+          }
+        }
+      },
+      "methodology": {
+        "order": "alternating baseline/candidate; fresh VM for each round; no prewarming",
+        "first": "VM startup, identity initialization, hello, every local observation and first full fleet suppression synchronization",
+        "stable": "four complete unchanged snapshots in the existing session",
+        "changed": "one complete snapshot with changed suppressions for every incident",
+        "wire": "one fully acknowledged observe per session after initialization",
+        "size": "8 and 128 sessions; 128 is the current native protocol session limit",
+        "parity": "full ordered wire events, full local incident identity/suppression state, acknowledgements and ownership transitions; exact SHA-256 equality for every run",
+        "limitations": "Controlled browser APIs and native-message replies; excludes native Rust disk/IPC, real browser rendering, provider accounts and physical audio. CPU timings are process measurements; no heap or RSS reduction claim."
+      },
+      "reportedP95Increases": [
+        {
+          "sessions": 8,
+          "workload": "stable",
+          "metric": "wallMs",
+          "baselineP95": 1.778,
+          "candidateP95": 2.3121
+        },
+        {
+          "sessions": 8,
+          "workload": "stable",
+          "metric": "cpuMs",
+          "baselineP95": 2.712,
+          "candidateP95": 2.856
+        },
+        {
+          "sessions": 128,
+          "workload": "first",
+          "metric": "cpuMs",
+          "baselineP95": 56.708,
+          "candidateP95": 82.615
+        },
+        {
+          "sessions": 128,
+          "workload": "changed",
+          "metric": "wallMs",
+          "baselineP95": 8.5421,
+          "candidateP95": 9.1478
+        },
+        {
+          "sessions": 128,
+          "workload": "changed",
+          "metric": "cpuMs",
+          "baselineP95": 11.646,
+          "candidateP95": 12.25
+        }
+      ],
+      "qualification": "Fresh adapter VM is not physical cold browser startup. Preserve the complete distributions and explicitly listed p95 increases. The 8-session stable and 128-session changed wall p95 values increased; CPU p95 also increased for 8-session stable and 128-session first/changed. No uniform tail, RSS or real-browser latency guarantee is claimed."
+    },
+    "nativeFanout": {
+      "evidence": {
+        "path": "docs/NATIVE-FANOUT-PERFORMANCE-0.26.0.json",
+        "bytes": 64056,
+        "sha256": "86b7db4e0385b66bb5da02e262d0e1160136f9fa43727847e78776b6f5e942c7"
+      },
+      "sourceHashesMatchAssessedCheckpoint": true,
+      "scope": "Equivalent complete native monitor workloads. One or sixteen native-stdio browser hosts share the real TCP broker; 96 sessions, 192 incidents and 96 changed observations remain durably recorded and completely available to every recipient. Seven alternating paired runs per profile count.",
+      "implementation": {
+        "sharedSnapshots": "Encode each full broadcast once and queue immutable Arc<Vec<u8>> references for connected peers, retaining direct reply/focus priority and the existing latest-snapshot coalescing contract.",
+        "framing": "Assemble the existing native-endian four-byte length and JSON payload into one validated buffer; write_all handles interrupted/partial output and flush remains explicit.",
+        "preservedLimits": {
+          "clients": 16,
+          "sessions": 128,
+          "incidents": 256,
+          "payloadBytes": 1000000,
+          "queuedDirectRepliesPerPeer": 8
+        },
+        "newDependencies": false,
+        "storeOrDurabilityChanges": false,
+        "featuresOrContentRemoved": false
+      },
+      "optimizedRustRecipientSummary": {
+        "1": {
+          "baseline": {
+            "startupToFleetHelloMs": 54.531009999999995,
+            "completeDeliveryMs": 548.7239699999999,
+            "brokerCpuMs": 500.0,
+            "nativeHostCpuMs": 100.0,
+            "brokerPeakRssKiB": 4224,
+            "nativeHostPeakRssKiB": 2884,
+            "totalNativeCpuMs": 590.0,
+            "updateAck": {
+              "p50Ms": 5.2319375,
+              "p95Ms": 6.956335,
+              "p99Ms": 8.404168,
+              "maxMs": 15.276789
+            },
+            "maximumObservedAckMs": 41.805373,
+            "runs": 7
+          },
+          "candidate": {
+            "startupToFleetHelloMs": 54.54346,
+            "completeDeliveryMs": 455.271246,
+            "brokerCpuMs": 330.0,
+            "nativeHostCpuMs": 100.0,
+            "brokerPeakRssKiB": 3868,
+            "nativeHostPeakRssKiB": 2812,
+            "totalNativeCpuMs": 440.0,
+            "updateAck": {
+              "p50Ms": 4.3069690000000005,
+              "p95Ms": 6.0913900000000005,
+              "p99Ms": 7.1036019999999995,
+              "maxMs": 13.748916999999999
+            },
+            "maximumObservedAckMs": 48.634446,
+            "runs": 7
+          },
+          "candidatePercentChange": {
+            "completeDeliveryMs": -17.030917020082047,
+            "brokerCpuMs": -34.0,
+            "totalNativeCpuMs": -25.423728813559322,
+            "brokerPeakRssKiB": -8.428030303030297
+          }
+        },
+        "16": {
+          "baseline": {
+            "startupToFleetHelloMs": 111.281494,
+            "completeDeliveryMs": 1811.2214689999998,
+            "brokerCpuMs": 2470.0,
+            "nativeHostCpuMs": 1740.0,
+            "brokerPeakRssKiB": 76220,
+            "nativeHostPeakRssKiB": 46256,
+            "totalNativeCpuMs": 4270.0,
+            "updateAck": {
+              "p50Ms": 12.1652555,
+              "p95Ms": 17.835977999999997,
+              "p99Ms": 30.161007,
+              "maxMs": 33.909987
+            },
+            "maximumObservedAckMs": 47.452732999999995,
+            "runs": 7
+          },
+          "candidate": {
+            "startupToFleetHelloMs": 113.24633,
+            "completeDeliveryMs": 1146.303,
+            "brokerCpuMs": 520.0,
+            "nativeHostCpuMs": 1930.0,
+            "brokerPeakRssKiB": 27628,
+            "nativeHostPeakRssKiB": 44900,
+            "totalNativeCpuMs": 2460.0,
+            "updateAck": {
+              "p50Ms": 4.470572499999999,
+              "p95Ms": 8.151056,
+              "p99Ms": 12.236608,
+              "maxMs": 17.516766999999998
+            },
+            "maximumObservedAckMs": 109.064314,
+            "runs": 7
+          },
+          "candidatePercentChange": {
+            "completeDeliveryMs": -36.711052755304976,
+            "brokerCpuMs": -78.94736842105263,
+            "totalNativeCpuMs": -42.38875878220141,
+            "brokerPeakRssKiB": -63.75229598530569
+          }
+        }
+      },
+      "initialPythonRecipientSummary": {
+        "1": {
+          "baseline": {
+            "startupToFleetHelloMs": 55.174215,
+            "completeDeliveryMs": 521.465301,
+            "brokerCpuMs": 470.0,
+            "nativeHostCpuMs": 110.0,
+            "brokerPeakRssKiB": 4280,
+            "nativeHostPeakRssKiB": 2876,
+            "totalNativeCpuMs": 570.0,
+            "updateAck": {
+              "p50Ms": 4.932775,
+              "p95Ms": 6.484299,
+              "p99Ms": 8.764656,
+              "maxMs": 12.007448
+            },
+            "maximumObservedAckMs": 62.863983,
+            "runs": 7
+          },
+          "candidate": {
+            "startupToFleetHelloMs": 55.006933,
+            "completeDeliveryMs": 478.186577,
+            "brokerCpuMs": 340.0,
+            "nativeHostCpuMs": 100.0,
+            "brokerPeakRssKiB": 3780,
+            "nativeHostPeakRssKiB": 2816,
+            "totalNativeCpuMs": 440.0,
+            "updateAck": {
+              "p50Ms": 4.438458,
+              "p95Ms": 6.505422,
+              "p99Ms": 8.032618,
+              "maxMs": 10.269675
+            },
+            "maximumObservedAckMs": 40.277033,
+            "runs": 7
+          },
+          "candidatePercentChange": {
+            "completeDeliveryMs": -8.299444645119348,
+            "brokerCpuMs": -27.6595744680851,
+            "totalNativeCpuMs": -22.807017543859654,
+            "brokerPeakRssKiB": -11.682242990654201
+          }
+        },
+        "16": {
+          "baseline": {
+            "startupToFleetHelloMs": 132.335227,
+            "completeDeliveryMs": 2408.594798,
+            "brokerCpuMs": 2310.0,
+            "nativeHostCpuMs": 1800.0,
+            "brokerPeakRssKiB": 77776,
+            "nativeHostPeakRssKiB": 46208,
+            "totalNativeCpuMs": 4110.0,
+            "updateAck": {
+              "p50Ms": 19.333907,
+              "p95Ms": 46.34975,
+              "p99Ms": 52.299034,
+              "maxMs": 68.951687
+            },
+            "maximumObservedAckMs": 113.431762,
+            "runs": 7
+          },
+          "candidate": {
+            "startupToFleetHelloMs": 124.892517,
+            "completeDeliveryMs": 2319.736471,
+            "brokerCpuMs": 460.0,
+            "nativeHostCpuMs": 1780.0,
+            "brokerPeakRssKiB": 23060,
+            "nativeHostPeakRssKiB": 45112,
+            "totalNativeCpuMs": 2250.0,
+            "updateAck": {
+              "p50Ms": 17.2251395,
+              "p95Ms": 53.131323,
+              "p99Ms": 67.228338,
+              "maxMs": 103.115974
+            },
+            "maximumObservedAckMs": 189.004995,
+            "runs": 7
+          },
+          "candidatePercentChange": {
+            "completeDeliveryMs": -3.689218588107235,
+            "brokerCpuMs": -80.08658008658008,
+            "totalNativeCpuMs": -45.25547445255474,
+            "brokerPeakRssKiB": -70.3507508743057
+          }
+        }
+      },
+      "binaries": {
+        "baseline": {
+          "path": "build/native/constellation-monitor-baseline-5f1b1032",
+          "bytes": 1098296,
+          "sha256": "a0d78079b3ee91a31e0c3951245e243713587806835f0dc3828da0053c7e9f43"
+        },
+        "candidate": {
+          "path": "build/native/release/constellation-monitor",
+          "bytes": 1098176,
+          "sha256": "f22f2227779f19f88557a4a86967d6e26394212b6361c11b5334be92f177b74a"
+        },
+        "versionCommands": {
+          "baseline": "{\"name\":\"constellation-monitor\",\"protocol\":1,\"version\":\"0.25.0\"}",
+          "candidate": "{\"name\":\"constellation-monitor\",\"protocol\":1,\"version\":\"0.26.0\"}"
+        },
+        "bytesDifference": -120
+      },
+      "interpretation": {
+        "decision": "Retain the shared immutable wire-image and contiguous-write implementation. Independent structural review by the parent found the framing/queue contract sound; complete functional, size, delivery, state and source evidence is retained here.",
+        "resourceEvidence": "The optimized Rust-reader 16-profile comparison cuts median broker CPU by about 79%, total native CPU by about 42%, broker peak RSS by about 64%, and complete delivery time by about 37%. Single-profile complete delivery improves about 17%. Serialized state/snapshot sizes remain identical.",
+        "tailEvidence": "At 16 profiles every paired Rust-reader p99 improved, with medians of per-run p95 17.84 to 8.15 ms and p99 30.16 to 12.24 ms. Maximum single ACK samples are not uniformly better: the candidate includes a 109.06 ms outlier versus the baseline overall maximum 47.45 ms. These maxima are disclosed, and no guaranteed worst-case latency claim is made.",
+        "differenceReason": "The initial Python harness has sixteen JSON reader threads competing within one interpreter; recipient-side scheduling/decoding can dominate observed tails. The native follow-up removes that shared interpreter and adds full explicit readbacks. This is a measurement-boundary diagnosis supported by both retained datasets, not proof that every part of their difference has one cause.",
+        "limits": "Medians are medians of seven per-run results, not pooled percentile estimates. Each per-run p50 is the ordinary sample median; p95 and p99 select sorted samples at zero-based floor((n-1)*p), with no interpolation. There are 96 update ACK samples per run. CPU counters have the Linux clock-tick resolution; peak RSS includes fixture setup. Fresh processes use normal OS caches, without physical cold-cache control. No Windows latency, memory, physical audio, authenticated account or owner-install acceptance is claimed. Native-host CPU may rise as faster fanout delivers more intermediate snapshots under unchanged coalescing; total native CPU decreases."
+      },
+      "validation": {
+        "fmt": {
+          "passed": true,
+          "command": "cargo +1.100.1 fmt --manifest-path native/constellation-monitor/Cargo.toml -- --check"
+        },
+        "linuxTests": {
+          "passed": true,
+          "unitTests": 30,
+          "realProcessTransportTests": 19,
+          "ignoredPerformanceHarnesses": 1,
+          "evidence": {
+            "path": "logs/native-upgrade/final-tests-v026.log",
+            "bytes": 5411,
+            "sha256": "0c62dcb44e2a3ec7f072b7fc2b65bec9925d184f22ea522c9299ae73705ae229"
+          },
+          "command": "cargo +1.100.1 test --locked --manifest-path native/constellation-monitor/Cargo.toml --all-targets"
+        },
+        "linuxClippy": {
+          "passed": true,
+          "evidence": {
+            "path": "logs/native-upgrade/final-clippy-linux.log",
+            "bytes": 200,
+            "sha256": "2f9b8b102ba05c9e7405b325e088a7b8fb5260aed3340eacc9cfa590458bfa4f"
+          },
+          "command": "cargo +1.100.1 clippy --locked --manifest-path native/constellation-monitor/Cargo.toml --all-targets -- -D warnings"
+        },
+        "windowsGnuClippy": {
+          "passed": true,
+          "evidence": {
+            "path": "logs/native-upgrade/final-clippy-windows.log",
+            "bytes": 1406,
+            "sha256": "e0a5a6edc63c643a31b1cf9d8739a4efc798b83331f0571e23fbe0db847d1003"
+          },
+          "command": "cargo +1.100.1 clippy --locked --target x86_64-pc-windows-gnu --manifest-path native/constellation-monitor/Cargo.toml --all-targets -- -D warnings",
+          "qualification": "Cross-target compilation/static checking only. Actual Windows execution remains a hosted release gate."
+        },
+        "specificRegressions": [
+          "Complete 16-profile/96-session/192-incident native fanout with Unicode and exact focus routing",
+          "Interrupted and partial output writes preserve the complete immutable frame",
+          "Exact 1,000,000-byte payload accepted, oversized output rejected before any byte is written",
+          "Shared snapshot clones retain immutable contents while the input JSON changes",
+          "Existing snapshot coalescing, direct backpressure, stale reader, durable duplicate, closure ordering and restart regressions retained"
+        ],
+        "nativeWindowsExecution": "Separate required hosted release gate; not inferred from Linux tests or Windows-GNU Clippy."
+      }
+    },
+    "dashboard": {
+      "status": "fresh_hosted_rendering_measurement_required",
+      "source": {
+        "path": "extension/agent-monitor.js",
+        "bytes": 51710,
+        "sha256": "06a09184f97093dddb0ef8abfbe89148545f4dfea54767b8a88f056508e2f4ee"
+      },
+      "correctness": "The corrected complete dashboard implementation and all existing/new UI assertions passed the full test command. Every row, control, exact profile/provider scope and same-context focus behavior remains present.",
+      "measurementBoundary": "The corrected dashboard differs from the first hosted PR measurement. The bridge profiler does not exercise DOM rendering. The release integrator must bind the fresh complete Chromium dashboard benchmark to this dashboard hash before reporting its rendering/heap outcome. No dashboard speed or heap gain is claimed by this named-tool recheck."
+    }
+  },
+  "preservation": {
+    "featuresRemoved": false,
+    "contentRemovedOrTruncated": false,
+    "existingLimitsReduced": false,
+    "testsRemovedOrWeakened": false,
+    "completeWorkloadParity": true,
+    "browserAuthorityBoundariesPreserved": true,
+    "draftAndRunIdentityPreserved": true,
+    "newDependencies": false,
+    "prewarmingOrDeferredMandatoryWorkIntroduced": false,
+    "allTrackedFilesUnchangedByAssessment": true,
+    "originalAssessmentAndMeasurementsUnchanged": true,
+    "newTestsRetained": true
+  },
+  "rawEvidence": [
+    {
+      "path": "logs/optimization-recheck-0.26.0/commands.jsonl",
+      "bytes": 10478,
+      "sha256": "d9a9b7b00b5f68271e0614d8255634fdd8f04692a6f5a8c244ef15a49d47d038"
+    },
+    {
+      "path": "logs/optimization-recheck-0.26.0/fast-workload.json",
+      "bytes": 16190,
+      "sha256": "f73635e2ceb9210f2b79a46c1185756a000bcd7091311e5a9a2d23e8109f92f3"
+    },
+    {
+      "path": "logs/optimization-recheck-0.26.0/rust-workload.json",
+      "bytes": 16226,
+      "sha256": "fc5acaa0dfd06b98561acba87ad5410c856d2c14c61531ccca0aeaa2bb9d8853"
+    },
+    {
+      "path": "logs/optimization-recheck-0.26.0/fast-scan.stdout",
+      "bytes": 9003,
+      "sha256": "671c68f74ce0bdfde7b16ed4e7cf474bb5be93d333f004e6213c809abcb2a161"
+    },
+    {
+      "path": "logs/optimization-recheck-0.26.0/rust-profile.stdout",
+      "bytes": 9102,
+      "sha256": "74c7c82192def9556ce7479f3701976209b2956c6909e5f4547879049b2d4101"
+    },
+    {
+      "path": "logs/optimization-recheck-0.26.0/rust-analyze-extension.stdout",
+      "bytes": 155359,
+      "sha256": "ac06385147bbc11757ebf054dbf0bf92d1c7468b2d588a088d5371a393a8fe45"
+    },
+    {
+      "path": "logs/optimization-recheck-0.26.0/rust-analyze-native.stdout",
+      "bytes": 528,
+      "sha256": "f60d54dbe88b1fec5071f3c0b78edf5d40cb8bef89412d9399619f2f565b6afc"
+    },
+    {
+      "path": "logs/optimization-recheck-0.26.0/shrink-scan.stdout",
+      "bytes": 101534,
+      "sha256": "03c297e00e51dfb7d092bd1c2a76781bf2d46a98a25fb53cc56848f42cb41287"
+    },
+    {
+      "path": "logs/optimization-recheck-0.26.0/shrink-weigh.stdout",
+      "bytes": 1917,
+      "sha256": "184907e3e191463d84a725195a95ffa03a70f9186e025a1343e4b9053f8e6278"
+    },
+    {
+      "path": ".fast/profile.json",
+      "bytes": 24416,
+      "sha256": "9676b7063704cc0f8739c7e565f545985766a7b72b40263fd0fcbcd3a10c1093"
+    },
+    {
+      "path": ".fast/app.log",
+      "bytes": 6502,
+      "sha256": "8087dcbeedaf31713676cfb77493f77e2842c32fd3e9fa0c1659d08fa7c005a6"
+    },
+    {
+      "path": ".shrink/state.json",
+      "bytes": 106,
+      "sha256": "5915f80c1f4274476491c1abd37684a73ffd51d4ae3fa2529f40f1aae4e17b43"
+    },
+    {
+      "path": ".shrink/check.log",
+      "bytes": 11195,
+      "sha256": "4c9dda3dd45057a68d89a537c47541ba8ac54af840613b1e184eb75dca6cb0e8"
+    }
+  ],
+  "independentReview": {
+    "status": "passed",
+    "reviewerRole": "Independent native monitor engineer",
+    "reviewedPreSignoffReceiptSha256": "41766b8418c3b5d75e4f46059ac9cb4bbb026ef6f5c61249694f76ec549c8042",
+    "evidence": {
+      "path": "logs/release-0.26.0-native-corrected-pr/optimization-recheck-independent-review.json",
+      "bytes": 748,
+      "sha256": "b6b3903301f4d4cf2f7d6b169bba76af95219f5a95ddc49e9b34f9f2e42e72b6"
+    },
+    "scope": "Fresh independent verification checked all 975 raw/canonical source files and 8 declared EOL conversions, 42 selected components, 30 command streams, 158 retained files, 3 binaries, 29 reviewed tool sources, 2 release archives, the Google skill and both unchanged bridge/native reports. Both complete five-round profile workloads preserve exact fixture hashes. Full 55-command test coverage, both complete builds, local OAuth false, no-safe-win/Google applicability and expected Shrink cut-report exit 1 are accurately recorded.",
+    "conclusion": "No concrete assessment blocker remains. Final signoff adds the already-declared lease metadata path to the write list and records this independent verdict only.",
+    "qualification": "This is a historical source-bound review of checkpoint 458e0032, not acceptance of later dashboard code, a later whole source tree or final release artifacts."
+  },
+  "limitations": [
+    "A passed named-tool assessment is not a claim that every product path is optimally fast or minimal. Static labels and duplicate groups are hypotheses.",
+    "The two five-round profiles contain both variants under instrumentation. Actual speed claims remain bound to the separate complete unprofiled bridge/native reports, including their worse tails and retained contention results.",
+    "The corrected dashboard requires its separate actual Chromium rendering benchmark. No DOM or heap performance conclusion is drawn from the bridge fixtures.",
+    "Current package weights are a complete footprint, not a before/after browser bundle reduction claim. Required standalone browser files remain duplicated where necessary.",
+    "Local OAuth provisioning is explicitly false. Installed account backup/restore, physical audio/OS notification visibility, Windows publisher signing, permanent Firefox signing and final release asset readback remain independent acceptance boundaries.",
+    "Public receipt paths are portable and project-relative. Raw diagnostics are retained intact in the registered task worktree for review and verified archival; no private recovery bundle is a public release asset."
+  ],
+  "rollback": "No optimizer-generated source change, port or cut was enabled, so this recheck needs no source rollback. Preserve the immutable checkpoint and original measurements; restore application versions only through the existing reviewed release process.",
+  "remainingReleaseGates": [
+    "Fresh corrected dashboard benchmark and matching hosted platform gates.",
+    "Final source reconciliation, 15 published asset hashes/receipts, exact tag/tree, actual OAuth artifact configuration and live Wiki readback."
+  ],
+  "evidenceRetention": {
+    "state": "Complete raw diagnostic/test/profile evidence and both newly built packages are retained for independent review.",
+    "inventory": [
+      {
+        "path": "logs/optimization-recheck-0.26.0",
+        "files": 46,
+        "bytes": 757336,
+        "allocatedBytes": 843776
+      },
+      {
+        "path": ".fast",
+        "files": 7,
+        "bytes": 299596,
+        "allocatedBytes": 315392
+      },
+      {
+        "path": ".shrink",
+        "files": 3,
+        "bytes": 11303,
+        "allocatedBytes": 20480
+      },
+      {
+        "path": "build/unpacked",
+        "files": 84,
+        "bytes": 2017835,
+        "allocatedBytes": 2191360
+      },
+      {
+        "path": "build/firefox-sensor",
+        "files": 17,
+        "bytes": 238104,
+        "allocatedBytes": 278528
+      }
+    ],
+    "completeManifest": {
+      "path": "logs/optimization-recheck-0.26.0/retained-evidence-manifest.json",
+      "bytes": 26308,
+      "sha256": "4292281acd2fdfaf92ee55930f3587631620591e4fe041f9c9ae69fe07d7c92e"
+    },
+    "manifestExcludesItself": true,
+    "buildInfoSeparateBytes": 222,
+    "totalManifestedFiles": 158,
+    "totalManifestedBytes": 3324396,
+    "cleanup": "No raw evidence or worktree was removed during this recheck. Archive and verify every manifested file before removing the disposable registered worktree through git worktree remove. No unapproved cleanup of unrelated files is included.",
+    "recovery": "The exact assessed source is recoverable from sourceCheckpoint. Pinned commands/tools regenerate build/test/scan results. Original profile timings cannot be regenerated identically, so preserve the complete hashed raw outputs and original assessment separately."
+  }
+}

@@ -1,0 +1,1815 @@
+{
+  "schema": "constellation-native-fanout-performance-v1",
+  "candidateVersion": "0.26.0",
+  "measuredAtUtc": "2026-11-30T16:54:51.939738+00:00",
+  "baselineCommit": "5f1b103297f9f45cf9d9adb1d2c7876a0c7b5e6f",
+  "scope": "Equivalent complete native monitor workloads. One or sixteen native-stdio browser hosts share the real TCP broker; 96 sessions, 192 incidents and 96 changed observations remain durably recorded and completely available to every recipient. Seven alternating paired runs per profile count.",
+  "implementation": {
+    "sharedSnapshots": "Encode each full broadcast once and queue immutable Arc<Vec<u8>> references for connected peers, retaining direct reply/focus priority and the existing latest-snapshot coalescing contract.",
+    "framing": "Assemble the existing native-endian four-byte length and JSON payload into one validated buffer; write_all handles interrupted/partial output and flush remains explicit.",
+    "preservedLimits": {
+      "clients": 16,
+      "sessions": 128,
+      "incidents": 256,
+      "payloadBytes": 1000000,
+      "queuedDirectRepliesPerPeer": 8
+    },
+    "newDependencies": false,
+    "storeOrDurabilityChanges": false,
+    "featuresOrContentRemoved": false
+  },
+  "sourceInputs": {
+    "candidate": [
+      {
+        "path": "native/constellation-monitor/src/broker.rs",
+        "bytes": 29921,
+        "sha256": "9e93801072eea79082d0e9d5e2f755e342c00390101d980af655be560bc5a289"
+      },
+      {
+        "path": "native/constellation-monitor/src/install.rs",
+        "bytes": 14264,
+        "sha256": "3b36d150ae74765ae78821f4ccde325542acc6427c858cc3ff8cd64281794b23"
+      },
+      {
+        "path": "native/constellation-monitor/src/lib.rs",
+        "bytes": 516,
+        "sha256": "d8cb124169d0199ca833fdf664483f8985846a692663bef56a7da5308b5ee2b3"
+      },
+      {
+        "path": "native/constellation-monitor/src/lifecycle.rs",
+        "bytes": 5809,
+        "sha256": "bb74a107febd9d902aa0eb9c935ad059eb1edd51da8aee7df3e2c7f05f4ebd03"
+      },
+      {
+        "path": "native/constellation-monitor/src/main.rs",
+        "bytes": 3590,
+        "sha256": "33b6261185fad0a4b3870728b560f7aaba8d1db53a3b3cb64a1547bf7df26960"
+      },
+      {
+        "path": "native/constellation-monitor/src/platform.rs",
+        "bytes": 17969,
+        "sha256": "047f612c633e333ec409d5fbd171cb5c4ccb183d30d1a6c10d3162b6e1c92c59"
+      },
+      {
+        "path": "native/constellation-monitor/src/state.rs",
+        "bytes": 71144,
+        "sha256": "c49d3b9056397858b672c14f4453d761be389dcd595f85ae9cae459a1895f23a"
+      },
+      {
+        "path": "native/constellation-monitor/src/wire.rs",
+        "bytes": 6615,
+        "sha256": "b4ecd438e985523877456712e4c64b5459741cc16b97806c7e628619d70657fd"
+      },
+      {
+        "path": "native/constellation-monitor/Cargo.toml",
+        "bytes": 316,
+        "sha256": "4d4c6c0a43f76af76cc51053a3aee81362b7639538b48fb823cf8e7e6200757a"
+      },
+      {
+        "path": "native/constellation-monitor/Cargo.lock",
+        "bytes": 9765,
+        "sha256": "c97674ca744b5d74fd08331cd55585aada558fe9618b31bc53190d02ba0cf106"
+      }
+    ],
+    "baseline": [
+      {
+        "path": "native/constellation-monitor/src/broker.rs",
+        "sha256": "b63a05166cd1e0be65f66533c508b44c058faec78f68c2d8df1ae39c717235d2"
+      },
+      {
+        "path": "native/constellation-monitor/src/install.rs",
+        "sha256": "3b36d150ae74765ae78821f4ccde325542acc6427c858cc3ff8cd64281794b23"
+      },
+      {
+        "path": "native/constellation-monitor/src/lib.rs",
+        "sha256": "d8cb124169d0199ca833fdf664483f8985846a692663bef56a7da5308b5ee2b3"
+      },
+      {
+        "path": "native/constellation-monitor/src/lifecycle.rs",
+        "sha256": "bb74a107febd9d902aa0eb9c935ad059eb1edd51da8aee7df3e2c7f05f4ebd03"
+      },
+      {
+        "path": "native/constellation-monitor/src/main.rs",
+        "sha256": "33b6261185fad0a4b3870728b560f7aaba8d1db53a3b3cb64a1547bf7df26960"
+      },
+      {
+        "path": "native/constellation-monitor/src/platform.rs",
+        "sha256": "047f612c633e333ec409d5fbd171cb5c4ccb183d30d1a6c10d3162b6e1c92c59"
+      },
+      {
+        "path": "native/constellation-monitor/src/state.rs",
+        "sha256": "c49d3b9056397858b672c14f4453d761be389dcd595f85ae9cae459a1895f23a"
+      },
+      {
+        "path": "native/constellation-monitor/src/wire.rs",
+        "sha256": "6f8d6174d6cf7051cc783e29faacb3ac20c2bb991df0c20c3558cd42105e7543"
+      },
+      {
+        "path": "native/constellation-monitor/Cargo.toml",
+        "sha256": "a201412468afd91a82ef9a65e2fcd9d1b38358e8ac2517cc3014f5d4243b9a90"
+      },
+      {
+        "path": "native/constellation-monitor/Cargo.lock",
+        "sha256": "6fb9d1d8241e190017681993c6693b4eb563761c7f059adca0685bc518e12219"
+      }
+    ]
+  },
+  "toolchain": {
+    "rustcVersionVerbose": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.1\nLLVM version: 23.1.5",
+    "cargoVersion": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+    "rustc": {
+      "path": "/workspace/scratch/fa89d398ce64/Athena/.storageguard-dev/rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/bin/rustc",
+      "bytes": 647384,
+      "sha256": "4b5fa0c9e8728ad557ac46724cfeee63b8e5849dd3c3e93f9f21ff32967730df"
+    },
+    "cargo": {
+      "path": "/workspace/scratch/fa89d398ce64/Athena/.storageguard-dev/rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/bin/cargo",
+      "bytes": 36097152,
+      "sha256": "f5feea24962b670205ff7e8d9d465e4a2444f8e5b741beb063d3060d09c40f7f"
+    },
+    "host": "Linux-6.18.57-x86_64-with-glibc2.41",
+    "releaseProfile": {
+      "lto": "thin",
+      "codegen-units": 1,
+      "strip": true
+    },
+    "lockfileChangedDependencies": false
+  },
+  "binaries": {
+    "baseline": {
+      "path": "build/native/constellation-monitor-baseline-5f1b1032",
+      "bytes": 1098296,
+      "sha256": "a0d78079b3ee91a31e0c3951245e243713587806835f0dc3828da0053c7e9f43"
+    },
+    "candidate": {
+      "path": "build/native/release/constellation-monitor",
+      "bytes": 1098176,
+      "sha256": "f22f2227779f19f88557a4a86967d6e26394212b6361c11b5334be92f177b74a"
+    },
+    "versionCommands": {
+      "baseline": "{\"name\":\"constellation-monitor\",\"protocol\":1,\"version\":\"0.25.0\"}",
+      "candidate": "{\"name\":\"constellation-monitor\",\"protocol\":1,\"version\":\"0.26.0\"}"
+    },
+    "bytesDifference": -120
+  },
+  "measurements": {
+    "initialPythonRecipients": {
+      "purpose": "Retained initial complete-workload measurement using independent native processes with Python reader threads.",
+      "evidence": {
+        "path": "logs/native-upgrade/fanout-final.json",
+        "bytes": 20229,
+        "sha256": "7ea4d34fb9d149f2a390d17e0e58be886863af18b3e31ab6fb3956e74a827249"
+      },
+      "harness": {
+        "path": "native/constellation-monitor/tests/native_fanout_benchmark.py",
+        "bytes": 10514,
+        "sha256": "670c40356203dd5ab5128ad9cbc313b4e86f27028d1771f7a8b42fcc3b5c445a"
+      },
+      "summary": {
+        "1": {
+          "baseline": {
+            "startupToFleetHelloMs": 55.174215,
+            "completeDeliveryMs": 521.465301,
+            "brokerCpuMs": 470.0,
+            "nativeHostCpuMs": 110.0,
+            "brokerPeakRssKiB": 4280,
+            "nativeHostPeakRssKiB": 2876,
+            "totalNativeCpuMs": 570.0,
+            "updateAck": {
+              "p50Ms": 4.932775,
+              "p95Ms": 6.484299,
+              "p99Ms": 8.764656,
+              "maxMs": 12.007448
+            },
+            "maximumObservedAckMs": 62.863983,
+            "runs": 7
+          },
+          "candidate": {
+            "startupToFleetHelloMs": 55.006933,
+            "completeDeliveryMs": 478.186577,
+            "brokerCpuMs": 340.0,
+            "nativeHostCpuMs": 100.0,
+            "brokerPeakRssKiB": 3780,
+            "nativeHostPeakRssKiB": 2816,
+            "totalNativeCpuMs": 440.0,
+            "updateAck": {
+              "p50Ms": 4.438458,
+              "p95Ms": 6.505422,
+              "p99Ms": 8.032618,
+              "maxMs": 10.269675
+            },
+            "maximumObservedAckMs": 40.277033,
+            "runs": 7
+          },
+          "candidatePercentChange": {
+            "completeDeliveryMs": -8.299444645119348,
+            "brokerCpuMs": -27.6595744680851,
+            "totalNativeCpuMs": -22.807017543859654,
+            "brokerPeakRssKiB": -11.682242990654201
+          }
+        },
+        "16": {
+          "baseline": {
+            "startupToFleetHelloMs": 132.335227,
+            "completeDeliveryMs": 2408.594798,
+            "brokerCpuMs": 2310.0,
+            "nativeHostCpuMs": 1800.0,
+            "brokerPeakRssKiB": 77776,
+            "nativeHostPeakRssKiB": 46208,
+            "totalNativeCpuMs": 4110.0,
+            "updateAck": {
+              "p50Ms": 19.333907,
+              "p95Ms": 46.34975,
+              "p99Ms": 52.299034,
+              "maxMs": 68.951687
+            },
+            "maximumObservedAckMs": 113.431762,
+            "runs": 7
+          },
+          "candidate": {
+            "startupToFleetHelloMs": 124.892517,
+            "completeDeliveryMs": 2319.736471,
+            "brokerCpuMs": 460.0,
+            "nativeHostCpuMs": 1780.0,
+            "brokerPeakRssKiB": 23060,
+            "nativeHostPeakRssKiB": 45112,
+            "totalNativeCpuMs": 2250.0,
+            "updateAck": {
+              "p50Ms": 17.2251395,
+              "p95Ms": 53.131323,
+              "p99Ms": 67.228338,
+              "maxMs": 103.115974
+            },
+            "maximumObservedAckMs": 189.004995,
+            "runs": 7
+          },
+          "candidatePercentChange": {
+            "completeDeliveryMs": -3.689218588107235,
+            "brokerCpuMs": -80.08658008658008,
+            "totalNativeCpuMs": -45.25547445255474,
+            "brokerPeakRssKiB": -70.3507508743057
+          }
+        }
+      },
+      "runs": [
+        {
+          "implementation": "baseline",
+          "iteration": 1,
+          "profiles": 1,
+          "startupToFleetHelloMs": 55.281457,
+          "updates": 96,
+          "updateAck": {
+            "count": 96,
+            "p50Ms": 5.900710500000001,
+            "p95Ms": 8.850399,
+            "p99Ms": 11.058315,
+            "maxMs": 12.007448
+          },
+          "completeDeliveryMs": 614.95594,
+          "brokerCpuMs": 480.0,
+          "nativeHostCpuMs": 120.0,
+          "brokerPeakRssKiB": 4280,
+          "nativeHostPeakRssKiB": 2868,
+          "snapshotBytes": 123404,
+          "stateBytes": 123165,
+          "sessions": 96,
+          "incidents": 192,
+          "unresolvedIncidents": 96,
+          "fullDeliveryAndDurabilityVerified": true
+        },
+        {
+          "implementation": "candidate",
+          "iteration": 1,
+          "profiles": 1,
+          "startupToFleetHelloMs": 55.107331,
+          "updates": 96,
+          "updateAck": {
+            "count": 96,
+            "p50Ms": 5.0843989999999994,
+            "p95Ms": 12.241208,
+            "p99Ms": 14.763358,
+            "maxMs": 16.462653
+          },
+          "completeDeliveryMs": 561.339826,
+          "brokerCpuMs": 390.0,
+          "nativeHostCpuMs": 100.0,
+          "brokerPeakRssKiB": 3772,
+          "nativeHostPeakRssKiB": 2816,
+          "snapshotBytes": 123404,
+          "stateBytes": 123165,
+          "sessions": 96,
+          "incidents": 192,
+          "unresolvedIncidents": 96,
+          "fullDeliveryAndDurabilityVerified": true
+        },
+        {
+          "implementation": "candidate",
+          "iteration": 2,
+          "profiles": 1,
+          "startupToFleetHelloMs": 55.176894,
+          "updates": 96,
+          "updateAck": {
+            "count": 96,
+            "p50Ms": 4.873931000000001,
+            "p95Ms": 6.505422,
+            "p99Ms": 8.032618,
+            "maxMs": 8.440519
+          },
+          "completeDeliveryMs": 501.087841,
+          "brokerCpuMs": 340.0,
+          "nativeHostCpuMs": 80.0,
+          "brokerPeakRssKiB": 3764,
+          "nativeHostPeakRssKiB": 2816,
+          "snapshotBytes": 123404,
+          "stateBytes": 123165,
+          "sessions": 96,
+          "incidents": 192,
+          "unresolvedIncidents": 96,
+          "fullDeliveryAndDurabilityVerified": true
+        },
+        {
+          "implementation": "baseline",
+          "iteration": 2,
+          "profiles": 1,
+          "startupToFleetHelloMs": 55.174215,
+          "updates": 96,
+          "updateAck": {
+            "count": 96,
+            "p50Ms": 4.799167000000001,
+            "p95Ms": 5.386555,
+            "p99Ms": 6.112796,
+            "maxMs": 8.420268
+          },
+          "completeDeliveryMs": 476.615823,
+          "brokerCpuMs": 450.0,
+          "nativeHostCpuMs": 110.0,
+          "brokerPeakRssKiB": 4368,
+          "nativeHostPeakRssKiB": 2864,
+          "snapshotBytes": 123404,
+          "stateBytes": 123165,
+          "sessions": 96,
+          "incidents": 192,
+          "unresolvedIncidents": 96,
+          "fullDeliveryAndDurabilityVerified": true
+        },
+        {
+          "implementation": "baseline",
+          "iteration": 3,
+          "profiles": 1,
+          "startupToFleetHelloMs": 54.578012,
+          "updates": 96,
+          "updateAck": {
+            "count": 96,
+            "p50Ms": 4.9252925,
+            "p95Ms": 6.642708,
+            "p99Ms": 13.501127,
+            "maxMs": 62.863983
+          },
+          "completeDeliveryMs": 568.754112,
+          "brokerCpuMs": 530.0,
+          "nativeHostCpuMs": 120.0,
+          "brokerPeakRssKiB": 4184,
+          "nativeHostPeakRssKiB": 2876,
+          "snapshotBytes": 123404,
+          "stateBytes": 123165,
+          "sessions": 96,
+          "incidents": 192,
+          "unresolvedIncidents": 96,
+          "fullDeliveryAndDurabilityVerified": true
+        },
+        {
+          "implementation": "candidate",
+          "iteration": 3,
+          "profiles": 1,
+          "startupToFleetHelloMs": 55.006933,
+          "updates": 96,
+          "updateAck": {
+            "count": 96,
+            "p50Ms": 4.2791115,
+            "p95Ms": 5.228154,
+            "p99Ms": 6.441908,
+            "maxMs": 7.154745
+          },
+          "completeDeliveryMs": 430.00051,
+          "brokerCpuMs": 320.0,
+          "nativeHostCpuMs": 80.0,
+          "brokerPeakRssKiB": 3780,
+          "nativeHostPeakRssKiB": 2816,
+          "snapshotBytes": 123404,
+          "stateBytes": 123165,
+          "sessions": 96,
+          "incidents": 192,
+          "unresolvedIncidents": 96,
+          "fullDeliveryAndDurabilityVerified": true
+        },
+        {
+          "implementation": "candidate",
+          "iteration": 4,
+          "profiles": 1,
+          "startupToFleetHelloMs": 55.347475,
+          "updates": 96,
+          "updateAck": {
+            "count": 96,
+            "p50Ms": 4.7067820000000005,
+            "p95Ms": 8.275452,
+            "p99Ms": 10.904389,
+            "maxMs": 11.599458
+          },
+          "completeDeliveryMs": 513.405001,
+          "brokerCpuMs": 370.0,
+          "nativeHostCpuMs": 120.0,
+          "brokerPeakRssKiB": 3848,
+          "nativeHostPeakRssKiB": 2812,
+          "snapshotBytes": 123404,
+          "stateBytes": 123165,
+          "sessions": 96,
+          "incidents": 192,
+          "unresolvedIncidents": 96,
+          "fullDeliveryAndDurabilityVerified": true
+        },
+        {
+          "implementation": "baseline",
+          "iteration": 4,
+          "profiles": 1,
+          "startupToFleetHelloMs": 56.057788,
+          "updates": 96,
+          "updateAck": {
+            "count": 96,
+            "p50Ms": 5.581830500000001,
+            "p95Ms": 11.553917,
+            "p99Ms": 34.991766,
+            "maxMs": 37.713854
+          },
+          "completeDeliveryMs": 659.107872,
+          "brokerCpuMs": 580.0,
+          "nativeHostCpuMs": 150.0,
+          "brokerPeakRssKiB": 4472,
+          "nativeHostPeakRssKiB": 2924,
+          "snapshotBytes": 123404,
+          "stateBytes": 123165,
+          "sessions": 96,
+          "incidents": 192,
+          "unresolvedIncidents": 96,
+          "fullDeliveryAndDurabilityVerified": true
+        },
+        {
+          "implementation": "baseline",
+          "iteration": 5,
+          "profiles": 1,
+          "startupToFleetHelloMs": 55.183547,
+          "updates": 96,
+          "updateAck": {
+            "count": 96,
+            "p50Ms": 4.912101,
+            "p95Ms": 5.685412,
+            "p99Ms": 6.014277,
+            "maxMs": 6.048798
+          },
+          "completeDeliveryMs": 485.323005,
+          "brokerCpuMs": 460.0,
+          "nativeHostCpuMs": 80.0,
+          "brokerPeakRssKiB": 4076,
+          "nativeHostPeakRssKiB": 2916,
+          "snapshotBytes": 123404,
+          "stateBytes": 123165,
+          "sessions": 96,
+          "incidents": 192,
+          "unresolvedIncidents": 96,
+          "fullDeliveryAndDurabilityVerified": true
+        },
+        {
+          "implementation": "candidate",
+          "iteration": 5,
+          "profiles": 1,
+          "startupToFleetHelloMs": 54.352271,
+          "updates": 96,
+          "updateAck": {
+            "count": 96,
+            "p50Ms": 4.320392,
+            "p95Ms": 5.387623,
+            "p99Ms": 5.788164,
+            "maxMs": 7.184811
+          },
+          "completeDeliveryMs": 437.569356,
+          "brokerCpuMs": 340.0,
+          "nativeHostCpuMs": 80.0,
+          "brokerPeakRssKiB": 3740,
+          "nativeHostPeakRssKiB": 2876,
+          "snapshotBytes": 123404,
+          "stateBytes": 123165,
+          "sessions": 96,
+          "incidents": 192,
+          "unresolvedIncidents": 96,
+          "fullDeliveryAndDurabilityVerified": true
+        },
+        {
+          "implementation": "candidate",
+          "iteration": 6,
+          "profiles": 1,
+          "startupToFleetHelloMs": 54.245379,
+          "updates": 96,
+          "updateAck": {
+            "count": 96,
+            "p50Ms": 4.098973,
+            "p95Ms": 7.676021,
+            "p99Ms": 9.657834,
+            "maxMs": 40.277033
+          },
+          "completeDeliveryMs": 478.186577,
+          "brokerCpuMs": 380.0,
+          "nativeHostCpuMs": 100.0,
+          "brokerPeakRssKiB": 3856,
+          "nativeHostPeakRssKiB": 2752,
+          "snapshotBytes": 123404,
+          "stateBytes": 123165,
+          "sessions": 96,
+          "incidents": 192,
+          "unresolvedIncidents": 96,
+          "fullDeliveryAndDurabilityVerified": true
+        },
+        {
+          "implementation": "baseline",
+          "iteration": 6,
+          "profiles": 1,
+          "startupToFleetHelloMs": 54.884758,
+          "updates": 96,
+          "updateAck": {
+            "count": 96,
+            "p50Ms": 4.932775,
+            "p95Ms": 5.410456,
+            "p99Ms": 5.629489,
+            "maxMs": 5.630671
+          },
+          "completeDeliveryMs": 481.265713,
+          "brokerCpuMs": 450.0,
+          "nativeHostCpuMs": 80.0,
+          "brokerPeakRssKiB": 4228,
+          "nativeHostPeakRssKiB": 2848,
+          "snapshotBytes": 123404,
+          "stateBytes": 123165,
+          "sessions": 96,
+          "incidents": 192,
+          "unresolvedIncidents": 96,
+          "fullDeliveryAndDurabilityVerified": true
+        },
+        {
+          "implementation": "baseline",
+          "iteration": 7,
+          "profiles": 1,
+          "startupToFleetHelloMs": 54.213349,
+          "updates": 96,
+          "updateAck": {
+            "count": 96,
+            "p50Ms": 5.0584795,
+            "p95Ms": 6.484299,
+            "p99Ms": 8.764656,
+            "maxMs": 13.27393
+          },
+          "completeDeliveryMs": 521.465301,
+          "brokerCpuMs": 470.0,
+          "nativeHostCpuMs": 100.0,
+          "brokerPeakRssKiB": 4584,
+          "nativeHostPeakRssKiB": 2912,
+          "snapshotBytes": 123404,
+          "stateBytes": 123165,
+          "sessions": 96,
+          "incidents": 192,
+          "unresolvedIncidents": 96,
+          "fullDeliveryAndDurabilityVerified": true
+        },
+        {
+          "implementation": "candidate",
+          "iteration": 7,
+          "profiles": 1,
+          "startupToFleetHelloMs": 54.748903,
+          "updates": 96,
+          "updateAck": {
+            "count": 96,
+            "p50Ms": 4.438458,
+            "p95Ms": 5.978919,
+            "p99Ms": 6.969915,
+            "maxMs": 10.269675
+          },
+          "completeDeliveryMs": 453.896559,
+          "brokerCpuMs": 340.0,
+          "nativeHostCpuMs": 100.0,
+          "brokerPeakRssKiB": 3800,
+          "nativeHostPeakRssKiB": 2816,
+          "snapshotBytes": 123404,
+          "stateBytes": 123165,
+          "sessions": 96,
+          "incidents": 192,
+          "unresolvedIncidents": 96,
+          "fullDeliveryAndDurabilityVerified": true
+        },
+        {
+          "implementation": "baseline",
+          "iteration": 1,
+          "profiles": 16,
+          "startupToFleetHelloMs": 129.464096,
+          "updates": 96,
+          "updateAck": {
+            "count": 96,
+            "p50Ms": 17.584567,
+            "p95Ms": 41.178372,
+            "p99Ms": 46.721514,
+            "maxMs": 51.536698
+          },
+          "completeDeliveryMs": 2226.556281,
+          "brokerCpuMs": 2210.0,
+          "nativeHostCpuMs": 1740.0,
+          "brokerPeakRssKiB": 81884,
+          "nativeHostPeakRssKiB": 46236,
+          "snapshotBytes": 126286,
+          "stateBytes": 126045,
+          "sessions": 96,
+          "incidents": 192,
+          "unresolvedIncidents": 96,
+          "fullDeliveryAndDurabilityVerified": true
+        },
+        {
+          "implementation": "candidate",
+          "iteration": 1,
+          "profiles": 16,
+          "startupToFleetHelloMs": 119.393638,
+          "updates": 96,
+          "updateAck": {
+            "count": 96,
+            "p50Ms": 13.976811,
+            "p95Ms": 51.145199,
+            "p99Ms": 74.145556,
+            "maxMs": 105.489752
+          },
+          "completeDeliveryMs": 2319.736471,
+          "brokerCpuMs": 450.0,
+          "nativeHostCpuMs": 1740.0,
+          "brokerPeakRssKiB": 23340,
+          "nativeHostPeakRssKiB": 45040,
+          "snapshotBytes": 126286,
+          "stateBytes": 126045,
+          "sessions": 96,
+          "incidents": 192,
+          "unresolvedIncidents": 96,
+          "fullDeliveryAndDurabilityVerified": true
+        },
+        {
+          "implementation": "candidate",
+          "iteration": 2,
+          "profiles": 16,
+          "startupToFleetHelloMs": 117.793159,
+          "updates": 96,
+          "updateAck": {
+            "count": 96,
+            "p50Ms": 17.077562,
+            "p95Ms": 45.65922,
+            "p99Ms": 54.524432,
+            "maxMs": 103.115974
+          },
+          "completeDeliveryMs": 2281.582549,
+          "brokerCpuMs": 460.0,
+          "nativeHostCpuMs": 1850.0,
+          "brokerPeakRssKiB": 23060,
+          "nativeHostPeakRssKiB": 45180,
+          "snapshotBytes": 126286,
+          "stateBytes": 126045,
+          "sessions": 96,
+          "incidents": 192,
+          "unresolvedIncidents": 96,
+          "fullDeliveryAndDurabilityVerified": true
+        },
+        {
+          "implementation": "baseline",
+          "iteration": 2,
+          "profiles": 16,
+          "startupToFleetHelloMs": 132.063728,
+          "updates": 96,
+          "updateAck": {
+            "count": 96,
+            "p50Ms": 19.333907,
+            "p95Ms": 46.34975,
+            "p99Ms": 52.299034,
+            "maxMs": 61.700753
+          },
+          "completeDeliveryMs": 2417.745523,
+          "brokerCpuMs": 2580.0,
+          "nativeHostCpuMs": 1770.0,
+          "brokerPeakRssKiB": 76440,
+          "nativeHostPeakRssKiB": 46396,
+          "snapshotBytes": 126286,
+          "stateBytes": 126045,
+          "sessions": 96,
+          "incidents": 192,
+          "unresolvedIncidents": 96,
+          "fullDeliveryAndDurabilityVerified": true
+        },
+        {
+          "implementation": "baseline",
+          "iteration": 3,
+          "profiles": 16,
+          "startupToFleetHelloMs": 119.672057,
+          "updates": 96,
+          "updateAck": {
+            "count": 96,
+            "p50Ms": 16.0536375,
+            "p95Ms": 40.117393,
+            "p99Ms": 44.686458,
+            "maxMs": 59.466832
+          },
+          "completeDeliveryMs": 2261.881622,
+          "brokerCpuMs": 2310.0,
+          "nativeHostCpuMs": 1770.0,
+          "brokerPeakRssKiB": 82768,
+          "nativeHostPeakRssKiB": 46208,
+          "snapshotBytes": 126286,
+          "stateBytes": 126045,
+          "sessions": 96,
+          "incidents": 192,
+          "unresolvedIncidents": 96,
+          "fullDeliveryAndDurabilityVerified": true
+        },
+        {
+          "implementation": "candidate",
+          "iteration": 3,
+          "profiles": 16,
+          "startupToFleetHelloMs": 113.563436,
+          "updates": 96,
+          "updateAck": {
+            "count": 96,
+            "p50Ms": 17.165654,
+            "p95Ms": 45.068909,
+            "p99Ms": 53.523996,
+            "maxMs": 97.456907
+          },
+          "completeDeliveryMs": 2209.335578,
+          "brokerCpuMs": 440.0,
+          "nativeHostCpuMs": 1740.0,
+          "brokerPeakRssKiB": 23272,
+          "nativeHostPeakRssKiB": 45080,
+          "snapshotBytes": 126286,
+          "stateBytes": 126045,
+          "sessions": 96,
+          "incidents": 192,
+          "unresolvedIncidents": 96,
+          "fullDeliveryAndDurabilityVerified": true
+        },
+        {
+          "implementation": "candidate",
+          "iteration": 4,
+          "profiles": 16,
+          "startupToFleetHelloMs": 132.436912,
+          "updates": 96,
+          "updateAck": {
+            "count": 96,
+            "p50Ms": 17.2251395,
+            "p95Ms": 55.299342,
+            "p99Ms": 71.118237,
+            "maxMs": 93.272139
+          },
+          "completeDeliveryMs": 2477.443095,
+          "brokerCpuMs": 480.0,
+          "nativeHostCpuMs": 1830.0,
+          "brokerPeakRssKiB": 23328,
+          "nativeHostPeakRssKiB": 45288,
+          "snapshotBytes": 126286,
+          "stateBytes": 126045,
+          "sessions": 96,
+          "incidents": 192,
+          "unresolvedIncidents": 96,
+          "fullDeliveryAndDurabilityVerified": true
+        },
+        {
+          "implementation": "baseline",
+          "iteration": 4,
+          "profiles": 16,
+          "startupToFleetHelloMs": 162.318211,
+          "updates": 96,
+          "updateAck": {
+            "count": 96,
+            "p50Ms": 23.937889499999997,
+            "p95Ms": 48.763283,
+            "p99Ms": 72.326829,
+            "maxMs": 86.277072
+          },
+          "completeDeliveryMs": 2751.754836,
+          "brokerCpuMs": 2330.0,
+          "nativeHostCpuMs": 1930.0,
+          "brokerPeakRssKiB": 82340,
+          "nativeHostPeakRssKiB": 46060,
+          "snapshotBytes": 126286,
+          "stateBytes": 126045,
+          "sessions": 96,
+          "incidents": 192,
+          "unresolvedIncidents": 96,
+          "fullDeliveryAndDurabilityVerified": true
+        },
+        {
+          "implementation": "baseline",
+          "iteration": 5,
+          "profiles": 16,
+          "startupToFleetHelloMs": 139.188972,
+          "updates": 96,
+          "updateAck": {
+            "count": 96,
+            "p50Ms": 18.1779635,
+            "p95Ms": 43.252449,
+            "p99Ms": 51.288786,
+            "maxMs": 113.431762
+          },
+          "completeDeliveryMs": 2408.594798,
+          "brokerCpuMs": 2280.0,
+          "nativeHostCpuMs": 1830.0,
+          "brokerPeakRssKiB": 77776,
+          "nativeHostPeakRssKiB": 46224,
+          "snapshotBytes": 126286,
+          "stateBytes": 126045,
+          "sessions": 96,
+          "incidents": 192,
+          "unresolvedIncidents": 96,
+          "fullDeliveryAndDurabilityVerified": true
+        },
+        {
+          "implementation": "candidate",
+          "iteration": 5,
+          "profiles": 16,
+          "startupToFleetHelloMs": 226.009028,
+          "updates": 96,
+          "updateAck": {
+            "count": 96,
+            "p50Ms": 17.988809500000002,
+            "p95Ms": 53.131323,
+            "p99Ms": 82.241278,
+            "maxMs": 189.004995
+          },
+          "completeDeliveryMs": 2511.969025,
+          "brokerCpuMs": 460.0,
+          "nativeHostCpuMs": 1750.0,
+          "brokerPeakRssKiB": 22968,
+          "nativeHostPeakRssKiB": 45140,
+          "snapshotBytes": 126286,
+          "stateBytes": 126045,
+          "sessions": 96,
+          "incidents": 192,
+          "unresolvedIncidents": 96,
+          "fullDeliveryAndDurabilityVerified": true
+        },
+        {
+          "implementation": "candidate",
+          "iteration": 6,
+          "profiles": 16,
+          "startupToFleetHelloMs": 124.892517,
+          "updates": 96,
+          "updateAck": {
+            "count": 96,
+            "p50Ms": 17.4412285,
+            "p95Ms": 53.6885,
+            "p99Ms": 63.013075,
+            "maxMs": 65.463172
+          },
+          "completeDeliveryMs": 2276.751515,
+          "brokerCpuMs": 470.0,
+          "nativeHostCpuMs": 1780.0,
+          "brokerPeakRssKiB": 23012,
+          "nativeHostPeakRssKiB": 45112,
+          "snapshotBytes": 126286,
+          "stateBytes": 126045,
+          "sessions": 96,
+          "incidents": 192,
+          "unresolvedIncidents": 96,
+          "fullDeliveryAndDurabilityVerified": true
+        },
+        {
+          "implementation": "baseline",
+          "iteration": 6,
+          "profiles": 16,
+          "startupToFleetHelloMs": 132.335227,
+          "updates": 96,
+          "updateAck": {
+            "count": 96,
+            "p50Ms": 20.434845,
+            "p95Ms": 47.252881,
+            "p99Ms": 55.707574,
+            "maxMs": 68.951687
+          },
+          "completeDeliveryMs": 2352.594231,
+          "brokerCpuMs": 2260.0,
+          "nativeHostCpuMs": 1800.0,
+          "brokerPeakRssKiB": 75264,
+          "nativeHostPeakRssKiB": 45960,
+          "snapshotBytes": 126286,
+          "stateBytes": 126045,
+          "sessions": 96,
+          "incidents": 192,
+          "unresolvedIncidents": 96,
+          "fullDeliveryAndDurabilityVerified": true
+        },
+        {
+          "implementation": "baseline",
+          "iteration": 7,
+          "profiles": 16,
+          "startupToFleetHelloMs": 190.881441,
+          "updates": 96,
+          "updateAck": {
+            "count": 96,
+            "p50Ms": 19.451670999999997,
+            "p95Ms": 53.954537,
+            "p99Ms": 63.71949,
+            "maxMs": 75.808371
+          },
+          "completeDeliveryMs": 2545.854709,
+          "brokerCpuMs": 2530.0,
+          "nativeHostCpuMs": 1840.0,
+          "brokerPeakRssKiB": 76684,
+          "nativeHostPeakRssKiB": 45864,
+          "snapshotBytes": 126286,
+          "stateBytes": 126045,
+          "sessions": 96,
+          "incidents": 192,
+          "unresolvedIncidents": 96,
+          "fullDeliveryAndDurabilityVerified": true
+        },
+        {
+          "implementation": "candidate",
+          "iteration": 7,
+          "profiles": 16,
+          "startupToFleetHelloMs": 134.885067,
+          "updates": 96,
+          "updateAck": {
+            "count": 96,
+            "p50Ms": 18.763668000000003,
+            "p95Ms": 59.780849,
+            "p99Ms": 67.228338,
+            "maxMs": 129.386727
+          },
+          "completeDeliveryMs": 2496.477865,
+          "brokerCpuMs": 490.0,
+          "nativeHostCpuMs": 1850.0,
+          "brokerPeakRssKiB": 22968,
+          "nativeHostPeakRssKiB": 44936,
+          "snapshotBytes": 126286,
+          "stateBytes": 126045,
+          "sessions": 96,
+          "incidents": 192,
+          "unresolvedIncidents": 96,
+          "fullDeliveryAndDurabilityVerified": true
+        }
+      ],
+      "binaryEvidence": {
+        "baseline": {
+          "sha256": "a0d78079b3ee91a31e0c3951245e243713587806835f0dc3828da0053c7e9f43",
+          "bytes": 1098296,
+          "version": "{\"name\":\"constellation-monitor\",\"protocol\":1,\"version\":\"0.25.0\"}"
+        },
+        "candidate": {
+          "sha256": "732804d38e392e985e910dddaf5fd8caf62e48e4a384262cf24862017270c416",
+          "bytes": 1098176,
+          "version": "{\"name\":\"constellation-monitor\",\"protocol\":1,\"version\":\"0.25.0\"}"
+        }
+      },
+      "qualification": "This preceded only the candidate version metadata bump from 0.25.0 to 0.26.0; production implementation was unchanged. Each complete-delivery measurement ends after all recipients observe the final full broadcast. Python JSON decoding and shared-interpreter scheduling are included. Candidate 16-profile p95/p99 ACK tails were worse in this harness; this finding is not discarded."
+    },
+    "optimizedRustRecipients": {
+      "purpose": "Focused diagnostic follow-up with independent optimized Rust reader threads and full explicit snapshot readbacks, removing the Python shared interpreter from the receipt path.",
+      "evidence": {
+        "path": "logs/native-upgrade/fanout-rust-final.json",
+        "bytes": 18710,
+        "sha256": "041538647787a26d3a9e9565c9a92b6386ec5ff2092afea7ad16b0f88b0fe78c"
+      },
+      "harness": {
+        "path": "native/constellation-monitor/tests/native_roundtrip.rs",
+        "bytes": 59556,
+        "sha256": "089ef498452b92bcd54e520cf96faa74b33e559c04dc2cd77e2bd50f1636436b"
+      },
+      "summary": {
+        "1": {
+          "baseline": {
+            "startupToFleetHelloMs": 54.531009999999995,
+            "completeDeliveryMs": 548.7239699999999,
+            "brokerCpuMs": 500.0,
+            "nativeHostCpuMs": 100.0,
+            "brokerPeakRssKiB": 4224,
+            "nativeHostPeakRssKiB": 2884,
+            "totalNativeCpuMs": 590.0,
+            "updateAck": {
+              "p50Ms": 5.2319375,
+              "p95Ms": 6.956335,
+              "p99Ms": 8.404168,
+              "maxMs": 15.276789
+            },
+            "maximumObservedAckMs": 41.805373,
+            "runs": 7
+          },
+          "candidate": {
+            "startupToFleetHelloMs": 54.54346,
+            "completeDeliveryMs": 455.271246,
+            "brokerCpuMs": 330.0,
+            "nativeHostCpuMs": 100.0,
+            "brokerPeakRssKiB": 3868,
+            "nativeHostPeakRssKiB": 2812,
+            "totalNativeCpuMs": 440.0,
+            "updateAck": {
+              "p50Ms": 4.3069690000000005,
+              "p95Ms": 6.0913900000000005,
+              "p99Ms": 7.1036019999999995,
+              "maxMs": 13.748916999999999
+            },
+            "maximumObservedAckMs": 48.634446,
+            "runs": 7
+          },
+          "candidatePercentChange": {
+            "completeDeliveryMs": -17.030917020082047,
+            "brokerCpuMs": -34.0,
+            "totalNativeCpuMs": -25.423728813559322,
+            "brokerPeakRssKiB": -8.428030303030297
+          }
+        },
+        "16": {
+          "baseline": {
+            "startupToFleetHelloMs": 111.281494,
+            "completeDeliveryMs": 1811.2214689999998,
+            "brokerCpuMs": 2470.0,
+            "nativeHostCpuMs": 1740.0,
+            "brokerPeakRssKiB": 76220,
+            "nativeHostPeakRssKiB": 46256,
+            "totalNativeCpuMs": 4270.0,
+            "updateAck": {
+              "p50Ms": 12.1652555,
+              "p95Ms": 17.835977999999997,
+              "p99Ms": 30.161007,
+              "maxMs": 33.909987
+            },
+            "maximumObservedAckMs": 47.452732999999995,
+            "runs": 7
+          },
+          "candidate": {
+            "startupToFleetHelloMs": 113.24633,
+            "completeDeliveryMs": 1146.303,
+            "brokerCpuMs": 520.0,
+            "nativeHostCpuMs": 1930.0,
+            "brokerPeakRssKiB": 27628,
+            "nativeHostPeakRssKiB": 44900,
+            "totalNativeCpuMs": 2460.0,
+            "updateAck": {
+              "p50Ms": 4.470572499999999,
+              "p95Ms": 8.151056,
+              "p99Ms": 12.236608,
+              "maxMs": 17.516766999999998
+            },
+            "maximumObservedAckMs": 109.064314,
+            "runs": 7
+          },
+          "candidatePercentChange": {
+            "completeDeliveryMs": -36.711052755304976,
+            "brokerCpuMs": -78.94736842105263,
+            "totalNativeCpuMs": -42.38875878220141,
+            "brokerPeakRssKiB": -63.75229598530569
+          }
+        }
+      },
+      "runs": [
+        {
+          "brokerCpuMs": 510.0,
+          "brokerPeakRssKiB": 4112,
+          "completeDeliveryMs": 548.7239699999999,
+          "fullDeliveryAndDurabilityVerified": true,
+          "implementation": "baseline",
+          "incidents": 192,
+          "iteration": 1,
+          "nativeHostCpuMs": 80.0,
+          "nativeHostPeakRssKiB": 2884,
+          "profiles": 1,
+          "sessions": 96,
+          "snapshotBytes": 123404,
+          "startupToFleetHelloMs": 54.777899,
+          "stateBytes": 123165,
+          "updateAck": {
+            "count": 96,
+            "maxMs": 27.15998,
+            "p50Ms": 5.2836585,
+            "p95Ms": 6.645145,
+            "p99Ms": 7.4525049999999995
+          },
+          "updates": 96
+        },
+        {
+          "brokerCpuMs": 330.0,
+          "brokerPeakRssKiB": 3760,
+          "completeDeliveryMs": 455.271246,
+          "fullDeliveryAndDurabilityVerified": true,
+          "implementation": "candidate",
+          "incidents": 192,
+          "iteration": 1,
+          "nativeHostCpuMs": 110.0,
+          "nativeHostPeakRssKiB": 2812,
+          "profiles": 1,
+          "sessions": 96,
+          "snapshotBytes": 123404,
+          "startupToFleetHelloMs": 56.626563999999995,
+          "stateBytes": 123165,
+          "updateAck": {
+            "count": 96,
+            "maxMs": 20.680355000000002,
+            "p50Ms": 4.3069690000000005,
+            "p95Ms": 5.887829,
+            "p99Ms": 7.1036019999999995
+          },
+          "updates": 96
+        },
+        {
+          "brokerCpuMs": 340.0,
+          "brokerPeakRssKiB": 3920,
+          "completeDeliveryMs": 466.15188800000004,
+          "fullDeliveryAndDurabilityVerified": true,
+          "implementation": "candidate",
+          "incidents": 192,
+          "iteration": 2,
+          "nativeHostCpuMs": 110.0,
+          "nativeHostPeakRssKiB": 2812,
+          "profiles": 1,
+          "sessions": 96,
+          "snapshotBytes": 123404,
+          "startupToFleetHelloMs": 54.102613,
+          "stateBytes": 123165,
+          "updateAck": {
+            "count": 96,
+            "maxMs": 13.748916999999999,
+            "p50Ms": 4.3828805,
+            "p95Ms": 6.2191279999999995,
+            "p99Ms": 10.973977
+          },
+          "updates": 96
+        },
+        {
+          "brokerCpuMs": 450.0,
+          "brokerPeakRssKiB": 4096,
+          "completeDeliveryMs": 502.405277,
+          "fullDeliveryAndDurabilityVerified": true,
+          "implementation": "baseline",
+          "incidents": 192,
+          "iteration": 2,
+          "nativeHostCpuMs": 100.0,
+          "nativeHostPeakRssKiB": 2936,
+          "profiles": 1,
+          "sessions": 96,
+          "snapshotBytes": 123404,
+          "startupToFleetHelloMs": 54.531009999999995,
+          "stateBytes": 123165,
+          "updateAck": {
+            "count": 96,
+            "maxMs": 14.817702,
+            "p50Ms": 4.9953710000000004,
+            "p95Ms": 5.776475,
+            "p99Ms": 6.518618
+          },
+          "updates": 96
+        },
+        {
+          "brokerCpuMs": 520.0,
+          "brokerPeakRssKiB": 4476,
+          "completeDeliveryMs": 605.46994,
+          "fullDeliveryAndDurabilityVerified": true,
+          "implementation": "baseline",
+          "incidents": 192,
+          "iteration": 3,
+          "nativeHostCpuMs": 130.0,
+          "nativeHostPeakRssKiB": 2880,
+          "profiles": 1,
+          "sessions": 96,
+          "snapshotBytes": 123404,
+          "startupToFleetHelloMs": 55.36412,
+          "stateBytes": 123165,
+          "updateAck": {
+            "count": 96,
+            "maxMs": 41.805373,
+            "p50Ms": 5.454766,
+            "p95Ms": 7.624543999999999,
+            "p99Ms": 20.399179
+          },
+          "updates": 96
+        },
+        {
+          "brokerCpuMs": 310.0,
+          "brokerPeakRssKiB": 3888,
+          "completeDeliveryMs": 411.08811499999996,
+          "fullDeliveryAndDurabilityVerified": true,
+          "implementation": "candidate",
+          "incidents": 192,
+          "iteration": 3,
+          "nativeHostCpuMs": 100.0,
+          "nativeHostPeakRssKiB": 2812,
+          "profiles": 1,
+          "sessions": 96,
+          "snapshotBytes": 123404,
+          "startupToFleetHelloMs": 55.264488,
+          "stateBytes": 123165,
+          "updateAck": {
+            "count": 96,
+            "maxMs": 6.763205,
+            "p50Ms": 4.119923,
+            "p95Ms": 4.837311000000001,
+            "p99Ms": 6.0272939999999995
+          },
+          "updates": 96
+        },
+        {
+          "brokerCpuMs": 330.0,
+          "brokerPeakRssKiB": 3856,
+          "completeDeliveryMs": 420.996276,
+          "fullDeliveryAndDurabilityVerified": true,
+          "implementation": "candidate",
+          "incidents": 192,
+          "iteration": 4,
+          "nativeHostCpuMs": 90.0,
+          "nativeHostPeakRssKiB": 2812,
+          "profiles": 1,
+          "sessions": 96,
+          "snapshotBytes": 123404,
+          "startupToFleetHelloMs": 54.54346,
+          "stateBytes": 123165,
+          "updateAck": {
+            "count": 96,
+            "maxMs": 17.52278,
+            "p50Ms": 4.0754225,
+            "p95Ms": 4.935395000000001,
+            "p99Ms": 7.524376
+          },
+          "updates": 96
+        },
+        {
+          "brokerCpuMs": 440.0,
+          "brokerPeakRssKiB": 4224,
+          "completeDeliveryMs": 468.711365,
+          "fullDeliveryAndDurabilityVerified": true,
+          "implementation": "baseline",
+          "incidents": 192,
+          "iteration": 4,
+          "nativeHostCpuMs": 100.0,
+          "nativeHostPeakRssKiB": 2936,
+          "profiles": 1,
+          "sessions": 96,
+          "snapshotBytes": 123404,
+          "startupToFleetHelloMs": 55.189563,
+          "stateBytes": 123165,
+          "updateAck": {
+            "count": 96,
+            "maxMs": 10.130443,
+            "p50Ms": 4.784602,
+            "p95Ms": 5.1225510000000005,
+            "p99Ms": 5.318899999999999
+          },
+          "updates": 96
+        },
+        {
+          "brokerCpuMs": 510.0,
+          "brokerPeakRssKiB": 4304,
+          "completeDeliveryMs": 558.5280280000001,
+          "fullDeliveryAndDurabilityVerified": true,
+          "implementation": "baseline",
+          "incidents": 192,
+          "iteration": 5,
+          "nativeHostCpuMs": 100.0,
+          "nativeHostPeakRssKiB": 2932,
+          "profiles": 1,
+          "sessions": 96,
+          "snapshotBytes": 123404,
+          "startupToFleetHelloMs": 53.922053999999996,
+          "stateBytes": 123165,
+          "updateAck": {
+            "count": 96,
+            "maxMs": 23.130711,
+            "p50Ms": 5.2319375,
+            "p95Ms": 8.270681999999999,
+            "p99Ms": 12.131803999999999
+          },
+          "updates": 96
+        },
+        {
+          "brokerCpuMs": 450.0,
+          "brokerPeakRssKiB": 3772,
+          "completeDeliveryMs": 568.647501,
+          "fullDeliveryAndDurabilityVerified": true,
+          "implementation": "candidate",
+          "incidents": 192,
+          "iteration": 5,
+          "nativeHostCpuMs": 110.0,
+          "nativeHostPeakRssKiB": 2808,
+          "profiles": 1,
+          "sessions": 96,
+          "snapshotBytes": 123404,
+          "startupToFleetHelloMs": 53.955284999999996,
+          "stateBytes": 123165,
+          "updateAck": {
+            "count": 96,
+            "maxMs": 48.634446,
+            "p50Ms": 4.8482215,
+            "p95Ms": 8.040497,
+            "p99Ms": 27.052148000000003
+          },
+          "updates": 96
+        },
+        {
+          "brokerCpuMs": 350.0,
+          "brokerPeakRssKiB": 3880,
+          "completeDeliveryMs": 465.958749,
+          "fullDeliveryAndDurabilityVerified": true,
+          "implementation": "candidate",
+          "incidents": 192,
+          "iteration": 6,
+          "nativeHostCpuMs": 90.0,
+          "nativeHostPeakRssKiB": 2812,
+          "profiles": 1,
+          "sessions": 96,
+          "snapshotBytes": 123404,
+          "startupToFleetHelloMs": 53.989305,
+          "stateBytes": 123165,
+          "updateAck": {
+            "count": 96,
+            "maxMs": 7.907466,
+            "p50Ms": 4.556427,
+            "p95Ms": 6.177606000000001,
+            "p99Ms": 6.999899
+          },
+          "updates": 96
+        },
+        {
+          "brokerCpuMs": 450.0,
+          "brokerPeakRssKiB": 4284,
+          "completeDeliveryMs": 530.349237,
+          "fullDeliveryAndDurabilityVerified": true,
+          "implementation": "baseline",
+          "incidents": 192,
+          "iteration": 6,
+          "nativeHostCpuMs": 100.0,
+          "nativeHostPeakRssKiB": 2884,
+          "profiles": 1,
+          "sessions": 96,
+          "snapshotBytes": 123404,
+          "startupToFleetHelloMs": 54.025018,
+          "stateBytes": 123165,
+          "updateAck": {
+            "count": 96,
+            "maxMs": 15.276789,
+            "p50Ms": 5.0507255,
+            "p95Ms": 6.956335,
+            "p99Ms": 11.221416
+          },
+          "updates": 96
+        },
+        {
+          "brokerCpuMs": 500.0,
+          "brokerPeakRssKiB": 4100,
+          "completeDeliveryMs": 550.5727529999999,
+          "fullDeliveryAndDurabilityVerified": true,
+          "implementation": "baseline",
+          "incidents": 192,
+          "iteration": 7,
+          "nativeHostCpuMs": 100.0,
+          "nativeHostPeakRssKiB": 2820,
+          "profiles": 1,
+          "sessions": 96,
+          "snapshotBytes": 123404,
+          "startupToFleetHelloMs": 54.267765000000004,
+          "stateBytes": 123165,
+          "updateAck": {
+            "count": 96,
+            "maxMs": 9.82347,
+            "p50Ms": 5.520197,
+            "p95Ms": 6.959639999999999,
+            "p99Ms": 8.404168
+          },
+          "updates": 96
+        },
+        {
+          "brokerCpuMs": 330.0,
+          "brokerPeakRssKiB": 3868,
+          "completeDeliveryMs": 438.041152,
+          "fullDeliveryAndDurabilityVerified": true,
+          "implementation": "candidate",
+          "incidents": 192,
+          "iteration": 7,
+          "nativeHostCpuMs": 90.0,
+          "nativeHostPeakRssKiB": 2812,
+          "profiles": 1,
+          "sessions": 96,
+          "snapshotBytes": 123404,
+          "startupToFleetHelloMs": 55.240739,
+          "stateBytes": 123165,
+          "updateAck": {
+            "count": 96,
+            "maxMs": 7.596502,
+            "p50Ms": 4.2548025,
+            "p95Ms": 6.0913900000000005,
+            "p99Ms": 7.042371
+          },
+          "updates": 96
+        },
+        {
+          "brokerCpuMs": 2410.0,
+          "brokerPeakRssKiB": 81336,
+          "completeDeliveryMs": 1811.2214689999998,
+          "fullDeliveryAndDurabilityVerified": true,
+          "implementation": "baseline",
+          "incidents": 192,
+          "iteration": 1,
+          "nativeHostCpuMs": 1830.0,
+          "nativeHostPeakRssKiB": 46152,
+          "profiles": 16,
+          "sessions": 96,
+          "snapshotBytes": 126286,
+          "startupToFleetHelloMs": 111.281494,
+          "stateBytes": 126045,
+          "updateAck": {
+            "count": 96,
+            "maxMs": 23.834586,
+            "p50Ms": 12.008125,
+            "p95Ms": 16.543749,
+            "p99Ms": 17.48863
+          },
+          "updates": 96
+        },
+        {
+          "brokerCpuMs": 550.0,
+          "brokerPeakRssKiB": 27628,
+          "completeDeliveryMs": 1209.538333,
+          "fullDeliveryAndDurabilityVerified": true,
+          "implementation": "candidate",
+          "incidents": 192,
+          "iteration": 1,
+          "nativeHostCpuMs": 2020.0,
+          "nativeHostPeakRssKiB": 44980,
+          "profiles": 16,
+          "sessions": 96,
+          "snapshotBytes": 126286,
+          "startupToFleetHelloMs": 128.50515900000002,
+          "stateBytes": 126045,
+          "updateAck": {
+            "count": 96,
+            "maxMs": 28.933461,
+            "p50Ms": 4.836043999999999,
+            "p95Ms": 10.091807,
+            "p99Ms": 14.243571
+          },
+          "updates": 96
+        },
+        {
+          "brokerCpuMs": 530.0,
+          "brokerPeakRssKiB": 27372,
+          "completeDeliveryMs": 1165.1233510000002,
+          "fullDeliveryAndDurabilityVerified": true,
+          "implementation": "candidate",
+          "incidents": 192,
+          "iteration": 2,
+          "nativeHostCpuMs": 1930.0,
+          "nativeHostPeakRssKiB": 45092,
+          "profiles": 16,
+          "sessions": 96,
+          "snapshotBytes": 126286,
+          "startupToFleetHelloMs": 113.24633,
+          "stateBytes": 126045,
+          "updateAck": {
+            "count": 96,
+            "maxMs": 29.29546,
+            "p50Ms": 4.171253500000001,
+            "p95Ms": 8.080362000000001,
+            "p99Ms": 12.236608
+          },
+          "updates": 96
+        },
+        {
+          "brokerCpuMs": 2630.0,
+          "brokerPeakRssKiB": 78240,
+          "completeDeliveryMs": 1918.982905,
+          "fullDeliveryAndDurabilityVerified": true,
+          "implementation": "baseline",
+          "incidents": 192,
+          "iteration": 2,
+          "nativeHostCpuMs": 1740.0,
+          "nativeHostPeakRssKiB": 45972,
+          "profiles": 16,
+          "sessions": 96,
+          "snapshotBytes": 126286,
+          "startupToFleetHelloMs": 114.701583,
+          "stateBytes": 126045,
+          "updateAck": {
+            "count": 96,
+            "maxMs": 33.909987,
+            "p50Ms": 13.3208365,
+            "p95Ms": 26.288412,
+            "p99Ms": 32.346638
+          },
+          "updates": 96
+        },
+        {
+          "brokerCpuMs": 2930.0,
+          "brokerPeakRssKiB": 76220,
+          "completeDeliveryMs": 2083.3075339999996,
+          "fullDeliveryAndDurabilityVerified": true,
+          "implementation": "baseline",
+          "incidents": 192,
+          "iteration": 3,
+          "nativeHostCpuMs": 1740.0,
+          "nativeHostPeakRssKiB": 46480,
+          "profiles": 16,
+          "sessions": 96,
+          "snapshotBytes": 126286,
+          "startupToFleetHelloMs": 115.65458600000001,
+          "stateBytes": 126045,
+          "updateAck": {
+            "count": 96,
+            "maxMs": 35.237789,
+            "p50Ms": 13.952066,
+            "p95Ms": 25.223923,
+            "p99Ms": 33.485736
+          },
+          "updates": 96
+        },
+        {
+          "brokerCpuMs": 500.0,
+          "brokerPeakRssKiB": 27672,
+          "completeDeliveryMs": 1084.591342,
+          "fullDeliveryAndDurabilityVerified": true,
+          "implementation": "candidate",
+          "incidents": 192,
+          "iteration": 3,
+          "nativeHostCpuMs": 1850.0,
+          "nativeHostPeakRssKiB": 44900,
+          "profiles": 16,
+          "sessions": 96,
+          "snapshotBytes": 126286,
+          "startupToFleetHelloMs": 117.90110800000001,
+          "stateBytes": 126045,
+          "updateAck": {
+            "count": 96,
+            "maxMs": 8.93446,
+            "p50Ms": 4.2563495,
+            "p95Ms": 8.151056,
+            "p99Ms": 8.567229000000001
+          },
+          "updates": 96
+        },
+        {
+          "brokerCpuMs": 510.0,
+          "brokerPeakRssKiB": 28088,
+          "completeDeliveryMs": 1106.087439,
+          "fullDeliveryAndDurabilityVerified": true,
+          "implementation": "candidate",
+          "incidents": 192,
+          "iteration": 4,
+          "nativeHostCpuMs": 1840.0,
+          "nativeHostPeakRssKiB": 45048,
+          "profiles": 16,
+          "sessions": 96,
+          "snapshotBytes": 126286,
+          "startupToFleetHelloMs": 117.103182,
+          "stateBytes": 126045,
+          "updateAck": {
+            "count": 96,
+            "maxMs": 17.516766999999998,
+            "p50Ms": 4.4826005,
+            "p95Ms": 7.191001,
+            "p99Ms": 15.569331
+          },
+          "updates": 96
+        },
+        {
+          "brokerCpuMs": 2350.0,
+          "brokerPeakRssKiB": 73460,
+          "completeDeliveryMs": 1709.281647,
+          "fullDeliveryAndDurabilityVerified": true,
+          "implementation": "baseline",
+          "incidents": 192,
+          "iteration": 4,
+          "nativeHostCpuMs": 1740.0,
+          "nativeHostPeakRssKiB": 46412,
+          "profiles": 16,
+          "sessions": 96,
+          "snapshotBytes": 126286,
+          "startupToFleetHelloMs": 118.59016899999999,
+          "stateBytes": 126045,
+          "updateAck": {
+            "count": 96,
+            "maxMs": 18.656882,
+            "p50Ms": 12.1652555,
+            "p95Ms": 16.577567000000002,
+            "p99Ms": 17.648175
+          },
+          "updates": 96
+        },
+        {
+          "brokerCpuMs": 2460.0,
+          "brokerPeakRssKiB": 73308,
+          "completeDeliveryMs": 1758.777303,
+          "fullDeliveryAndDurabilityVerified": true,
+          "implementation": "baseline",
+          "incidents": 192,
+          "iteration": 5,
+          "nativeHostCpuMs": 1720.0,
+          "nativeHostPeakRssKiB": 46248,
+          "profiles": 16,
+          "sessions": 96,
+          "snapshotBytes": 126286,
+          "startupToFleetHelloMs": 109.569402,
+          "stateBytes": 126045,
+          "updateAck": {
+            "count": 96,
+            "maxMs": 27.674535,
+            "p50Ms": 12.110768,
+            "p95Ms": 17.835977999999997,
+            "p99Ms": 26.025561
+          },
+          "updates": 96
+        },
+        {
+          "brokerCpuMs": 500.0,
+          "brokerPeakRssKiB": 28236,
+          "completeDeliveryMs": 1028.334672,
+          "fullDeliveryAndDurabilityVerified": true,
+          "implementation": "candidate",
+          "incidents": 192,
+          "iteration": 5,
+          "nativeHostCpuMs": 1840.0,
+          "nativeHostPeakRssKiB": 44828,
+          "profiles": 16,
+          "sessions": 96,
+          "snapshotBytes": 126286,
+          "startupToFleetHelloMs": 108.427997,
+          "stateBytes": 126045,
+          "updateAck": {
+            "count": 96,
+            "maxMs": 9.082874,
+            "p50Ms": 4.470572499999999,
+            "p95Ms": 7.763866,
+            "p99Ms": 8.207729
+          },
+          "updates": 96
+        },
+        {
+          "brokerCpuMs": 670.0,
+          "brokerPeakRssKiB": 27284,
+          "completeDeliveryMs": 1408.955572,
+          "fullDeliveryAndDurabilityVerified": true,
+          "implementation": "candidate",
+          "incidents": 192,
+          "iteration": 6,
+          "nativeHostCpuMs": 2120.0,
+          "nativeHostPeakRssKiB": 44884,
+          "profiles": 16,
+          "sessions": 96,
+          "snapshotBytes": 126286,
+          "startupToFleetHelloMs": 112.460006,
+          "stateBytes": 126045,
+          "updateAck": {
+            "count": 96,
+            "maxMs": 109.064314,
+            "p50Ms": 5.1353355,
+            "p95Ms": 9.782716,
+            "p99Ms": 27.78651
+          },
+          "updates": 96
+        },
+        {
+          "brokerCpuMs": 2470.0,
+          "brokerPeakRssKiB": 74708,
+          "completeDeliveryMs": 1786.966625,
+          "fullDeliveryAndDurabilityVerified": true,
+          "implementation": "baseline",
+          "incidents": 192,
+          "iteration": 6,
+          "nativeHostCpuMs": 1800.0,
+          "nativeHostPeakRssKiB": 46564,
+          "profiles": 16,
+          "sessions": 96,
+          "snapshotBytes": 126286,
+          "startupToFleetHelloMs": 109.686679,
+          "stateBytes": 126045,
+          "updateAck": {
+            "count": 96,
+            "maxMs": 47.452732999999995,
+            "p50Ms": 11.644418,
+            "p95Ms": 17.454186,
+            "p99Ms": 30.161007
+          },
+          "updates": 96
+        },
+        {
+          "brokerCpuMs": 2630.0,
+          "brokerPeakRssKiB": 77260,
+          "completeDeliveryMs": 1941.3311279999998,
+          "fullDeliveryAndDurabilityVerified": true,
+          "implementation": "baseline",
+          "incidents": 192,
+          "iteration": 7,
+          "nativeHostCpuMs": 1920.0,
+          "nativeHostPeakRssKiB": 46256,
+          "profiles": 16,
+          "sessions": 96,
+          "snapshotBytes": 126286,
+          "startupToFleetHelloMs": 103.691552,
+          "stateBytes": 126045,
+          "updateAck": {
+            "count": 96,
+            "maxMs": 46.37646,
+            "p50Ms": 12.960853499999999,
+            "p95Ms": 23.296223,
+            "p99Ms": 30.507852
+          },
+          "updates": 96
+        },
+        {
+          "brokerCpuMs": 520.0,
+          "brokerPeakRssKiB": 25736,
+          "completeDeliveryMs": 1146.303,
+          "fullDeliveryAndDurabilityVerified": true,
+          "implementation": "candidate",
+          "incidents": 192,
+          "iteration": 7,
+          "nativeHostCpuMs": 1950.0,
+          "nativeHostPeakRssKiB": 44820,
+          "profiles": 16,
+          "sessions": 96,
+          "snapshotBytes": 126286,
+          "startupToFleetHelloMs": 109.78413300000001,
+          "stateBytes": 126045,
+          "updateAck": {
+            "count": 96,
+            "maxMs": 12.416955,
+            "p50Ms": 4.437994,
+            "p95Ms": 9.157103,
+            "p99Ms": 10.596696
+          },
+          "updates": 96
+        }
+      ],
+      "qualification": "All 28 runs executed against the exact final 0.26.0 candidate binary. Completion includes reading every profile back and comparing complete sessions/incidents; each source ACK is received and the final state file is compared. Unlike the Python harness this includes explicit snapshot RPC/readback work. Compare implementations within one harness, not raw timings across harnesses."
+    }
+  },
+  "interpretation": {
+    "decision": "Retain the shared immutable wire-image and contiguous-write implementation. Independent structural review by the parent found the framing/queue contract sound; complete functional, size, delivery, state and source evidence is retained here.",
+    "resourceEvidence": "The optimized Rust-reader 16-profile comparison cuts median broker CPU by about 79%, total native CPU by about 42%, broker peak RSS by about 64%, and complete delivery time by about 37%. Single-profile complete delivery improves about 17%. Serialized state/snapshot sizes remain identical.",
+    "tailEvidence": "At 16 profiles every paired Rust-reader p99 improved, with medians of per-run p95 17.84 to 8.15 ms and p99 30.16 to 12.24 ms. Maximum single ACK samples are not uniformly better: the candidate includes a 109.06 ms outlier versus the baseline overall maximum 47.45 ms. These maxima are disclosed, and no guaranteed worst-case latency claim is made.",
+    "differenceReason": "The initial Python harness has sixteen JSON reader threads competing within one interpreter; recipient-side scheduling/decoding can dominate observed tails. The native follow-up removes that shared interpreter and adds full explicit readbacks. This is a measurement-boundary diagnosis supported by both retained datasets, not proof that every part of their difference has one cause.",
+    "limits": "Medians are medians of seven per-run results, not pooled percentile estimates. Each per-run p50 is the ordinary sample median; p95 and p99 select sorted samples at zero-based floor((n-1)*p), with no interpolation. There are 96 update ACK samples per run. CPU counters have the Linux clock-tick resolution; peak RSS includes fixture setup. Fresh processes use normal OS caches, without physical cold-cache control. No Windows latency, memory, physical audio, authenticated account or owner-install acceptance is claimed. Native-host CPU may rise as faster fanout delivers more intermediate snapshots under unchanged coalescing; total native CPU decreases."
+  },
+  "validation": {
+    "fmt": {
+      "passed": true,
+      "command": "cargo +1.100.1 fmt --manifest-path native/constellation-monitor/Cargo.toml -- --check"
+    },
+    "linuxTests": {
+      "passed": true,
+      "unitTests": 30,
+      "realProcessTransportTests": 19,
+      "ignoredPerformanceHarnesses": 1,
+      "evidence": {
+        "path": "logs/native-upgrade/final-tests-v026.log",
+        "bytes": 5411,
+        "sha256": "0c62dcb44e2a3ec7f072b7fc2b65bec9925d184f22ea522c9299ae73705ae229"
+      },
+      "command": "cargo +1.100.1 test --locked --manifest-path native/constellation-monitor/Cargo.toml --all-targets"
+    },
+    "linuxClippy": {
+      "passed": true,
+      "evidence": {
+        "path": "logs/native-upgrade/final-clippy-linux.log",
+        "bytes": 200,
+        "sha256": "2f9b8b102ba05c9e7405b325e088a7b8fb5260aed3340eacc9cfa590458bfa4f"
+      },
+      "command": "cargo +1.100.1 clippy --locked --manifest-path native/constellation-monitor/Cargo.toml --all-targets -- -D warnings"
+    },
+    "windowsGnuClippy": {
+      "passed": true,
+      "evidence": {
+        "path": "logs/native-upgrade/final-clippy-windows.log",
+        "bytes": 1406,
+        "sha256": "e0a5a6edc63c643a31b1cf9d8739a4efc798b83331f0571e23fbe0db847d1003"
+      },
+      "command": "cargo +1.100.1 clippy --locked --target x86_64-pc-windows-gnu --manifest-path native/constellation-monitor/Cargo.toml --all-targets -- -D warnings",
+      "qualification": "Cross-target compilation/static checking only. Actual Windows execution remains a hosted release gate."
+    },
+    "specificRegressions": [
+      "Complete 16-profile/96-session/192-incident native fanout with Unicode and exact focus routing",
+      "Interrupted and partial output writes preserve the complete immutable frame",
+      "Exact 1,000,000-byte payload accepted, oversized output rejected before any byte is written",
+      "Shared snapshot clones retain immutable contents while the input JSON changes",
+      "Existing snapshot coalescing, direct backpressure, stale reader, durable duplicate, closure ordering and restart regressions retained"
+    ],
+    "nativeWindowsExecution": "Separate required hosted release gate; not inferred from Linux tests or Windows-GNU Clippy."
+  },
+  "reproduction": {
+    "baseline": "Build native/constellation-monitor at baselineCommit with Rust 1.100.1 and --release --locked. Retain the resulting executable as build/native/constellation-monitor-baseline-5f1b1032. The executed baseline was compiled in the canonical checkout before these edits, with no redundant clone.",
+    "candidate": "Build the final candidate with identical toolchain/profile/lockfile settings; CARGO_TARGET_DIR=build/native cargo +1.100.1 test --release --locked --manifest-path native/constellation-monitor/Cargo.toml --no-run",
+    "rustBenchmark": {
+      "command": "cargo +1.100.1 test --release --locked --manifest-path native/constellation-monitor/Cargo.toml native_fanout_measurement -- --ignored --nocapture",
+      "environment": {
+        "CARGO_TARGET_DIR": "<checkout>/build/native",
+        "CONSTELLATION_BENCH_BASELINE": "<checkout>/build/native/constellation-monitor-baseline-5f1b1032",
+        "CONSTELLATION_BENCH_CANDIDATE": "<checkout>/build/native/release/constellation-monitor",
+        "CONSTELLATION_BENCH_OUTPUT": "<checkout>/logs/native-upgrade/fanout-rust-final.json",
+        "CONSTELLATION_BENCH_ITERATIONS": "7"
+      },
+      "note": "Replace <checkout> with the canonical absolute checkout path and create logs/native-upgrade first. The ignored test is committed, manually runnable, and has no timing acceptance assertion. Linux procfs and getconf CLK_TCK provide resource counters."
+    },
+    "pythonBenchmark": "python3 native/constellation-monitor/tests/native_fanout_benchmark.py --baseline build/native/constellation-monitor-baseline-5f1b1032 --candidate build/native/release/constellation-monitor --iterations 7 --updates 96 --profiles 1 16 --output logs/native-upgrade/fanout-final.json",
+    "scheduling": "Run paired performance measurements without other CPU/disk-heavy work. Keep all failures/outliers. Pilot runs were used to validate harness behavior and are excluded from repeated summaries, not substituted for failed final samples."
+  },
+  "passed": true
+}

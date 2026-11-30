@@ -1,29 +1,43 @@
-# Current continuation: Project Constellation 0.25.0
+# Current continuation: Project Constellation 0.26.0
 
-Read `brain/v0.25.0/COMPASS.json`, `STATUS.json`, `HANDOFF.md`,
-`docs/v0.25.0-release-notes.md`, `docs/MONITOR-VERIFICATION.md`, the optimization
-and stack receipts, and the matching published release receipt first.
+Read `brain/v0.26.0/COMPASS.json`, `STATUS.json`, `HANDOFF.md`,
+`docs/v0.26.0-release-notes.md`, `docs/MONITOR-VERIFICATION.md`, the source-bound
+optimization/native/bridge receipts, and the matching published release receipt.
+The accepted release baseline is 0.25.0; this pass begins at main commit
+`5f1b103297f9f45cf9d9adb1d2c7876a0c7b5e6f`. GitHub and the existing Drive active
+checkpoint agree on the published baseline. Owner publication authorization
+remains in force.
 
-The accepted baseline is v0.24.0, commit
-`fc9a2322c6fb521f09f056d6f8208d6431fdfc07`. Its 15 GitHub assets and 24 live Wiki
-pages were verified before this work. Resolve the current version and source
-through the public repository, release receipts and completed hosted checks.
-The user explicitly requested another substantial improvement pass using
-multiple subagents and authorized release closeout.
+This release adds exact profile/provider controls, keyboard triage, stable
+same-context focus, scope-change batch cancellation and working settings links.
+It ships the existing runway reserve and scoped approval policy, then fixes
+checkpoint coalescing, confirmed save watermarks and navigation races. The
+browser bridge removes repeated UTF-8 buffers and fleet lookups, revalidates
+focus after asynchronous browser APIs and reports superseded observations.
+The native hub shares immutable wire frames while preserving complete snapshots,
+durable acknowledgement and all protocol limits.
 
-This candidate adds scoped bulk incident triage and profile drafts; repairs
-source timestamp/authority, uncertain delivery and reminder persistence;
-retains native closure ordering across restart and reconnect; and hardens
-managed-path setup plus the optional local recovery launcher. Preserve every
-existing project, browser, desktop and Computer Tools capability, Computer-Link
-source provenance and unrelated worktree edits.
+Preserve every existing project, capture, browser, desktop, Computer Tools and
+recovery capability. All retained workflow families remain required. Local code
+checks do not replace installed Chromium/Firefox, actual Windows transport,
+setup/repair/rollback and packaged desktop acceptance. Exact artifact/source
+receipts and live readbacks establish publication; this committed file alone
+does not claim a finished hosted run or account integration.
 
-Committed source records candidate evidence. The matching tag, completed
-hosted jobs, shipped-byte readbacks and live Wiki establish public release
-acceptance. Continue through those authorized publication steps.
-Physical sound, OS notification visibility, owner profile enrollment, signed-in
-account round trips, permanent Firefox signing and Windows publisher signing
-remain explicit prerelease boundaries.
+## Conversation runway and approval policy
+
+Read `docs/CONVERSATION-RUNWAY.md` before changing capacity or approval behavior.
+The live health planner reserves configurable closeout runway and requests
+local-only checkpoints as capacity escalates. Do not describe local persistence
+as a verified Drive backup or local estimates as provider token counts.
+
+The owner explicitly authorized scoped trusted-connector approval automation.
+It is gated by both the user's enabled setting and explicit acknowledgement;
+only GitHub/Google Drive prompts with an exact conversation-scope control may
+be approved automatically. A separately enabled one-time fallback may select
+only the exact Allow once control. Unknown connectors, account-wide grants and
+ambiguous prompts remain manual. Never submit a message or click provider Retry
+as part of approval recovery.
 
 ## Historical continuation records
 

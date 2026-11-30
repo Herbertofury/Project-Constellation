@@ -236,7 +236,10 @@ struct Sensor {
 }
 impl Sensor {
     fn new(runtime: &Runtime) -> Self {
-        let mut child = Command::new(env!("CARGO_BIN_EXE_constellation-monitor"))
+        Self::with_binary(runtime, env!("CARGO_BIN_EXE_constellation-monitor"))
+    }
+    fn with_binary(runtime: &Runtime, binary: &str) -> Self {
+        let mut child = Command::new(binary)
             .arg("native")
             .arg("--data-dir")
             .arg(&runtime.directory)
@@ -465,6 +468,241 @@ fn burst_observations_keep_a_paused_sensor_connected_and_preserve_incidents() {
     assert_eq!(current["health"]["connectedBrowsers"], 2);
     reader.shutdown(std::net::Shutdown::Both).unwrap();
     reading.join().unwrap();
+}
+
+#[test]
+fn full_profile_fanout_preserves_complete_snapshots_and_focus_routing() {
+    let runtime = Runtime::new();
+    let mut sensors = Vec::new();
+    for profile in 0..16 {
+        let mut sensor = Sensor::new(&runtime);
+        sensor.send(json!({"v":1,"id":"hello","op":"hello","client":{
+            "browser":"chrome","profileId":format!("profile-{profile}"),
+            "instanceId":"session","label":format!("Profile {profile} 🛰")}}));
+        assert_eq!(sensor.response("hello")["ok"], true);
+        sensors.push(sensor);
+    }
+    let clock = now_ms();
+    for (round, status) in ["error", "permission_required"].into_iter().enumerate() {
+        for profile in 0..sensors.len() {
+            for tab in 0..6 {
+                sensors[profile].send(json!({"v":1,"id":"event","op":"observe","event":{
+                    "tabId":tab,"documentId":format!("document-{profile}-{tab}"),"runId":"run",
+                    "url":format!("https://chatgpt.com/c/profile-{profile}-{tab}"),
+                    "title":format!("猫 profile {profile} tab {tab}"),"status":status,
+                    "reason":"Complete multi-profile evidence 🛰","observedAt":clock + round as u64}}));
+                let response = sensors[profile].response("event");
+                assert_eq!(response["ok"], true, "{response}");
+                // The fixture reads every frame but need not retain obsolete
+                // snapshots in its test-only unbounded channels. The final
+                // complete snapshot is compared for every profile below.
+                for sensor in &sensors {
+                    for update in sensor.output.try_iter() {
+                        assert_eq!(update["kind"], "snapshot");
+                        assert!(update.get("id").is_none());
+                    }
+                }
+            }
+        }
+    }
+    let expected = sensors[0].snapshot();
+    assert_eq!(expected["clients"].as_array().unwrap().len(), 16);
+    assert_eq!(expected["sessions"].as_array().unwrap().len(), 96);
+    assert_eq!(expected["incidents"].as_array().unwrap().len(), 192);
+    for sensor in &mut sensors {
+        let snapshot = sensor.snapshot();
+        assert_eq!(snapshot["health"]["connectedBrowsers"], 16);
+        assert_eq!(snapshot["sessions"], expected["sessions"]);
+        assert_eq!(snapshot["incidents"], expected["incidents"]);
+        assert_eq!(snapshot["revision"], expected["revision"]);
+    }
+    sensors[0].send(json!({"v":1,"id":"focus-last","op":"focus",
+        "sessionId":"chrome:profile-15:session:5"}));
+    assert_eq!(sensors[0].response("focus-last")["data"]["routed"], true);
+    let focus = sensors[15].wait_for(|value| value["kind"] == "focus");
+    assert_eq!(focus["data"]["tabId"], 5);
+    assert_eq!(focus["data"]["documentId"], "document-15-5");
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+#[ignore = "paired performance measurement requires explicit baseline/candidate executables"]
+fn native_fanout_measurement() {
+    let baseline = std::env::var("CONSTELLATION_BENCH_BASELINE").unwrap();
+    let candidate = std::env::var("CONSTELLATION_BENCH_CANDIDATE").unwrap();
+    let output = PathBuf::from(std::env::var("CONSTELLATION_BENCH_OUTPUT").unwrap());
+    let iterations: usize = std::env::var("CONSTELLATION_BENCH_ITERATIONS")
+        .unwrap_or_else(|_| "7".into())
+        .parse()
+        .unwrap();
+    assert!((1..=20).contains(&iterations));
+    let ticks: f64 = String::from_utf8(
+        Command::new("getconf")
+            .arg("CLK_TCK")
+            .output()
+            .unwrap()
+            .stdout,
+    )
+    .unwrap()
+    .trim()
+    .parse()
+    .unwrap();
+    let usage = |pid: u32| {
+        let stat = fs::read_to_string(format!("/proc/{pid}/stat")).unwrap();
+        let fields: Vec<_> = stat
+            .rsplit_once(')')
+            .unwrap()
+            .1
+            .split_whitespace()
+            .collect();
+        let cpu = (fields[11].parse::<f64>().unwrap() + fields[12].parse::<f64>().unwrap())
+            * 1000.0
+            / ticks;
+        let status = fs::read_to_string(format!("/proc/{pid}/status")).unwrap();
+        let rss: u64 = status
+            .lines()
+            .find_map(|line| line.strip_prefix("VmHWM:"))
+            .unwrap()
+            .split_whitespace()
+            .next()
+            .unwrap()
+            .parse()
+            .unwrap();
+        (cpu, rss)
+    };
+    let percentiles = |mut values: Vec<f64>| {
+        values.sort_by(f64::total_cmp);
+        let count = values.len();
+        json!({"count":count,"p50Ms":(values[(count-1)/2]+values[count/2])/2.0,
+            "p95Ms":values[(count-1)*95/100],"p99Ms":values[(count-1)*99/100],"maxMs":values[count-1]})
+    };
+    let mut results = Vec::new();
+    for profiles in [1, 16] {
+        for iteration in 0..iterations {
+            let order = if iteration % 2 == 0 {
+                [("baseline", &baseline), ("candidate", &candidate)]
+            } else {
+                [("candidate", &candidate), ("baseline", &baseline)]
+            };
+            for (implementation, binary) in order {
+                let runtime = Runtime {
+                    directory: output
+                        .parent()
+                        .unwrap()
+                        .join(format!("fanout-rust-{}", platform::random_hex(12).unwrap())),
+                    idle_grace_ms: 100,
+                };
+                let started = Instant::now();
+                let mut sensors: Vec<Sensor> = (0..profiles)
+                    .map(|profile| {
+                        let mut sensor = Sensor::with_binary(&runtime, binary);
+                        sensor.send(json!({"v":1,"id":"hello","op":"hello","client":{
+                        "browser":"chrome","profileId":format!("profile-{profile}"),
+                        "instanceId":"session","label":format!("Profile {profile} 🛰")}}));
+                        assert_eq!(sensor.response("hello")["ok"], true);
+                        sensor
+                    })
+                    .collect();
+                let startup_ms = started.elapsed().as_secs_f64() * 1000.0;
+                let broker_pid = runtime.endpoint()["pid"].as_u64().unwrap() as u32;
+                let mut clock = now_ms() - 10_000;
+                let mut events: Vec<Value> = (0..96).map(|tab| json!({
+                    "tabId":tab,"documentId":format!("document-{tab}"),"runId":format!("run-{tab}"),
+                    "url":format!("https://chatgpt.com/c/complete-{tab}"),"title":format!("猫 complete session {tab} 🛰"),
+                    "status":"error","reason":"Complete native fleet evidence","observedAt":clock})).collect();
+                for status in ["error", "permission_required"] {
+                    for (tab, event) in events.iter_mut().enumerate() {
+                        clock += 1;
+                        event["status"] = json!(status);
+                        event["observedAt"] = json!(clock);
+                        sensors[tab % profiles]
+                            .send(json!({"v":1,"id":"event","op":"observe","event":event}));
+                        assert_eq!(sensors[tab % profiles].response("event")["ok"], true);
+                        for sensor in &sensors {
+                            for value in sensor.output.try_iter() {
+                                assert_eq!(value["kind"], "snapshot");
+                                assert!(value.get("id").is_none());
+                            }
+                        }
+                    }
+                }
+                for sensor in &mut sensors {
+                    let snapshot = sensor.snapshot();
+                    assert_eq!(snapshot["sessions"].as_array().unwrap().len(), 96);
+                    assert_eq!(snapshot["incidents"].as_array().unwrap().len(), 192);
+                    assert_eq!(snapshot["health"]["connectedBrowsers"], profiles);
+                }
+                let before = usage(broker_pid);
+                let before_hosts: Vec<_> = sensors
+                    .iter()
+                    .map(|sensor| usage(sensor.child.id()))
+                    .collect();
+                let started = Instant::now();
+                let mut latencies = Vec::new();
+                for (tab, event) in events.iter_mut().enumerate() {
+                    clock += 1;
+                    event["observedAt"] = json!(clock);
+                    event["reason"] = json!(format!("Complete updated evidence {tab} 🛰"));
+                    let sent = Instant::now();
+                    sensors[tab % profiles]
+                        .send(json!({"v":1,"id":"event","op":"observe","event":event}));
+                    let response = sensors[tab % profiles].response("event");
+                    latencies.push(sent.elapsed().as_secs_f64() * 1000.0);
+                    assert_eq!(response["ok"], true);
+                    assert_eq!(response["data"]["changed"], true);
+                    for sensor in &sensors {
+                        for value in sensor.output.try_iter() {
+                            assert_eq!(value["kind"], "snapshot");
+                            assert!(value.get("id").is_none());
+                        }
+                    }
+                }
+                // Explicit readbacks include all delivery and parsing work in
+                // completion. No timing assertion is imposed on shared CI.
+                let expected = sensors[0].snapshot();
+                for sensor in &mut sensors {
+                    let actual = sensor.snapshot();
+                    assert_eq!(actual["sessions"], expected["sessions"]);
+                    assert_eq!(actual["incidents"], expected["incidents"]);
+                    assert_eq!(actual["revision"], expected["revision"]);
+                    assert_eq!(actual["health"]["connectedBrowsers"], profiles);
+                }
+                let complete_ms = started.elapsed().as_secs_f64() * 1000.0;
+                let after = usage(broker_pid);
+                let after_hosts: Vec<_> = sensors
+                    .iter()
+                    .map(|sensor| usage(sensor.child.id()))
+                    .collect();
+                let saved: Value = serde_json::from_slice(
+                    &fs::read(runtime.directory.join("state.json")).unwrap(),
+                )
+                .unwrap();
+                assert_eq!(saved["sessions"], expected["sessions"]);
+                assert_eq!(saved["incidents"], expected["incidents"]);
+                let result = json!({"implementation":implementation,"iteration":iteration+1,"profiles":profiles,
+                    "updates":96,"sessions":96,"incidents":192,"completeDeliveryMs":complete_ms,
+                    "startupToFleetHelloMs":startup_ms,"updateAck":percentiles(latencies),
+                    "brokerCpuMs":after.0-before.0,"brokerPeakRssKiB":after.1,
+                    "nativeHostCpuMs":before_hosts.iter().zip(&after_hosts).map(|(before,after)|after.0-before.0).sum::<f64>(),
+                    "nativeHostPeakRssKiB":after_hosts.iter().map(|after|after.1).sum::<u64>(),
+                    "snapshotBytes":serde_json::to_vec(&expected).unwrap().len(),
+                    "stateBytes":fs::metadata(runtime.directory.join("state.json")).unwrap().len(),
+                    "fullDeliveryAndDurabilityVerified":true});
+                println!("{result}");
+                results.push(result);
+                for sensor in &mut sensors {
+                    drop(sensor.input.take());
+                }
+                for sensor in &mut sensors {
+                    sensor.close_pipe();
+                }
+                runtime.wait_stopped();
+                fs::write(&output, serde_json::to_vec_pretty(&json!({"schema":"constellation-native-rust-fanout-measurement-v1",
+                    "note":"Rust readers parse complete frames concurrently without Python GIL contention. Completion includes explicit full snapshot readbacks. Fresh processes use normal OS caches; Linux resource counters only. Medians and tails require paired interpretation, no Windows or physical-cold-cache claims.",
+                    "runs":results})).unwrap()).unwrap();
+            }
+        }
+    }
 }
 
 #[test]

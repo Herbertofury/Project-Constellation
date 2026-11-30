@@ -10,6 +10,28 @@ context.initialize(runtime,{webContents:shell,isDestroyed:()=>false},{webContent
 await test('IPC rejects foreign frame even when webContents matches',async()=>{await assert.rejects(handlers.get('cc:bootstrap')({sender:chat,senderFrame:{...frame}},{chatId:'test'}),/Untrusted/);});
 await test('IPC rejects login/foreign origins for local calls',async()=>{frame.url='https://accounts.google.com/';await assert.rejects(handlers.get('cc:bootstrap')({sender:chat,senderFrame:frame},{chatId:'test'}),/origin/);frame.url='https://chatgpt.com/c/test';});
 await test('chat manifest cannot offer permission escalation',async()=>{const bootstrap=await handlers.get('cc:bootstrap')({sender:chat,senderFrame:frame},{chatId:'test'});assert.equal(bootstrap.tools.some(t=>t.name==='set_config_value'),false);});
+await test('main IPC and sandboxed chat context report the packaged release version',async()=>{
+ const expected=nativeRequire('../package.json').version;
+ const event={sender:chat,senderFrame:frame};
+ const bootstrap=await handlers.get('cc:bootstrap')(event,{chatId:'version'});
+ const status=await handlers.get('cc:status')(event);
+ assert.equal(bootstrap.version,expected);assert.equal(status.version,expected);
+ const preloadFile=fileURLToPath(new URL('../electron/chat-preload.cjs',import.meta.url));
+ const preloadSource=fs.readFileSync(preloadFile,'utf8');
+ const preload=vm.createContext({
+  require:name=>{assert.equal(name,'electron','Sandboxed preload must not require Node or package files');return{ipcRenderer:{on(){},invoke:async()=>({ok:true})}};},
+  location:new URL(frame.url),document:{readyState:'loading',documentElement:null,addEventListener(){}},window:{addEventListener(){}},
+  MutationObserver:class{observe(){}},URL,setTimeout,clearTimeout,
+ });
+ assert.match(preloadSource,/\}\)\(\);\s*$/);
+ vm.runInContext(preloadSource.replace(/\}\)\(\);\s*$/,'globalThis.renderContext=contextText;})();'),preload,{filename:preloadFile});
+ for(const version of [bootstrap.version,'1.2.3-test']){
+  const message=preload.renderContext({...bootstrap,version});
+  const data=JSON.parse(message.split('\n')[1]);
+  assert.equal(data.companionVersion,version,'Chat context must retain the version supplied by trusted main IPC');
+  assert.equal(data.nonce,bootstrap.nonce);assert.deepEqual(data.tools,JSON.parse(JSON.stringify(bootstrap.tools)));
+ }
+});
 await test('production main ledger suppresses concurrent identical execution',async()=>{const bootstrap=await handlers.get('cc:bootstrap')({sender:chat,senderFrame:frame},{chatId:'test'});const call={id:'main-fixture',nonce:bootstrap.nonce,tool:'ping',args:{}};const before=calls;await Promise.all(Array.from({length:10},()=>context.testChatCall('test',call)));assert.equal(calls-before,1);});
 await test('Off is enforced in main, not only renderer',async()=>{runtime.config.localToolMode='off';await assert.rejects(context.testChatCall('test',{id:'off',tool:'ping'}),/Off/);runtime.config.localToolMode='auto';});
 await test('removing final selected root leaves no roots',async()=>{const response=await handlers.get('cc-shell:remove-root')({sender:shell,senderFrame:shellFrame},{root:'/chosen/project'});assert.equal(response.allowedRoots.length,0);});

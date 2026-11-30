@@ -9,7 +9,9 @@
   const UNAVAILABLE = new Set(['closed','suspended','discarded','frozen','sensor-offline','reconnecting']);
   const rendered={sessions:new Map(),incidents:new Map()};
   let state={attention:null,monitor:null},available={attention:false,monitor:false},filter='all',resolved=false,reloadQueued=false,reloadWork=null,toastTimer;
-  let derivedSessions=null,derivedIncidents=null;
+  let derivedSessions=null,derivedIncidents=null,visibleSessions=[];
+  let providerLabels=new Map();
+  const scopeOptions={profiles:'',providers:''};
   const selectedIncidents=new Map();
   let visibleIncidents=[],bulkRunning=false,bulkStop=false,bulkProgress=null,profileDraft=null,profileSaving=false,profileNotice='',profileConfigEpoch=0,deadlineTimer;
   const node=(tag,className,content)=>{const el=document.createElement(tag);if(className)el.className=className;if(content!==undefined)el.textContent=content;return el;};
@@ -44,11 +46,79 @@
   }
   function currentBrowser(){return state.monitor?.config?.browser||'chrome';}
   function hubConnected(){return available.monitor&&Boolean(state.monitor?.connected);}
+  function profileKey(row){return row.source==='local'||row.clientId&&row.clientId===state.monitor?.clientId?'this-browser':row.clientId?`client:${row.clientId}`:'unidentified';}
   function searchMatcher(){
-    const query=$('searchAgents').value.trim().toLowerCase(),browser=$('browserFilter').value;
-    return row=>(browser==='all'||row.browser===browser)&&(!query||[row.title,row.reason,row.status,row.kind,browserName(row.browser),row.profile,providerLabel(row.url),row.url].join(' ').toLowerCase().includes(query));
+    const query=$('searchAgents').value.trim().toLowerCase(),browser=$('browserFilter').value,profile=$('profileFilter').value||'all',provider=$('providerFilter').value||'all';
+    return row=>(browser==='all'||row.browser===browser)&&(profile==='all'||profileKey(row)===profile)&&(provider==='all'||providerLabel(row.url)===provider)&&(!query||[row.title,row.reason,row.status,row.kind,browserName(row.browser),row.profile,providerLabel(row.url),row.url].join(' ').toLowerCase().includes(query));
+  }
+  function syncScopeOptions(id,name,options,allLabel){
+    const select=$(id),selected=select.value||'all';
+    // A vanished source must never silently widen an active profile/provider
+    // scope. Retain its selection until the user explicitly changes the view.
+    if(selected!=='all'&&!options.some(option=>option.value===selected))options.push({value:selected,label:'Selected source · no current observations'});
+    const signature=JSON.stringify(options);
+    if(scopeOptions[name]===signature)return;
+    scopeOptions[name]=signature;
+    select.replaceChildren(...[{value:'all',label:allLabel},...options].map(item=>{const option=node('option','',item.label);option.value=item.value;option.title=item.title||item.label;return option;}));
+    select.value=selected;
+  }
+  function renderScopes(rows,items){
+    const profiles=new Map(),providers=new Set(),nextProviderLabels=new Map(),own=state.monitor?.config;
+    const add=(key,browser,label)=>{if(!profiles.has(key))profiles.set(key,{value:key,browser,label:label||browserName(browser),chats:0,attention:0});};
+    const addProvider=url=>{let label=nextProviderLabels.get(url);if(label===undefined){label=providerLabel(url);nextProviderLabels.set(url,label);}providers.add(label);};
+    add('this-browser',currentBrowser(),own?.label||'This browser');
+    for(const client of state.monitor?.snapshot?.clients||[])add(profileKey(client),client.browser,client.label);
+    for(const row of rows){const key=profileKey(row);add(key,row.browser,row.profile);profiles.get(key).chats++;addProvider(row.url);}
+    for(const item of items){const key=profileKey(item);add(key,item.browser,item.profile);if(activeIncident(item))profiles.get(key).attention++;addProvider(item.url);}
+    // Reuse only URL-derived labels. Rebuilding from the complete current model
+    // evicts removed URLs and includes hidden/resolved rows without retaining
+    // prior snapshots or parsing the same session/incident URL multiple times.
+    providerLabels=nextProviderLabels;
+    const names=new Map();
+    for(const item of profiles.values()){item.name=`${item.label} · ${browserName(item.browser)}`;if(!names.has(item.name))names.set(item.name,[]);names.get(item.name).push(item.value);}
+    const disambiguate=item=>{
+      const peers=names.get(item.name);if(peers.length<2)return '';
+      if(item.value==='this-browser')return ' · this profile';
+      // Instance suffixes can be identical across profiles. Grow the suffix
+      // until it distinguishes the actual identities in this label group.
+      let length=Math.min(8,item.value.length);
+      while(length<item.value.length&&peers.some(value=>value!==item.value&&value.slice(-length)===item.value.slice(-length)))length++;
+      return ` · ${item.value.slice(-length)}`;
+    };
+    const options=[...profiles.values()].sort((a,b)=>a.name.localeCompare(b.name)||a.value.localeCompare(b.value)).map(item=>({value:item.value,
+      label:`${item.name}${disambiguate(item)} · ${item.chats} chats${item.attention?` · ${item.attention} need attention`:''}`,
+      title:`${item.name}. ${item.value==='this-browser'?'Current browser profile':item.value}. Labels do not verify signed-in provider identities.`}));
+    syncScopeOptions('profileFilter','profiles',options,'All profiles');
+    syncScopeOptions('providerFilter','providers',[...providers].sort().map(value=>({value,label:value})),'All providers');
+  }
+  function updateScopeSummary(){
+    $('scopeSummary').textContent=`${visibleSessions.length} of ${sessions().length} chats · ${visibleIncidents.length} incidents shown`;
+    $('clearFilters').hidden=!$('searchAgents').value.trim()&&['browserFilter','profileFilter','providerFilter','inboxFilter'].every(id=>!$(id).value||$(id).value==='all')&&filter==='all'&&!resolved;
+    $('nextIncident').disabled=!visibleIncidents.some(item=>activeIncident(item)&&!item.acknowledgedAt&&!(item.snoozedUntil>Date.now())&&item.connected!==false);
+  }
+  function focusNextIncident(reverse=false){
+    const targets=visibleIncidents.filter(item=>activeIncident(item)&&!item.acknowledgedAt&&!(item.snoozedUntil>Date.now())&&item.connected!==false).map(item=>rendered.incidents.get(incidentKey(item))?.open).filter(control=>control&&!control.disabled);
+    if(!targets.length){tell('No available pending incidents in this view.');return;}
+    const index=targets.indexOf(document.activeElement),next=targets[index<0?(reverse?targets.length-1:0):(index+(reverse?-1:1)+targets.length)%targets.length];
+    next.focus();next.scrollIntoView?.({block:'nearest'});
   }
   function reconcileRows(target,name,entries){
+    const focused=document.activeElement;
+    let restore,focusedRow=focused;
+    while(focusedRow&&focusedRow.parentNode!==target)focusedRow=focusedRow.parentNode;
+    // Look up an owner only for an action actually focused inside this list.
+    // Rows already retain their actions; no per-control ownership wrappers or
+    // parallel ownership index are needed for an unfocused complete refresh.
+    if(focusedRow){
+      for(const previous of rendered[name].values())if(previous.element===focusedRow){
+        const next=entries.find(entry=>entry.key===previous.key);
+        if(next&&next!==previous&&sameContext(previous.item,next.item)){
+          for(const action of ['selection','open','acknowledge','snooze'])if(previous[action]===focused){restore=next[action];break;}
+        }
+        break;
+      }
+    }
+    const restoreFocus=()=>{if(restore&&!restore.disabled)restore.focus({preventScroll:true});};
     // Most observations keep the same complete row order. Replace only changed
     // rows in that case, preserving every other node without rebuilding the
     // membership set or moving focused controls.
@@ -61,10 +131,11 @@
       }
       if(stable){
         for(const [previous,next] of replacements){target.replaceChild(next.element,previous.element);rendered[name].set(next.key,next);}
+        restoreFocus();
         return;
       }
     }
-    const desired=new Set(entries.map(entry=>entry.element)),focused=document.activeElement;
+    const desired=new Set(entries.map(entry=>entry.element));
     for(const child of [...target.children])if(!desired.has(child))target.removeChild(child);
     let cursor=target.firstChild;
     const next=new Map();
@@ -76,19 +147,31 @@
     while(cursor){const following=cursor.nextSibling;target.removeChild(cursor);cursor=following;}
     rendered[name]=next;
     if(focused?.isConnected&&document.activeElement!==focused&&target.contains(focused))focused.focus({preventScroll:true});
+    restoreFocus();
   }
-  function reuseRow(name,key,fields,item){
-    const existing=rendered[name].get(key);
-    if(!existing||fields.length!==existing.fields.length||!fields.every((value,index)=>value===existing.fields[index]))return null;
+  function sameContext(a,b){return a.documentId===b.documentId&&a.runId===b.runId&&a.url===b.url&&a.sessionId===b.sessionId&&a.clientId===b.clientId&&a.firstSeenAt===b.firstSeenAt;}
+  function samePresentation(a,b){return sameContext(a,b)&&a.id===b.id&&a.source===b.source&&a.title===b.title&&a.reason===b.reason&&a.browser===b.browser&&a.profile===b.profile&&a.connected===b.connected;}
+  // Normalization finishes before a model is published. Retain that immutable
+  // item once, rather than allocating a duplicate field array on every refresh.
+  // Time- and policy-derived display values remain explicit: comparing two old
+  // snooze timestamps at today's clock would miss an expired rendered label.
+  function reuseSession(key,item,ageText){
+    const existing=rendered.sessions.get(key);
+    if(!existing||existing.ageText!==ageText||!samePresentation(existing.item,item)||existing.item.status!==item.status)return null;
     existing.item=item;
-    existing.fields=fields;
+    return existing;
+  }
+  function reuseIncident(key,item,ageText,canEdit,deliveryText,snoozeDeadline){
+    const existing=rendered.incidents.get(key),previous=existing?.item;
+    if(!existing||existing.ageText!==ageText||existing.canEdit!==canEdit||existing.deliveryText!==deliveryText||existing.snoozeDeadline!==snoozeDeadline||!samePresentation(previous,item)||previous.kind!==item.kind||previous.label!==item.label||previous.severity!==item.severity||previous.sourceClosed!==item.sourceClosed||Boolean(previous.resolvedAt)!==Boolean(item.resolvedAt)||Boolean(previous.acknowledgedAt)!==Boolean(item.acknowledgedAt))return null;
+    existing.item=item;
     return existing;
   }
   function normalizeSession(row,source){
     return {...row,id:row.sessionId||row.key,source,browser:source==='native'?row.browser:currentBrowser(),
       title:String(row.title||'Untitled chat'),url:String(row.url||''),
       status:String(row.kind||row.status||'unknown'),rawStatus:row.status,connected:(source==='native'?hubConnected():available.attention)&&row.connected!==false&&!row.suspended&&!UNAVAILABLE.has(row.status),
-      updatedAt:Number(row.observedAt||row.updatedAt)||0,profile:row.profileLabel||'',reason:row.reason||''};
+      updatedAt:Number(row.observedAt||row.updatedAt)||0,profile:source==='local'?state.monitor?.config?.label||'':row.profileLabel||'',reason:row.reason||''};
   }
   function sessions(){
     if(derivedSessions)return derivedSessions;
@@ -139,13 +222,13 @@
       for(const group of nativeKeys.values())group.indices.sort((a,b)=>(native[a].firstSeenAt||0)-(native[b].firstSeenAt||0));
       for(const item of (state.attention?.incidents||[]).filter(x=>x.sourceId==='local').sort((a,b)=>(a.firstSeenAt||0)-(b.firstSeenAt||0))){
         const key=identity({...item,clientId:state.monitor.clientId,sessionId:state.monitor.clientId+':'+item.tabId});
-        const group=key&&nativeKeys.get(key),matched=group&&group.used<group.indices.length,row={...item,source:'local',browser:currentBrowser(),connected:available.attention&&!item.suspended&&!item.sourceClosed};
+        const group=key&&nativeKeys.get(key),matched=group&&group.used<group.indices.length,row={...item,source:'local',browser:currentBrowser(),profile:state.monitor?.config?.label||'',connected:available.attention&&!item.suspended&&!item.sourceClosed};
         if(!matched)native.push(row);
         else {const index=group.indices[group.used++];if(!hubConnected())native[index]=row;}
       }
       return derivedIncidents=native;
     }
-    return derivedIncidents=(state.attention?.incidents||[]).filter(x=>x.sourceId==='local').map(x=>({...x,source:'local',browser:currentBrowser(),connected:available.attention&&!x.suspended&&!x.sourceClosed}));
+    return derivedIncidents=(state.attention?.incidents||[]).filter(x=>x.sourceId==='local').map(x=>({...x,source:'local',browser:currentBrowser(),profile:state.monitor?.config?.label||'',connected:available.attention&&!x.suspended&&!x.sourceClosed}));
   }
   function activeIncident(item){return !item.resolvedAt&&!item.sourceClosed&&item.kind!=='completed';}
   const incidentKey=item=>JSON.stringify([item.source,item.id]);
@@ -168,7 +251,10 @@
       if(entry.element.classList.contains('selected')!==checked)entry.element.classList.toggle('selected',checked);
     }
   }
-  function clearSelection(){selectedIncidents.clear();renderBulkControls();}
+  function clearSelection(stopPending=false){
+    if(stopPending&&bulkRunning&&!bulkStop){bulkStop=true;tell('View changed. Requests already sent will finish; remaining batch work will stop.');}
+    selectedIncidents.clear();renderBulkControls();
+  }
   async function triageSelected(action){
     if(bulkRunning)return;
     const targets=visibleIncidents.filter(item=>selectedIncidents.has(incidentKey(item))&&activeIncident(item)&&incidentEditable(item)).map(item=>({key:incidentKey(item),context:incidentContext(item),title:item.title||'Agent chat'}));
@@ -227,20 +313,20 @@
     const target=$('incidentList');
     if(!visible.length){
       rendered.incidents.clear();target.replaceChildren();
-      const narrowed=view!=='all'||$('searchAgents').value.trim()||$('browserFilter').value!=='all';
+      const narrowed=view!=='all'||$('searchAgents').value.trim()||['browserFilter','profileFilter','providerFilter'].some(id=>$(id).value&&$(id).value!=='all');
       const empty=node('div','empty-state');empty.append(icon('check','empty-icon'),node('h3','',narrowed?'No incidents match this view':!available.attention?'Live monitoring is unavailable':sessions().length?'Nothing needs your attention':'Ready when your agents are'));
-      empty.append(node('p','',narrowed?'Change the inbox, browser or search filter to see other incidents.':!available.attention?'Refresh to reconnect. Last known observations stay visible until fresh status is available.':sessions().length?'No current problem has been reported by connected sensors. Unavailable tabs are shown separately below.':'Open a supported chat in this browser. Constellation will show observed activity and raise an alert when the chat needs you.'));
-      target.append(empty);renderBulkControls();return;
+      empty.append(node('p','',narrowed?'Change the inbox, profile, provider, browser or search filter to see other incidents.':!available.attention?'Refresh to reconnect. Last known observations stay visible until fresh status is available.':sessions().length?'No current problem has been reported by connected sensors. Unavailable tabs are shown separately below.':'Open a supported chat in this browser. Constellation will show observed activity and raise an alert when the chat needs you.'));
+      target.append(empty);renderBulkControls();updateScopeSummary();return;
     }
     const entries=[];
     for(const item of visible){
       const key=incidentKey(item);
       const canEdit=incidentEditable(item)&&!bulkRunning;
       const delivery=deliverySummary(item);
-      const fields=[item.id,item.source,item.sessionId,item.kind,item.title,item.label,item.reason,item.severity,item.browser,item.profile,item.connected,item.sourceClosed,Boolean(item.resolvedAt),Boolean(item.acknowledgedAt),item.snoozedUntil>Date.now()?item.snoozedUntil:0,age(item.firstSeenAt),canEdit,delivery];
-      const existing=reuseRow('incidents',key,fields,item);
+      const snoozeDeadline=item.snoozedUntil>Date.now()?item.snoozedUntil:0,ageText=age(item.firstSeenAt);
+      const existing=reuseIncident(key,item,ageText,canEdit,delivery,snoozeDeadline);
       if(existing){entries.push(existing);continue;}
-      const entry={key,fields,item,element:null};
+      const entry={key,item,element:null,ageText,canEdit,deliveryText:delivery,snoozeDeadline};
       const card=node('article',`incident ${activeIncident(item)?'selectable':''} ${item.severity!=='critical'?'warning':''} ${item.resolvedAt?'resolved':item.acknowledgedAt?'acknowledged':''}`);
       if(activeIncident(item)){
         const select=node('input','incident-select');select.type='checkbox';select.checked=selectedIncidents.has(key);select.disabled=!canEdit;select.setAttribute('aria-label',`Select ${item.title||'agent chat'} incident`);
@@ -251,36 +337,36 @@
       const copy=node('div','incident-copy'),heading=node('h3','',item.title||'Agent chat');heading.append(node('span','issue-label',item.resolvedAt?'Resolved':item.label||ISSUE[item.kind]||'Needs attention'));copy.append(heading,node('p','',item.reason||'Open this chat to inspect the current provider state.'));
       const meta=node('div','incident-meta');meta.append(node('span','',browserName(item.browser)));
       for(const value of [item.profile,item.acknowledgedAt?'Acknowledged':item.snoozedUntil>Date.now()?`Snoozed until ${new Date(item.snoozedUntil).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}`:'',item.connected===false?'Source unavailable':''].filter(Boolean)){meta.append(node('span','meta-dot'),node('span','',value));}
-      copy.append(meta);top.append(copy,node('span','incident-age',age(item.firstSeenAt)));card.append(top);
+      copy.append(meta);top.append(copy,node('span','incident-age',ageText));card.append(top);
       if(delivery)card.append(node('p','incident-delivery',delivery));
-      if(!item.resolvedAt){const actions=node('div','incident-actions');const open=button(item.kind==='permission_required'?'Review permission':'Open chat','button quiet',()=>runAction(()=>focus(entry.item)));open.append(icon('open'));open.disabled=item.connected===false||item.sourceClosed;actions.append(open);
-        if(!item.acknowledgedAt){const acknowledge=button('Acknowledge','text-button',()=>{if(!bulkRunning)return runAction(()=>send(entry.item.source==='native'?'PC_MONITOR_ACK':'PC_ATTENTION_ACK',{id:entry.item.id}),'Incident acknowledged.');});acknowledge.disabled=!canEdit;actions.append(acknowledge);}
-        const snooze=button('Snooze 10 min','text-button',()=>{if(!bulkRunning)return runAction(()=>send(entry.item.source==='native'?'PC_MONITOR_SNOOZE':'PC_ATTENTION_SNOOZE',{id:entry.item.id,minutes:10}),'Alert snoozed for 10 minutes.');});snooze.disabled=!canEdit;actions.append(snooze);card.append(actions);}
+      if(!item.resolvedAt){const actions=node('div','incident-actions');const open=button(item.kind==='permission_required'?'Review permission':'Open chat','button quiet',()=>runAction(()=>focus(entry.item)));open.append(icon('open'));open.disabled=item.connected===false||item.sourceClosed;entry.open=open;actions.append(open);
+        if(!item.acknowledgedAt){const acknowledge=button('Acknowledge','text-button',()=>{if(!bulkRunning)return runAction(()=>send(entry.item.source==='native'?'PC_MONITOR_ACK':'PC_ATTENTION_ACK',{id:entry.item.id}),'Incident acknowledged.');});acknowledge.disabled=!canEdit;entry.acknowledge=acknowledge;actions.append(acknowledge);}
+        const snooze=button('Snooze 10 min','text-button',()=>{if(!bulkRunning)return runAction(()=>send(entry.item.source==='native'?'PC_MONITOR_SNOOZE':'PC_ATTENTION_SNOOZE',{id:entry.item.id,minutes:10}),'Alert snoozed for 10 minutes.');});snooze.disabled=!canEdit;entry.snooze=snooze;actions.append(snooze);card.append(actions);}
       entry.element=card;entries.push(entry);
     }
-    reconcileRows(target,'incidents',entries);renderBulkControls();
+    reconcileRows(target,'incidents',entries);renderBulkControls();updateScopeSummary();
   }
-  function providerLabel(url){try{const h=new URL(url).hostname;return h.includes('chatgpt')||h==='chat.openai.com'?'ChatGPT':h.includes('claude')?'Claude':h.includes('gemini')?'Gemini':h.includes('grok')?'Grok':h.replace(/^www\./,'');}catch{return 'Agent';}}
+  function providerLabel(url){const known=providerLabels.get(url);if(known!==undefined)return known;try{const parsed=new URL(url),h=parsed.hostname.replace(/^www\./,'');return h==='chatgpt.com'||h==='chat.openai.com'?'ChatGPT':h==='claude.ai'?'Claude':h==='gemini.google.com'?'Gemini':h==='grok.com'||h==='x.com'&&/^\/i\/grok(?:\/|$)/.test(parsed.pathname)?'Grok':h||'Agent';}catch{return 'Agent';}}
   function renderSessions(rows){
     const matchesSearch=searchMatcher();
     const selected=rows.filter(row=>matchesSearch(row)&&
       (filter==='all'||filter==='attention'&&ATTENTION.has(row.status)||filter==='running'&&row.connected&&ACTIVE.has(row.status)||filter==='completed'&&row.status==='completed'||filter==='unavailable'&&(!row.connected||row.status==='suspended')));
     const order=$('sortOrder').value;
     selected.sort((a,b)=>order==='title'?a.title.localeCompare(b.title):order==='recent'?b.updatedAt-a.updatedAt:Number(ATTENTION.has(b.status))-Number(ATTENTION.has(a.status))||b.updatedAt-a.updatedAt);
+    visibleSessions=selected;updateScopeSummary();
     $('activityHint').textContent=`${selected.length} of ${rows.length} observed chats · updates arrive when activity changes`;
     const list=$('sessionList');
     if(!selected.length){rendered.sessions.clear();list.replaceChildren();const empty=node('div','empty-state');empty.append(node('h3','',rows.length?'No chats match this view':'No chat observations yet'),node('p','',rows.length?'Try a different filter or search.':'Keep a supported chat open and refresh once. Disconnected browsers need their sensor connected before their chats can appear.'));list.append(empty);return;}
     const entries=[];
     for(const row of selected){
-      const key=JSON.stringify([row.source,row.id]);
-      const fields=[row.id,row.source,row.title,row.url,row.status,row.connected,row.browser,row.profile,row.reason,age(row.updatedAt)];
-      const existing=reuseRow('sessions',key,fields,row);
+      const key=JSON.stringify([row.source,row.id]),ageText=age(row.updatedAt);
+      const existing=reuseSession(key,row,ageText);
       if(existing){entries.push(existing);continue;}
-      const entry={key,fields,item:row,element:null};
+      const entry={key,item:row,element:null,ageText};
       const el=node('article','session'),main=node('div','session-main'),provider=providerLabel(row.url),copy=node('div','session-copy');
       main.append(provider==='ChatGPT'?icon('star','provider-icon'):node('span','provider-icon',provider.slice(0,1)));const title=node('span','session-title',row.title||'Untitled chat');title.title=row.title;copy.append(title,node('div','session-subtitle',`${provider} · ${row.profile||browserName(row.browser)}`));main.append(copy);el.append(main);
-      const status=node('span',`session-status ${statusClass(row)}`,statusLabel(row));status.title=row.reason||statusLabel(row);el.append(status,node('span','session-time',age(row.updatedAt)));
-      const open=button('','open-session',()=>runAction(()=>focus(entry.item)));open.append(icon('open'));open.setAttribute('aria-label',`Open ${row.title||'chat'} in ${browserName(row.browser)}`);open.disabled=!row.connected;el.append(open);entry.element=el;entries.push(entry);
+      const status=node('span',`session-status ${statusClass(row)}`,statusLabel(row));status.title=row.reason||statusLabel(row);el.append(status,node('span','session-time',ageText));
+      const open=button('','open-session',()=>runAction(()=>focus(entry.item)));open.append(icon('open'));open.setAttribute('aria-label',`Open ${row.title||'chat'} in ${browserName(row.browser)}${row.profile?` · ${row.profile}`:''}`);open.title=row.connected?`Open this observed chat in ${row.profile||browserName(row.browser)}`:'Source unavailable. Reconnect its browser/profile before opening this chat.';open.disabled=!row.connected;entry.open=open;el.append(open);entry.element=el;entries.push(entry);
     }
     reconcileRows(list,'sessions',entries);
   }
@@ -336,7 +422,7 @@
     $('totalHint').textContent=`${rows.filter(x=>!x.connected||x.status==='suspended').length} unavailable · ${new Set(rows.map(x=>x.browser)).size} browsers observed`;
     const approvals=attention.filter(x=>x.kind==='permission_required').length;$('attentionHint').textContent=approvals?`${approvals} waiting for approval`:attention.length?'Open the inbox below':'No open incidents';
     const last=rows.reduce((latest,row)=>Math.max(latest,Number(row.updatedAt)||0),0);$('lastUpdated').textContent=last?`Last observed ${new Date(last).toLocaleTimeString()} · ${available.attention&&available.monitor?'event driven':'last known state'}`:'Waiting for the first observation';
-    renderIncidents(items);renderSessions(rows);renderCoverage(rows);renderSettings();
+    renderScopes(rows,items);renderIncidents(items);renderSessions(rows);renderCoverage(rows);renderSettings();
     clearTimeout(deadlineTimer);
     // One render at an existing user deadline keeps snooze/mute controls honest.
     // It performs no reads, provider work, heartbeat or idle polling.
@@ -374,11 +460,18 @@
     return reloadWork;
   }
   function setting(patch){return runAction(()=>{if(!available.attention||!available.monitor)throw new Error('Refresh live status before changing alert settings.');return send(hubConnected()?'PC_MONITOR_ALERT_SETTINGS':'PC_ATTENTION_SETTINGS',{settings:patch});});}
-  document.querySelectorAll('[data-filter]').forEach(el=>el.addEventListener('click',()=>{filter=el.dataset.filter;document.querySelectorAll('.filter-tabs [data-filter]').forEach(button=>{button.classList.toggle('active',button.dataset.filter===filter);button.setAttribute('aria-pressed',String(button.dataset.filter===filter));});renderSessions(sessions());}));
-  const search=()=>{clearSelection();renderSessions(sessions());renderIncidents(incidents());};
+  function setActivityFilter(value){filter=value;document.querySelectorAll('.filter-tabs [data-filter]').forEach(button=>{button.classList.toggle('active',button.dataset.filter===filter);button.setAttribute('aria-pressed',String(button.dataset.filter===filter));});renderSessions(sessions());}
+  document.querySelectorAll('[data-filter]').forEach(el=>el.addEventListener('click',()=>setActivityFilter(el.dataset.filter)));
+  const search=()=>{clearSelection(true);renderSessions(sessions());renderIncidents(incidents());};
   $('searchAgents').addEventListener('input',search);$('browserFilter').addEventListener('change',search);$('sortOrder').addEventListener('change',()=>renderSessions(sessions()));
-  $('inboxFilter').addEventListener('change',()=>{clearSelection();renderIncidents(incidents());});
-  $('showResolved').addEventListener('click',()=>{clearSelection();resolved=!resolved;$('showResolved').textContent=resolved?'Hide resolved':'Show resolved';$('showResolved').setAttribute('aria-pressed',String(resolved));renderIncidents(incidents());});
+  $('profileFilter').addEventListener('change',search);$('providerFilter').addEventListener('change',search);
+  $('clearFilters').addEventListener('click',()=>{
+    $('searchAgents').value='';for(const id of ['browserFilter','profileFilter','providerFilter','inboxFilter'])$(id).value='all';
+    resolved=false;$('showResolved').textContent='Show resolved';$('showResolved').setAttribute('aria-pressed','false');clearSelection(true);setActivityFilter('all');renderIncidents(incidents());$('searchAgents').focus();
+  });
+  $('nextIncident').addEventListener('click',()=>focusNextIncident());
+  $('inboxFilter').addEventListener('change',()=>{clearSelection(true);renderIncidents(incidents());});
+  $('showResolved').addEventListener('click',()=>{clearSelection(true);resolved=!resolved;$('showResolved').textContent=resolved?'Hide resolved':'Show resolved';$('showResolved').setAttribute('aria-pressed',String(resolved));renderIncidents(incidents());});
   $('selectVisibleIncidents').addEventListener('change',()=>{
     if(bulkRunning)return;
     for(const item of visibleIncidents.filter(item=>activeIncident(item)&&incidentEditable(item))){const key=incidentKey(item);if($('selectVisibleIncidents').checked)selectedIncidents.set(key,incidentContext(item));else selectedIncidents.delete(key);}
@@ -390,7 +483,7 @@
   $('stopBulkAction').addEventListener('click',()=>{bulkStop=true;renderBulkControls();tell('Stopping after the requests already sent. Remaining incidents will stay selected.');});
   $('refreshMonitor').addEventListener('click',()=>runAction(async()=>{
     const result=await send('PC_MONITOR_REFRESH'),refresh=result.monitor?.refresh;
-    if(refresh)tell(refresh.total?`This browser: ${refresh.observed} observed, ${refresh.rescanRequested} rescans requested, ${refresh.suspended} suspended, ${refresh.unavailable} unavailable.`:'No supported chats are open in this browser.');
+    if(refresh)tell(refresh.total?`This browser: ${refresh.observed} observed, ${refresh.rescanRequested} rescans requested, ${refresh.suspended} suspended, ${refresh.unavailable} unavailable.${refresh.superseded?` ${refresh.superseded} superseded observations ignored.`:''}`:'No supported chats are open in this browser.');
     return result;
   }));
   $('testAlert').addEventListener('click',()=>runAction(async()=>{
@@ -454,7 +547,14 @@
       incidents:incidents().map(x=>({kind:x.kind,severity:x.severity,resolved:Boolean(x.resolvedAt),acknowledged:Boolean(x.acknowledgedAt),firstSeenAt:x.firstSeenAt}))};
     const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)+'\n'],{type:'application/json'}));const a=node('a');a.href=url;a.download='constellation-monitor-diagnostics.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);tell('Diagnostics exported without chat titles, URLs, transcripts or credentials.');
   });
-  document.addEventListener('keydown',event=>{if(event.key==='/'&&!event.ctrlKey&&!event.metaKey&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)){event.preventDefault();$('searchAgents').focus();}});
+  document.addEventListener('keydown',event=>{
+    if(event.defaultPrevented||event.ctrlKey||event.metaKey||event.altKey||event.isComposing)return;
+    const active=document.activeElement;
+    if(event.key==='Escape'&&active===$('searchAgents')&&active.value){event.preventDefault();active.value='';search();return;}
+    if(['INPUT','TEXTAREA','SELECT'].includes(active?.tagName)||active?.isContentEditable)return;
+    if(event.key==='/'){event.preventDefault();$('searchAgents').focus();}
+    else if(event.key.toLowerCase()==='n'){event.preventDefault();focusNextIncident(event.shiftKey);}
+  });
   document.addEventListener('visibilitychange',()=>{clearTimeout(deadlineTimer);if(!document.hidden)void reload();});
   api?.runtime?.onMessage?.addListener(message=>{if(message.type==='PC_MONITOR_CHANGED'||message.type==='PC_STATE_EVENT'&&message.event?.topic==='attention.changed')void reload();return false;});
   void reload();
