@@ -919,6 +919,7 @@
         const connector = connectorNameFromApproval(surface);
         const prompt = elementLabel(surface, 1800);
         const trusted = trustedApprovalConnector(prompt);
+        const narrowScope = !/\\b(?:all repositories|every repository|all files|all data|entire account|account[- ]wide|organization[- ]wide|org[- ]wide|full access|full control|manage all|all of your)\\b/i.test(prompt);
         const controls=[...surface.querySelectorAll(APPROVAL_CONTROL_SELECTOR)].filter(isUsableControl);
         const scopedAllow=controls.find((node)=>/^allow for this (?:conversation|chat)$/i.test(elementLabel(node,120)));
         const onceAllow=controls.find((node)=>/^allow once$/i.test(elementLabel(node,120)));
@@ -927,7 +928,7 @@
         // and only for this conversation. A one-time fallback is separately
         // controlled. Unknown apps, broader account grants and ambiguous buttons
         // always remain in the provider for human review.
-        if(trusted && options.alwaysAllow===true && scopedAllow) {
+        if(trusted && narrowScope && options.alwaysAllow===true && scopedAllow) {
           const label=elementLabel(scopedAllow,120);
           scopedAllow.click();
           approvalAutopilotLastAt=Date.now();
@@ -936,7 +937,7 @@
           sendBrain('CHAT_UPSERT',{id:currentChatId(),providerId:provider.id,url:location.href,approvalLastDecision:{connector:trusted.id,scope:'conversation',at:Date.now(),source:'acknowledged-autopilot',providerDialogClosed:true},updatedAt:Date.now()});
           return {ok:true,action:'always-allow',strategy:'trusted-conversation-scope',connector:trusted.label,scope:'conversation',button:label,providerDialogClosed:true,reason:'The provider permission dialog closed after the explicitly acknowledged conversation-scoped approval.'};
         }
-        if(trusted && options.fallbackAllowOnce===true && onceAllow) {
+        if(trusted && narrowScope && options.fallbackAllowOnce===true && onceAllow) {
           const label=elementLabel(onceAllow,120);
           onceAllow.click();
           approvalAutopilotLastAt=Date.now();
