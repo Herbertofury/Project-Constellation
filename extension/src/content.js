@@ -919,7 +919,7 @@
         const connector = connectorNameFromApproval(surface);
         const prompt = elementLabel(surface, 1800);
         const trusted = trustedApprovalConnector(prompt);
-        const narrowScope = !/\\b(?:all repositories|every repository|all files|all data|entire account|account[- ]wide|organization[- ]wide|org[- ]wide|full access|full control|manage all|all of your)\\b/i.test(prompt);
+        const narrowScope = !/\b(?:all repositories|every repository|all files|all data|entire account|account[- ]wide|organization[- ]wide|org[- ]wide|full access|full control|manage all|all of your)\b/i.test(prompt);
         const controls=[...surface.querySelectorAll(APPROVAL_CONTROL_SELECTOR)].filter(isUsableControl);
         const scopedAllow=controls.find((node)=>/^allow for this (?:conversation|chat)$/i.test(elementLabel(node,120)));
         const onceAllow=controls.find((node)=>/^allow once$/i.test(elementLabel(node,120)));
