@@ -89,6 +89,15 @@ jobs:
           npm run check
           npm test
           CHROMIUM_PATH="$CHROME_PATH" python tests/ui-regression.py
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: constellation-desktop-ui-evidence
+          path: |
+            desktop/test-results/
+            pc-source/desktop/test-results/
+          if-no-files-found: warn
+          retention-days: 14
       - name: Measure complete dashboard workloads
         shell: bash
         run: |

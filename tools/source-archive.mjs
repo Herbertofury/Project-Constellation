@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 import {spawn, spawnSync} from 'node:child_process';
+import {pipeline} from 'node:stream/promises';
 import {pathToFileURL} from 'node:url';
 
 function run(repoRoot, command, args, options = {}) {
@@ -139,14 +140,52 @@ async function stageGitObjects(root, stage, entries, stableTime, spawnBatch) {
   }
 }
 
-function zipExact(stage, target, paths) {
+async function zipExact(stage, target, entries, zipBackend) {
   fs.mkdirSync(path.dirname(target), {recursive: true});
   fs.rmSync(target, {force: true});
-  if (process.platform === 'win32') {
-    const input = `${paths.join('\n')}\n`;
-    run(stage, 'tar.exe', ['-a', '-c', '-f', target, '-T', '-'], {encoding: 'utf8', input});
+  if (zipBackend === 'portable') {
+    // Windows' system tar interprets its stdin filename list through the active
+    // code page. A streaming UTF-8 ZIP writer preserves names outside that page
+    // and records exact Git modes even though NTFS chmod cannot represent them.
+    const {ZipFile} = await import('yazl');
+    const zip = new ZipFile();
+    const inputs = new Map();
+    let failure = null;
+    zip.on('error', error => { failure ||= error; zip.outputStream.destroy(error); });
+    const complete = pipeline(zip.outputStream, fs.createWriteStream(target, {flags:'wx'}));
+    try {
+      for (const entry of entries) {
+        const file = path.join(stage, ...entry.filePath.split('/'));
+        const stat = fs.statSync(file);
+        if (!stat.isFile()) throw new Error(`Unsupported ZIP source: ${entry.filePath}`);
+        zip.addReadStreamLazy(entry.filePath, {
+          size:stat.size, mtime:entry.mtime || stat.mtime,
+          mode:entry.mode ? Number.parseInt(entry.mode, 8) : stat.mode,
+          forceDosTimestamp:true,
+        }, callback => {
+          if (failure) return callback(failure);
+          const input = fs.createReadStream(file);
+          inputs.set(input, new Promise(resolve => input.once('close', () => { inputs.delete(input); resolve(); })));
+          input.once('error', error => zip.emit('error', error));
+          callback(null, input);
+        });
+      }
+      zip.end();
+      await complete;
+    } catch (error) {
+      failure ||= error;
+      zip.outputStream.destroy(error);
+      await complete.catch(() => {});
+      throw error;
+    } finally {
+      const pending = [...inputs];
+      for (const [input] of pending) input.destroy();
+      await Promise.all(pending.map(([, closed]) => closed));
+    }
     return;
   }
+  if (zipBackend !== 'native' || process.platform === 'win32') throw new Error(`Unsupported ZIP backend: ${zipBackend}`);
+  const paths = entries.map(entry => entry.filePath);
   const input = `${paths.join('\n')}\n`;
   run(stage, 'zip', ['-X', '-q', target, '-@'], {encoding: 'utf8', input});
 }
@@ -164,16 +203,16 @@ function collectFiles(root, relative = '') {
   return rows.sort((a, b) => a.localeCompare(b));
 }
 
-export function writeDirectoryFilesZip({source, target}) {
+export async function writeDirectoryFilesZip({source, target, zipBackend = process.platform === 'win32' ? 'portable' : 'native'}) {
   const stage = path.resolve(source);
   const out = path.resolve(target);
   const paths = collectFiles(stage);
   if (!paths.length) throw new Error(`Archive source contains no files: ${stage}`);
-  zipExact(stage, out, paths);
+  await zipExact(stage, out, paths.map(filePath => ({filePath})), zipBackend);
   return {target: out, files: paths.length, sha256: sha256(out)};
 }
 
-export async function writeExactGitSourceZip({repoRoot, commit = 'HEAD', target, spawnBatch = spawnGitBatch}) {
+export async function writeExactGitSourceZip({repoRoot, commit = 'HEAD', target, spawnBatch = spawnGitBatch, zipBackend = process.platform === 'win32' ? 'portable' : 'native'}) {
   const root = path.resolve(repoRoot);
   const out = path.resolve(target);
   const resolvedCommit = String(run(root, 'git', ['rev-parse', '--verify', '--end-of-options', `${commit}^{commit}`], {encoding:'utf8'}).stdout).trim();
@@ -192,7 +231,7 @@ export async function writeExactGitSourceZip({repoRoot, commit = 'HEAD', target,
     fs.mkdirSync(path.dirname(out), {recursive:true});
     outputStage = fs.mkdtempSync(path.join(path.dirname(out), '.pc-source-'));
     const stagedZip = path.join(outputStage, 'source.zip');
-    zipExact(stage, stagedZip, entries.map(entry => entry.filePath));
+    await zipExact(stage, stagedZip, entries.map(entry => ({...entry, mtime:stableTime})), zipBackend);
     const digest = sha256(stagedZip);
     fs.renameSync(stagedZip, out);
     return {target: out, files: entries.length, sha256: digest, commit};

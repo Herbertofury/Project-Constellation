@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {spawn, spawnSync} from 'node:child_process';
 import {inflateRawSync} from 'node:zlib';
+import {Writable} from 'node:stream';
 import test from 'node:test';
 import {writeExactGitSourceZip} from '../tools/source-archive.mjs';
 
@@ -44,7 +45,8 @@ function zipEntries(file){
 const sourceStages=()=>fs.readdirSync(os.tmpdir()).filter(name=>name.startsWith(`project-constellation-source-${process.pid}-`)).sort();
 const digest=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
 
-test('real Git archive preserves every committed byte, order, mode and time despite attributes and a dirty worktree',async()=>{
+for (const zipBackend of process.platform === 'win32' ? ['portable'] : ['native', 'portable']) {
+test(`${zipBackend}: real Git archive preserves every committed byte, order, mode and time despite attributes and a dirty worktree`,async()=>{
   const f=fixture();
   try{
     const binary=Buffer.alloc(2*1024*1024+37);for(let i=0;i<binary.length;i++)binary[i]=(i*73+19)%256;
@@ -56,7 +58,7 @@ test('real Git archive preserves every committed byte, order, mode and time desp
       ['export-ignored.txt',Buffer.from('This committed file must remain in the source archive.\n')],['expanded.txt',Buffer.from('$Format:%H$\n')]
     ]);
     const commit=commitFiles(f.root,files);
-    const first=await writeExactGitSourceZip({repoRoot:f.root,commit,target:f.target});
+    const first=await writeExactGitSourceZip({repoRoot:f.root,commit,target:f.target,zipBackend});
     assert.equal(first.files,files.size);assert.equal(first.sha256,digest(fs.readFileSync(f.target)));
     const rows=zipEntries(f.target),names=[...files.keys()].sort((a,b)=>a.localeCompare(b));
     assert.deepEqual(rows.map(row=>row.name),names,'all filenames retain the same exact sorted archive order');
@@ -64,23 +66,23 @@ test('real Git archive preserves every committed byte, order, mode and time desp
     for(const row of rows){
       assert.deepEqual(row.data,files.get(row.name),`${row.name}: archive uses exact Git blob bytes`);
       assert.equal(row.time,time);assert.equal(row.date,date);
-      // Native Windows tar preserves its existing platform metadata behavior;
-      // POSIX archives must retain the exact executable/nonexecutable Git mode.
-      if(process.platform!=='win32')assert.equal(row.mode&0o777,row.name==='script.sh'?0o755:0o644,row.name);
+      assert.equal(row.mode&0o777,row.name==='script.sh'?0o755:0o644,row.name);
     }
     for(const name of files.keys())fs.writeFileSync(path.join(f.root,name),'dirty working copy');
     fs.chmodSync(path.join(f.root,'script.sh'),0o644);fs.writeFileSync(path.join(f.root,'untracked'),'not committed');
-    const dirty=await writeExactGitSourceZip({repoRoot:f.root,commit,target:f.target});
+    const dirty=await writeExactGitSourceZip({repoRoot:f.root,commit,target:f.target,zipBackend});
     assert.equal(dirty.sha256,first.sha256,'dirty files, permissions and untracked content cannot alter the source ZIP');
     const original=fs.writeSync;let partialWrites=0;
     fs.writeSync=(descriptor,buffer,offset,length,position)=>{const take=Math.max(1,Math.floor(length/3));if(take<length)partialWrites++;return original(descriptor,buffer,offset,take,position);};
     try{
-      const partial=await writeExactGitSourceZip({repoRoot:f.root,commit,target:f.target});
+      const partial=await writeExactGitSourceZip({repoRoot:f.root,commit,target:f.target,zipBackend});
       assert.equal(partial.sha256,first.sha256,'short filesystem writes cannot truncate a blob');
     }finally{fs.writeSync=original;}
     assert.ok(partialWrites>files.size);
   }finally{f.dispose();}
 });
+
+}
 
 test('invalid revisions and symlink/submodule/empty trees fail without replacing an existing archive',async()=>{
   const f=fixture();
@@ -147,5 +149,44 @@ test('batch corruption, truncation, child errors and write failures clean up whi
       assert.equal(fs.readFileSync(f.target,'utf8'),'KEEP');assert.deepEqual(sourceStages(),before);
     }
     assert.deepEqual(fs.readdirSync(f.directory).filter(name=>name.startsWith('.pc-source-')),[]);
+  }finally{f.dispose();}
+});
+
+// The portable writer is also exercised on Linux so failure cleanup is not
+// deferred to release packaging or dependent on the local Windows code page.
+test('portable ZIP write failures close their input and preserve the previous archive',async()=>{
+  const f=fixture(),before=sourceStages();
+  try{
+    const commit=commitFiles(f.root,new Map([['unicode/雪 é.txt',Buffer.alloc(2*1024*1024,7)]]));
+    fs.writeFileSync(f.target,'KEEP');
+    const original=fs.createWriteStream,originalRead=fs.createReadStream,readers=[];
+    fs.createReadStream=(...args)=>{const reader=originalRead(...args);readers.push(reader);return reader;};
+    fs.createWriteStream=()=>new Writable({write(_chunk,_encoding,callback){callback(new Error('Injected ZIP output failure'));}});
+    try{await assert.rejects(writeExactGitSourceZip({repoRoot:f.root,commit,target:f.target,zipBackend:'portable'}),/Injected ZIP output failure/);}
+    finally{fs.createWriteStream=original;fs.createReadStream=originalRead;}
+    assert.ok(readers.length>0);assert.ok(readers.every(reader=>reader.closed),'every opened input is closed before rejection');
+    assert.equal(fs.readFileSync(f.target,'utf8'),'KEEP');assert.deepEqual(sourceStages(),before);
+    assert.deepEqual(fs.readdirSync(f.directory).filter(name=>name.startsWith('.pc-source-')),[]);
+  }finally{f.dispose();}
+});
+
+test('portable ZIP waits for earlier slow-closing input handles before source cleanup',async()=>{
+  const f=fixture(),readers=[];
+  try{
+    const commit=commitFiles(f.root,new Map([['a.txt',Buffer.from('first')],['b.txt',Buffer.from('second')]]));
+    const original=fs.createReadStream;
+    fs.createReadStream=(...args)=>{
+      const reader=original(...args);
+      if(readers.length===0){
+        const destroy=reader._destroy;
+        reader._destroy=function(error,callback){setTimeout(()=>destroy.call(this,error,callback),150);};
+      }
+      readers.push(reader);return reader;
+    };
+    try{await writeExactGitSourceZip({repoRoot:f.root,commit,target:f.target,zipBackend:'portable'});}
+    finally{fs.createReadStream=original;}
+    assert.equal(readers.length,2);
+    assert.ok(readers.every(reader=>reader.closed),'all input handles, including earlier slow closures, finish before return');
+    assert.deepEqual(zipEntries(f.target).map(row=>row.data.toString()),['first','second']);
   }finally{f.dispose();}
 });

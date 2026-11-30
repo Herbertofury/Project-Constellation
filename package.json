@@ -18,5 +18,8 @@
     "build:sensors": "node tools/build-browser-sensors.mjs",
     "test:monitor-ui": "python3 tests/smoke/agent_monitor_smoke.py",
     "package:monitor": "python3 tools/package-agent-monitor.py"
+  },
+  "devDependencies": {
+    "yazl": "3.3.1"
   }
 }

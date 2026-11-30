@@ -1,6 +1,6 @@
 from playwright.sync_api import sync_playwright
 import pathlib, json, os
-root=pathlib.Path(os.environ.get('PROJECT_CONSTELLATION_ROOT','/mnt/data/project-constellation-v090-work'))
+root=pathlib.Path(os.environ.get('PROJECT_CONSTELLATION_ROOT',str(pathlib.Path(__file__).resolve().parents[2]/'extension')))
 html=(root/'home.html').read_text(); js=(root/'home.js').read_text(); css=(root/'home.css').read_text()
 summary={
  'counts':{'providers':1,'projects':1,'chats':3,'turns':20,'files':1,'knowledge':0},
@@ -49,13 +49,13 @@ with sync_playwright() as p:
     page.locator('#approvalAutoApproveTrusted').uncheck()
     page.locator('#approvalAutoAllowOnce').uncheck()
     page.wait_for_timeout(400)
-    assert page.locator('#approvalAutoRecoverPaused').is_checked() is False
+    assert page.locator('#approvalAutoRecoverPaused').count()==0, 'continuation belongs to Scheduled recovery, not a second permission toggle'
     assert page.locator('#approvalAutoApproveTrusted').is_checked() is False
     assert page.locator('#approvalAutoApproveAcknowledged').is_checked() is False
     assert page.locator('#approvalAutoAllowOnce').is_checked() is False
     assert page.locator('#liveHealthShowHealthy').is_checked() is False
     assert page.locator('#liveHealthToolWatchdog').is_checked() is False
-    assert page.locator('input[role="switch"] + .toggle-switch').count()==16
+    assert page.locator('input[role="switch"] + .toggle-switch').count()==15
     page.locator('#saveLiveHealthSettings').click()
     page.wait_for_function("document.querySelector('#liveHealthSettingsStatus').textContent.includes('Saved at')",timeout=10000)
     assert page.locator('#approvalAutoApproveTrusted').is_checked() is False, 'an unrelated Live Health save must not overwrite the unsaved approval draft'
@@ -91,7 +91,7 @@ with sync_playwright() as p:
     assert reloaded.locator('#approvalAutoApproveTrusted,#approvalAutoApproveAcknowledged,#approvalAutoAllowOnce').count()==3
     assert not reloaded.locator('#approvalAutoApproveTrusted').is_checked()
     assert not reloaded.locator('#approvalAutoAllowOnce').is_checked()
-    assert reloaded.locator('#approvalAutoRecoverPaused').is_checked() is False
+    assert reloaded.locator('#approvalAutoRecoverPaused').count()==0
     assert reloaded.locator('#liveHealthShowHealthy').is_checked() is False
     assert reloaded.locator('#liveHealthToolWatchdog').is_checked() is False
     assert reloaded.locator('#liveHealthSettingsStatus').text_content()=='Saved settings loaded.'

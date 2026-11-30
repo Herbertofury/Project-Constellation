@@ -44,9 +44,9 @@ const staging = fs.mkdtempSync(path.join(outputRoot, `.v${version}-`));
 const releaseDir = path.join(outputRoot, `v${version}`);
 try {
   const copy = (file, name = path.basename(file)) => fs.copyFileSync(file, path.join(staging, name));
-  writeDirectoryFilesZip({source: path.join(root, 'build', 'unpacked'), target: path.join(staging, `Project-Constellation-v${version}-Extension.zip`)});
+  await writeDirectoryFilesZip({source: path.join(root, 'build', 'unpacked'), target: path.join(staging, `Project-Constellation-v${version}-Extension.zip`)});
   await writeExactGitSourceZip({repoRoot: root, commit, target: path.join(staging, `Project-Constellation-v${version}-source.zip`)});
-  writeDirectoryFilesZip({source:path.join(root,'tools','chatgpt-ui-rescue','browser-companion'),target:path.join(staging,`Project-Constellation-v${version}-Task-Recovery.zip`)});
+  await writeDirectoryFilesZip({source:path.join(root,'tools','chatgpt-ui-rescue','browser-companion'),target:path.join(staging,`Project-Constellation-v${version}-Task-Recovery.zip`)});
   copy(path.join(root,'tools','chatgpt-ui-rescue','browser-companion','README.md'),'Task-Recovery-README.md');
   const publishedDesktop = stageWindowsDesktop(staging, desktop, version);
   copy(setup.setup);

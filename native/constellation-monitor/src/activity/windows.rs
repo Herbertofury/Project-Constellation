@@ -835,22 +835,14 @@ impl Bitmap {
                 trace_gdi("after memory DC and DIB creation");
             }
             let old = SelectObject(dc, bitmap);
-            let background = CreateSolidBrush(0x00241c15);
-            FillRect(
-                dc,
-                &RECT {
-                    left: 0,
-                    top: 0,
-                    right: width,
-                    bottom: height,
-                },
-                background,
-            );
-            let released = DeleteObject(background);
-            debug_assert_ne!(released, 0, "thumbnail background brush was not released");
+            // This fresh DIB has no pending drawing. Initialize its exact
+            // opaque BGRA background directly, avoiding a per-render brush
+            // allocation and Windows' persistent solid-brush cache entry.
+            std::slice::from_raw_parts_mut(bits.cast::<u32>(), (width * height) as usize)
+                .fill(0xff15_1c24);
             #[cfg(test)]
             if trace {
-                trace_gdi("after background brush release");
+                trace_gdi("after direct background fill");
             }
             SetTextColor(dc, 0x00f3f5fb);
             SetBkMode(dc, TRANSPARENT as i32);
@@ -1122,11 +1114,45 @@ mod tests {
             let bitmap = Bitmap::new(320, 220, &window.context.borrow().view).unwrap();
             let owned_bitmap = bitmap.bitmap;
             let owned_dc = bitmap.dc;
+            unsafe {
+                let mut dib = DIBSECTION::default();
+                assert_ne!(
+                    GetObjectW(
+                        owned_bitmap,
+                        size_of::<DIBSECTION>() as i32,
+                        (&mut dib as *mut DIBSECTION).cast(),
+                    ),
+                    0,
+                    "allocated bitmap must expose its DIB"
+                );
+                assert_eq!(*dib.dsBm.bmBits.cast::<u32>(), 0xff15_1c24);
+                assert_ne!(
+                    GetMapMode(owned_dc),
+                    0,
+                    "allocated memory DC must be usable"
+                );
+            }
             drop(bitmap);
             unsafe {
                 GdiFlush();
-                assert_eq!(GetObjectType(owned_bitmap), 0, "owned bitmap still live");
-                assert_eq!(GetObjectType(owned_dc), 0, "owned memory DC still live");
+                // GetObjectType can still report a type after deletion and is
+                // not a reliable liveness test for a deleted GDI handle. Probe
+                // operations that require the actual bitmap/DC instead.
+                let mut dib = DIBSECTION::default();
+                assert_eq!(
+                    GetObjectW(
+                        owned_bitmap,
+                        size_of::<DIBSECTION>() as i32,
+                        (&mut dib as *mut DIBSECTION).cast(),
+                    ),
+                    0,
+                    "released bitmap still exposes a DIB"
+                );
+                assert_eq!(
+                    GetMapMode(owned_dc),
+                    0,
+                    "released memory DC is still usable"
+                );
             }
             if iteration < 3 || iteration == 40 {
                 trace_gdi(&format!(

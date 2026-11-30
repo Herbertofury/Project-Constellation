@@ -30,7 +30,7 @@ with sync_playwright() as p:
     page.evaluate(r'''() => {
       document.querySelector('#followup').onclick=()=>{
         __clicks.push('followup');
-        document.querySelector('#taskDetailHost').innerHTML=`<div role="dialog" id="taskDetail"><h2>Minecraft Mod Catalogue Updater</h2>
+        document.querySelector('#taskDetailHost').innerHTML=`<div role="dialog" id="taskDetail"><h2>Minecraft Mod Catalogue Updater</h2><p>This task is paused. Resume this task to continue.</p>
           <div role="dialog" id="permission"><h3>Allow ChatGPT to use GitHub?</h3><button id="allow">Allow</button><button id="arrow" aria-haspopup="menu" aria-label="Allow options">⌄</button><button>Deny</button></div>
           <button id="resume">Resume</button></div>`;
         document.querySelector('#arrow').onclick=()=>{__clicks.push('arrow');document.querySelector('#permission').insertAdjacentHTML('beforeend','<button id="always">Always allow for this conversation</button>');document.querySelector('#always').onclick=()=>__clicks.push('always');};
