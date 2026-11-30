@@ -65,7 +65,10 @@ onMessage:{addListener:fn=>__monitorEvents.push(fn)},sendMessage:async m=>{
   if(m.type==='PC_ATTENTION_TEST'){fixture.attention.delivery.lastTest={ok:true,at:Date.now(),audio:{ok:true},notification:{ok:true}};return {ok:true,audio:{ok:true},notification:{ok:true}};}
   return {ok:true,monitor:fixture.monitor};
 }},permissions:{request:async()=>true}};
-})();""".replace("FIXTURE_NOW", str(now)).replace("FIXTURE", json.dumps(fixture))
+})();"""
+manifest_version=json.loads((EXT / 'manifest.json').read_text())['version']
+mock=mock.replace("version:'0.25.0'",f"version:{json.dumps(manifest_version)}")
+.replace("FIXTURE_NOW", str(now)).replace("FIXTURE", json.dumps(fixture))
 
 with sync_playwright() as p:
     browser = p.chromium.launch(headless=True, args=["--no-sandbox"], executable_path=os.environ.get("PROJECT_CONSTELLATION_CHROMIUM") or None)
