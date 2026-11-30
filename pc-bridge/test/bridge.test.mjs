@@ -7,7 +7,7 @@ import path from 'node:path';
 import fs from 'node:fs/promises';
 import http from 'node:http';
 import readline from 'node:readline';
-import { stopVerifiedProcesses } from '../src/process-tree.mjs';
+import { stopVerifiedProcesses, verifyStoppedProcesses } from '../src/process-tree.mjs';
 
 const serverPath = fileURLToPath(new URL('../src/server.mjs', import.meta.url));
 const fixtureRoot = fileURLToPath(new URL('../../logs/pc-bridge/', import.meta.url));
@@ -309,6 +309,21 @@ test('captured cleanup rejects reused child IDs and stale parent identities befo
   const stale = await stopVerifiedProcesses([root, child], async pid => pid === root.pid ? { ...root, start: '99' } : child, pid => signalled.push(pid));
   assert.deepEqual(signalled, [], 'a reused parent cannot establish ownership of its current children');
   assert.equal(stale.confirmed, false);
+});
+
+test('large process verification stays bounded and incomplete evidence remains unconfirmed', async () => {
+  const records = Array.from({ length: 97 }, (_, index) => ({ pid: index + 10000, parent: 9000, start: '20', state: 'S' }));
+  let active = 0, peak = 0, reads = 0;
+  const result = await verifyStoppedProcesses(records, Date.now() + 1000, async () => {
+    active++; reads++; peak = Math.max(peak, active);
+    await Promise.resolve(); active--; return null;
+  });
+  assert.equal(reads, 97); assert.ok(peak <= 32, `concurrent reads must be bounded, got ${peak}`);
+  assert.equal(result.complete, true); assert.deepEqual(result.remaining, []);
+  const expired = await verifyStoppedProcesses(records, Date.now() - 1, async () => { throw new Error('deadline must prevent new reads'); });
+  assert.equal(expired.complete, false); assert.equal(expired.remaining.length, 97);
+  const unavailable = await verifyStoppedProcesses(records.slice(0, 1), Date.now() + 1000, async () => { throw new Error('permission denied'); });
+  assert.equal(unavailable.complete, false); assert.equal(unavailable.remaining.length, 1);
 });
 
 test('malformed or null permission configuration fails startup instead of widening access', async () => {

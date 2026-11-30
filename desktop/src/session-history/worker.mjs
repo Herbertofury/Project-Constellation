@@ -5,7 +5,7 @@ import path from 'node:path';
 import os from 'node:os';
 import crypto from 'node:crypto';
 import {createRequire} from 'node:module';
-import {parseWslPath,validateSessionRoot,materializeWslReaders,prepareWslSqliteReaders,wrapWslResumeCommand,startWslWatchers} from './wsl-runtime.mjs';
+import {parseWslPath,validateSessionRoot,materializeWslReaders,prepareWslSqliteReaders,createWslResumeLaunch,wrapWslResumeCommand,startWslWatchers} from './wsl-runtime.mjs';
 const require=createRequire(import.meta.url);
 let engine,settings,hostId,directory,policy,shell,store,queryEngine,unregister;
 let roots={},known=new Map(),sessions=[],issues=[],scannedAt=null,refreshing=null,previousRoots,dirty=false,watchTimer=null;
@@ -180,7 +180,7 @@ async function resume(args){
     const guestFile=parseWslPath(session.filePath)?.linuxPath||session.filePath,guestHome=parseWslPath(session.codexHome)?.linuxPath||session.codexHome;
     const guestCommand=engine.buildAiVaultResumeCommand({agent:session.agent,sessionId:session.agent==='pi'?guestFile:session.sessionId,cwd:session.cwd,platform:'linux',codexHome:guestHome,resumeFilePath:guestFile,shell:'posix'});
     const command=wrapWslResumeCommand(guest.distro,guestCommand);
-    return {...base,cwd:projectPath(session),canResume:true,command,shell:'powershell',agent:session.agent,sessionId:session.sessionId,wslDistro:guest.distro,guestCwd:session.cwd,...engine.realHomeCodexResumeEnvDeletion(session)};
+    return {...base,cwd:projectPath(session),canResume:true,command,launch:createWslResumeLaunch(guest.distro,guestCommand),shell:'powershell',agent:session.agent,sessionId:session.sessionId,wslDistro:guest.distro,guestCwd:session.cwd,...engine.realHomeCodexResumeEnvDeletion(session)};
   }
   const platform=process.platform,shellName=/powershell|pwsh/i.test(shell)?'powershell':/cmd/i.test(shell)?'cmd':/fish/i.test(shell)?'fish':'posix';
   const command=engine.buildAiVaultResumeCommand({agent:session.agent,sessionId:session.agent==='pi'?session.filePath:session.sessionId,cwd:session.cwd,platform,codexHome:session.codexHome,resumeFilePath:session.filePath,shell:shellName});

@@ -33,12 +33,13 @@ export class SessionHistoryService {
     if(!baseDir)throw new Error('Session history requires a state directory');
     this.baseDir=path.resolve(baseDir);this.config=config;this.saveConfig=saveConfig;this.onChange=onChange;
     this.hostId=config.deviceId||`local-${crypto.createHash('sha256').update(os.hostname()+'\0'+this.baseDir).digest('hex').slice(0,16)}`;
-    this.worker=null;this.ready=null;this.pending=new Map();this.nextId=0;this.latest=emptyStatus();this.closed=false;this.policySnapshot=null;this.initializing=null;this.transition=Promise.resolve();
+    this.worker=null;this.ready=null;this.pending=new Map();this.nextId=0;this.latest=emptyStatus();this.closed=false;this.policyChanges=0;this.policySnapshot=null;this.initializing=null;this.transition=Promise.resolve();
   }
   get settings(){return settingsFrom(this.config);}
   get directory(){return path.join(this.baseDir,'session-history');}
   async ensure(){
     if(this.closed)throw new Error('Session history service is closed');
+    if(this.policyChanges)throw new Error('Session filesystem permissions are changing; retry after the settings update');
     const policySnapshot=JSON.stringify([this.config.allowedRoots||[],this.config.defaultShell||'']);
     if(this.initializing)return this.initializing;
     if(this.ready&&this.policySnapshot===policySnapshot)return this.ready;
@@ -50,6 +51,7 @@ export class SessionHistoryService {
   }
   startWorker(policySnapshot){
     if(this.closed)throw new Error('Session history service is closed');
+    if(this.policyChanges)throw new Error('Session filesystem permissions are changing; retry after the settings update');
     this.policySnapshot=policySnapshot;
     const worker=new Worker(new URL('./worker.mjs',import.meta.url),{name:'constellation-session-history',resourceLimits:{maxOldGenerationSizeMb:512,maxYoungGenerationSizeMb:16,codeRangeSizeMb:64}});
     this.worker=worker;
@@ -128,6 +130,15 @@ export class SessionHistoryService {
     for(const item of this.pending.values()){clearTimeout(item.timer);item.reject(new Error('Session history operation cancelled by settings change or shutdown'));}this.pending.clear();
     if(worker)await worker.terminate();
   }
-  async permissionsChanged(){await this.transition;await this.initializing;await this.stopWorker();this.latest=emptyStatus();}
-  async close(){this.closed=true;await this.transition;await this.initializing;await this.stopWorker();}
+  async permissionsChanged(){
+    this.policyChanges++;const prior=this.transition,initializing=this.initializing;
+    const operation=(async()=>{await this.stopWorker();await Promise.allSettled([prior,initializing]);await this.stopWorker();this.latest=emptyStatus();})();
+    this.transition=operation.catch(()=>{});try{await operation;}finally{this.policyChanges--;}
+  }
+  async close(){
+    this.closed=true;
+    // Stop active reads before joining settings transitions: a configure->refresh
+    // may be waiting for this worker, including a blocked WSL source operation.
+    await this.stopWorker();await Promise.allSettled([this.transition,this.initializing]);await this.stopWorker();
+  }
 }

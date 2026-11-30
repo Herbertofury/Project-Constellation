@@ -34,10 +34,14 @@ export function wslRuntimeEnvironment(env=process.env){
   return result;
 }
 export function resolveWslProgram(env=process.env){const root=env.SystemRoot||env.WINDIR;return root?path.win32.join(root,'System32','wsl.exe'):'wsl.exe';}
-export function wrapWslResumeCommand(distro,guestCommand,program=resolveWslProgram()){
+export function createWslResumeLaunch(distro,guestCommand,program=resolveWslProgram()){
   if(!safeText(distro)||!safeText(program)||typeof guestCommand!=='string'||guestCommand.includes('\0'))throw new Error('Invalid WSL resume target');
+  return Object.freeze({exe:program,args:Object.freeze(['-d',distro,'--exec','/bin/sh','-lc',guestCommand])});
+}
+export function wrapWslResumeCommand(distro,guestCommand,program=resolveWslProgram()){
+  const launch=createWslResumeLaunch(distro,guestCommand,program);
   const quote=value=>`'${String(value).replaceAll("'","''")}'`;
-  return '& '+[program,'-d',distro,'--exec','/bin/sh','-lc',guestCommand].map(quote).join(' ');
+  return '& '+[launch.exe,...launch.args].map(quote).join(' ');
 }
 async function runWslCommand(executable,args){
   const cwd=process.env.SystemRoot||process.env.WINDIR||path.parse(process.execPath).root;

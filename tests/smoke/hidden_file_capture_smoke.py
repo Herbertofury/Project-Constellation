@@ -21,10 +21,10 @@ with tempfile.TemporaryDirectory(prefix='pc-hidden-files-') as profile, sync_pla
     assert target.evaluate('__saved.length')==before==241
     # Metadata promotion on the same download-only node keeps the artifact id.
     target.evaluate('''()=>{const a=document.createElement('a');a.id='promotion';a.download='final.txt';a.textContent='final.txt';document.querySelector('main').append(a);}''')
-    target.wait_for_function('__saved.some(x=>x.name==="final.txt" && !x.href)')
+    target.wait_for_function('__saved.some(x=>x.name==="final.txt" && !x.href)',polling=100)
     prior=target.evaluate('__saved.find(x=>x.name==="final.txt").id')
     target.evaluate("document.querySelector('#promotion').href='https://chatgpt.com/download/final.txt'")
-    target.wait_for_function('__saved.some(x=>x.name==="final.txt" && x.href.endsWith("/final.txt"))')
+    target.wait_for_function('__saved.some(x=>x.name==="final.txt" && x.href.endsWith("/final.txt"))',polling=100)
     assert target.evaluate('__saved.filter(x=>x.name==="final.txt").map(x=>x.id)')==[prior,prior]
     # No capture while disabled; reenabling drains newly mounted metadata.
     target.evaluate("for(const fn of __changes)fn({projectConstellationBrainSettings:{newValue:{captureEnabled:false,liveHealth:{enabled:false}}}},'local')")
@@ -32,7 +32,7 @@ with tempfile.TemporaryDirectory(prefix='pc-hidden-files-') as profile, sync_pla
     target.evaluate("document.querySelector('main').insertAdjacentHTML('beforeend','<a href=\"https://chatgpt.com/download/later.zip\" download=\"later.zip\">later.zip</a>')")
     target.wait_for_timeout(400);assert target.evaluate('__saved.length')==count
     target.evaluate("for(const fn of __changes)fn({projectConstellationBrainSettings:{newValue:{captureEnabled:true,liveHealth:{enabled:false}}}},'local')")
-    target.wait_for_function('__saved.some(x=>x.name==="later.zip")')
+    target.wait_for_function('__saved.some(x=>x.name==="later.zip")',polling=100)
     assert target.evaluate('document.hidden') is True
     assert not errors,errors
     print(json.dumps({'actual_hidden_tab':True,'backlog':241,'unique_metadata_records':target.evaluate('new Set(__saved.map(x=>x.id)).size'),'attempts':target.evaluate('__attempts'),'promotion_identity_preserved':True,'errors':errors}))

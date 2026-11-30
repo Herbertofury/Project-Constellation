@@ -33,7 +33,7 @@ Project Constellation intentionally reuses the existing Commander/Constellation 
 
 ### Development
 
-Requires Node 22.12+; current release CI uses pinned Node 26.13.1.
+Requires Node 24+; current release CI uses pinned Node 26.13.1.
 
 ```text
 npm run check

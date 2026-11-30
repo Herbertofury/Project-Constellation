@@ -44,8 +44,9 @@ async function snapshotProcesses(deadline) {
 }
 
 // Identities are captured before the first signal. Re-read the kernel start
-// time immediately before each signal so a reused PID is never selected from
-// an old snapshot. Dependency parameters allow the PID-reuse boundary itself
+// time immediately before each signal and reject observed PID reuse. The
+// procfs check and signal are not atomic; a kernel pidfd would be required to
+// eliminate that final race. Dependency parameters allow the observed boundary
 // to be tested without creating or killing an unrelated real process.
 export async function stopVerifiedProcesses(records, readIdentity = linuxIdentity, signal = (pid, name) => process.kill(pid, name), deadline = Date.now() + 1000) {
   const signalled = [];
@@ -72,6 +73,22 @@ export async function stopVerifiedProcesses(records, readIdentity = linuxIdentit
     catch (error) { if (error.code !== 'ESRCH') confirmed = false; }
   }
   return { confirmed, signalled };
+}
+
+export async function verifyStoppedProcesses(records, deadline, readIdentity = linuxIdentity) {
+  const remaining = [];
+  let complete = true;
+  for (let index = 0; index < records.length; index += READ_BATCH) {
+    if (Date.now() >= deadline) { remaining.push(...records.slice(index)); complete = false; break; }
+    const batch = records.slice(index, index + READ_BATCH);
+    const states = await Promise.allSettled(batch.map(record => readIdentity(record.pid)));
+    for (let offset = 0; offset < batch.length; offset++) {
+      const state = states[offset], record = batch[offset];
+      if (state.status === 'rejected') { remaining.push(record); complete = false; }
+      else if (sameIdentity(record, state.value) && state.value.state !== 'Z') remaining.push(record);
+    }
+  }
+  return { remaining, complete };
 }
 
 export async function stopLinuxTree(root) {
@@ -103,16 +120,18 @@ export async function stopLinuxTree(root) {
   }
   const stopped = await stopVerifiedProcesses(captured, linuxIdentity, (pid, name) => process.kill(pid, name), deadline - 500);
   let remaining = stopped.signalled;
+  let verified = true;
   do {
-    const states = await Promise.all(remaining.map(record => linuxIdentity(record.pid)));
-    remaining = remaining.filter((record, index) => sameIdentity(record, states[index]) && states[index].state !== 'Z');
-    if (!remaining.length || Date.now() >= deadline) break;
+    const check = await verifyStoppedProcesses(remaining, deadline);
+    remaining = check.remaining;
+    verified &&= check.complete;
+    if (!verified || !remaining.length || Date.now() >= deadline) break;
     await delay(10);
   } while (true);
   // Even a complete snapshot cannot prove ownership of an earlier double-fork
   // that was reparented before capture. Never turn it into a whole-tree claim.
   return {
-    ...base, scopeCleanupConfirmed: stopped.confirmed && remaining.length === 0,
+    ...base, scopeCleanupConfirmed: stopped.confirmed && verified && remaining.length === 0,
     capturedProcessCount: captured.length, processSnapshotComplete: snapshot.complete
   };
 }

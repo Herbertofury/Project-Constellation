@@ -170,13 +170,16 @@ function validateArguments(name, args) {
 
 export function createToolHandler({ config, configPath, state, onShutdown }) {
   const searches=new SearchEngine(state,config);
-  const history=()=>state.sessionHistoryReady||=(import('./session-history/service.mjs').then(({SessionHistoryService})=>{
+  const assertHistoryActive=()=>{if(state.shuttingDown)throw new Error('Session History is stopping with Project Constellation.');};
+  const history=()=>{assertHistoryActive();return state.sessionHistoryReady||=(import('./session-history/service.mjs').then(async({SessionHistoryService})=>{
     const service=new SessionHistoryService({baseDir:state.baseDir,config,saveConfig:()=>saveConfig(configPath,config),onChange:detail=>state.onSessionHistoryChange?.(detail)});
-    state.sessionHistory=service;return service;
-  }));
-  const federation=()=>state.sessionHistoryFederationReady||=Promise.all([history(),import('./session-history/federation.mjs')]).then(([local,{SessionHistoryFederation}])=>{
-    const service=new SessionHistoryFederation({local,config,saveConfig:()=>saveConfig(configPath,config)});state.sessionHistoryFederation=service;return service;
-  });
+    // A shutdown can join this promise while import is pending. Resolve to a
+    // closed, worker-free service so every shutdown caller can confirm cleanup.
+    state.sessionHistory=service;if(state.shuttingDown)await service.close();return service;
+  }));};
+  const federation=()=>{assertHistoryActive();return state.sessionHistoryFederationReady||=Promise.all([history(),import('./session-history/federation.mjs')]).then(async([local,{SessionHistoryFederation}])=>{
+    const service=new SessionHistoryFederation({local,config,saveConfig:()=>saveConfig(configPath,config)});state.sessionHistoryFederation=service;if(state.shuttingDown)await service.close();return service;
+  });};
   const tasks=new TaskRunner({state,definitions:toolDefinitions,callTool:(name,args,context)=>callTool(name,args,context)});
   state.tasks=tasks;
   const callTool = async function callTool(name, args = {}, context = {}) {
@@ -184,15 +187,20 @@ export function createToolHandler({ config, configPath, state, onShutdown }) {
     let ok = true;
     try {
       validateArguments(name,args);
+      if(name.startsWith('session_history_'))assertHistoryActive();
       const locked=config.emergencyLock===true||fs.existsSync(path.join(state.baseDir,'EMERGENCY-LOCK'));
       const destructive = new Set(['write_file','edit_block','write_pdf','create_directory','copy_file','move_file','trash_path','open_path','start_process','interact_with_process','kill_process','set_config_value','run_task','resume_task','session_history_configure','session_history_clear','session_history_resume','session_history_open','session_history_peer_configure']);
       if(state.shuttingDown&&(destructive.has(name)||name.startsWith('computer_')))throw new Error('Project Constellation is stopping its owned work.');
       if(locked&&(destructive.has(name)||name.startsWith('computer_')))throw new Error('Project Constellation Emergency Lock is active.');
       if(['interact_with_process','kill_process'].includes(name)&&!config.enableShell)throw new Error('Shell execution is disabled in configuration.');
-      const guardedContext={...context,canContinue:async()=>{
+      const assertMayContinue=()=>{
         if(state.shuttingDown)throw new Error('Application shutdown requested; task paused.');
         if(config.emergencyLock===true||fs.existsSync(path.join(state.baseDir,'EMERGENCY-LOCK')))throw new Error('Emergency Lock is active; task paused.');
+      };
+      const guardedContext={...context,canContinue:async()=>{
+        assertMayContinue();
         await context.canContinue?.();
+        assertMayContinue();
       }};
       let result;
       switch (name) {
@@ -218,21 +226,22 @@ export function createToolHandler({ config, configPath, state, onShutdown }) {
           result=await (await history()).clear();break;
         }
         case 'session_history_open': {
-          await guardedContext.canContinue();const plan=await (await federation()).open(args);
+          await guardedContext.canContinue();const plan=await (await federation()).open(args,guardedContext);
           if(plan.remote===true){result=plan;break;}
           if(!plan.canOpen||!plan.path)throw new Error(plan.reason||'Session source is unavailable.');
+          await guardedContext.canContinue();
           result={...await callTool('open_path',{path:plan.path},guardedContext),hostId:plan.hostId,id:args.id};break;
         }
         case 'session_history_resume': {
           await guardedContext.canContinue();
-          const plan=await (await federation()).resume({...args,dryRun:args.dryRun!==false});
+          const plan=await (await federation()).resume({...args,dryRun:args.dryRun!==false},guardedContext);
           // A peer executes on its own host. Its command must NEVER enter this
           // computer's process manager, including dry-run or unavailable replies.
           if(plan.remote===true){result=plan;break;}
           if(args.dryRun!==false){result=plan;break;}
           if(!plan.canResume||!plan.command)throw new Error(plan.reason||'This session cannot be resumed.');
           await guardedContext.canContinue();
-          result={...await startManagedProcess({command:plan.command,cwd:plan.cwd,shell:plan.shell},config,state,guardedContext.canContinue,{pty:true,envToDelete:plan.envToDelete||[]}),historyId:args.id,hostId:plan.hostId};break;
+          result={...await startManagedProcess({command:plan.command,cwd:plan.cwd,shell:plan.shell},config,state,guardedContext.canContinue,{pty:true,envToDelete:plan.envToDelete||[],launch:plan.launch}),historyId:args.id,hostId:plan.hostId};break;
         }
         case 'list_devices': result = { devices:[{ id:config.deviceName, name:config.deviceName, status:'online', local:true, platform:process.platform }] }; break;
         case 'who_am_i': result = { mode:'self-hosted', deviceName:config.deviceName, accountRequired:false, quotaEnforced:false, quota:null, app:APP_NAME, version:VERSION }; break;

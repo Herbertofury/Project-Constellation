@@ -34,7 +34,16 @@ standalone log file; their containing folder can still be opened.
 opens a managed interactive terminal. Normal shell permissions and the
 Emergency Lock apply. A missing/replaced transcript is never substituted with
 another session. Remote sessions resume on their original computer; open that
-computer's terminal to interact with them.
+computer's terminal to interact with them. If that host returns no managed
+session receipt, Constellation reports the launch as unconfirmed; inspect the
+source computer's terminal before trying again.
+
+The terminal's **Complete output log** exposes every page of retained output,
+with byte ranges, first/previous/next navigation and copying of the current page.
+Interactive scrollback and the ordinary output preview are bounded for
+responsiveness; the saved log keeps the earlier output. The desktop has its own
+read position, so another connected client reading a process cannot consume the
+desktop's copy. Opening a saved terminal replays its output in bounded windows.
 
 ## Sources and retention
 
@@ -81,6 +90,8 @@ project-constellation sessions status --json
 project-constellation sessions enable
 project-constellation sessions list --agent claude --limit 40
 project-constellation search '"database migration"' --agent codex --fresh --json
+project-constellation search --query 'retry policy' --debug
+project-constellation search --index-status --json
 project-constellation search 'retry policy' --path /work/project --since 2026-11-01
 project-constellation sessions details SESSION_HISTORY_ID --host PEER_ID
 project-constellation sessions resume SESSION_HISTORY_ID
@@ -94,6 +105,12 @@ previous response. Use `sessions peer --name NAME --endpoint HTTPS_URL
 the command line. `sessions --help` lists the complete surface. Exit code 2
 indicates an unavailable/incomplete result or a rejected cursor, while exit code
 1 indicates invalid input or an operation error.
+
+The Orca spellings `--query`, `--index-status` and `--debug` are supported. An
+index-status request rejects query filters instead of silently ignoring them.
+Folder filters use explicit paths; no private Orca project or account registry
+is imported. Phrase matching follows the pinned engine, including its limit on
+phrases spanning long-message chunk boundaries.
 
 For exact provenance, test coverage and target-machine acceptance limits, see
 [the 0.27.0 parity and acceptance record](https://github.com/Herbertofury/Project-Constellation/blob/main/docs/SESSION-HISTORY-PARITY-0.27.0.md).

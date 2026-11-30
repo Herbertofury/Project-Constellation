@@ -191,15 +191,31 @@ async def main():
    await page.wait_for_function("document.getElementById('history-query').value==='codexunique' && document.querySelectorAll('.history-card').length===1")
    assert await page.locator('#history-saved option').count()==2
    results.append('All/clear provider filters, saved searches, group folds and URL state survive real rerenders/reload')
+   await page.locator('.history-card').first.click()
+   await page.wait_for_function("document.querySelector('#history-transcript pre')?.textContent.includes('codexunique context')")
    await page.set_viewport_size({'width':1440,'height':1000})
    await page.screenshot(path=str(E/'session-history-search.png'),full_page=True)
    await page.set_viewport_size({'width':950,'height':1000})
    assert await page.evaluate('document.documentElement.scrollWidth<=innerWidth')
    await page.screenshot(path=str(E/'session-history-narrow.png'),full_page=True)
    await page.set_viewport_size({'width':1440,'height':1000})
+   await rpc('sql-session-fixture')
+   await page.fill('#history-query','quasar')
+   await page.wait_for_function("document.querySelectorAll('.history-card').length===1 && document.querySelector('.history-card').textContent.includes('opencode2')")
+   await page.locator('.history-card').first.click()
+   await page.wait_for_function("document.querySelector('#history-transcript pre')?.textContent.includes('quasar sqlite search')")
+   assert await page.locator('#history-open-file').is_disabled()
+   assert await page.locator('#history-open-folder').is_enabled()
+   results.append('Real shared-SQLite session exposes its containing folder without fabricating a standalone log file')
    # Use an actual OS pseudoterminal; only Electron IPC transport is substituted.
    terminal=await rpc('pty-fixture')
    assert terminal['terminal'] is True
+   independently_read=''
+   for _ in range(20):
+    independent=await rpc('runTool',{'name':'read_process_output','args':{'session_id':terminal['session_id'],'wait_ms':100}})
+    independently_read+=independent['result']['output']
+    if 'PTY_UI_TTY:true:true' in independently_read:break
+   assert 'PTY_UI_TTY:true:true' in independently_read
    await page.evaluate("async result=>{await window.commanderNavigate('terminal');window.dispatchEvent(new CustomEvent('commander-session-resumed',{detail:result}));}",terminal)
    await page.wait_for_function("document.getElementById('terminal-emulator').textContent.includes('PTY_UI_TTY:true:true')",timeout=15000)
    assert await page.locator('#terminal-emulator .xterm').is_visible()
@@ -207,9 +223,60 @@ async def main():
    await page.locator('#terminal-emulator .xterm-helper-textarea').focus()
    await page.keyboard.type('interactive-pty-input');await page.keyboard.press('Enter')
    await page.wait_for_function("document.getElementById('terminal-emulator').textContent.includes('PTY_ECHO:interactive-pty-input')")
+   independent=await rpc('runTool',{'name':'interact_with_process','args':{'session_id':terminal['session_id'],'input':'interleaved-reader-probe','wait_ms':100}})
+   independently_read=independent['result']['output']
+   for _ in range(20):
+    if 'PTY_ECHO:interleaved-reader-probe' in independently_read:break
+    independent=await rpc('runTool',{'name':'read_process_output','args':{'session_id':terminal['session_id'],'wait_ms':100}})
+    independently_read+=independent['result']['output']
+   assert 'PTY_ECHO:interleaved-reader-probe' in independently_read
+   await page.wait_for_function("document.getElementById('terminal-emulator').textContent.includes('PTY_ECHO:interleaved-reader-probe')")
+   await page.click('#terminal-retained-log summary')
+   await page.wait_for_function("document.getElementById('terminal-retained-output').textContent.includes('PTY_ECHO:interleaved-reader-probe')")
+   retained=await page.locator('#terminal-retained-output').inner_text()
+   assert 'PTY_UI_TTY:true:true' in retained
+   assert retained.count('PTY_ECHO:interactive-pty-input')==1
+   assert retained.count('PTY_ECHO:interleaved-reader-probe')==1
+   await page.fill('#terminal-stdin','form-input-with-independent-cursor');await page.click('#terminal-send')
+   await page.wait_for_function("document.getElementById('terminal-retained-output').textContent.includes('PTY_ECHO:form-input-with-independent-cursor')")
+   assert (await page.locator('#terminal-retained-output').inner_text()).count('PTY_ECHO:form-input-with-independent-cursor')==1
    await page.screenshot(path=str(E/'session-history-resume-terminal.png'),full_page=True)
+   await page.fill('#terminal-stdin','log-burst');await page.click('#terminal-send')
+   await page.wait_for_function("document.getElementById('terminal-emulator').textContent.includes('FULL_LOG_LINE_10024')",timeout=15000)
+   await page.click('#terminal-log-refresh')
+   await page.wait_for_function("!document.getElementById('terminal-log-refresh').disabled")
+   pages=[];expected_offset=0
+   for _ in range(10):
+    page_text=await page.locator('#terminal-retained-output').inner_text()
+    assert len(page_text)<=262144
+    assert int(await page.locator('#terminal-retained-output').get_attribute('data-offset'))==expected_offset
+    pages.append(page_text)
+    expected_offset=int(await page.locator('#terminal-retained-output').get_attribute('data-next-offset'))
+    if await page.locator('#terminal-log-next').is_disabled():break
+    await page.click('#terminal-log-next')
+    await page.wait_for_function("offset=>Number(document.getElementById('terminal-retained-output').dataset.offset)===offset && !document.getElementById('terminal-log-refresh').disabled",arg=expected_offset)
+   assert await page.locator('#terminal-log-next').is_disabled()
+   assert len(pages)>1
+   retained=''.join(pages)
+   assert 'PTY_UI_TTY:true:true' in retained and retained.count('FULL_LOG_LINE_')==10025
+   await page.click('#terminal-log-first')
+   await page.wait_for_function("document.getElementById('terminal-retained-output').dataset.offset==='0' && !document.getElementById('terminal-log-refresh').disabled")
+   assert 'PTY_UI_TTY:true:true' in await page.locator('#terminal-retained-output').inner_text()
    await page.click('#terminal-stop');await page.wait_for_function("document.getElementById('terminal-status').textContent.includes('terminated')")
-   results.append('Real PTY reports stdin/stdout TTY, renders ANSI in xterm, accepts keyboard input and confirms Stop')
+   results.append('Real PTY reports TTY, renders ANSI, preserves independent readers/input paths, pages every byte of 10,025 lines with bounded DOM and confirms Stop')
+   pipe=await rpc('pipe-fixture')
+   assert pipe['terminal'] is False
+   await page.evaluate("result=>window.dispatchEvent(new CustomEvent('commander-session-resumed',{detail:result}))",pipe)
+   await page.wait_for_function("!document.getElementById('terminal-output').hidden && document.getElementById('terminal-output').textContent.includes('PTY_UI_TTY:')")
+   await page.fill('#terminal-stdin','log-burst');await page.click('#terminal-send')
+   await page.wait_for_function("document.getElementById('terminal-output').textContent.includes('FULL_LOG_LINE_10024')",timeout=15000)
+   assert len(await page.locator('#terminal-output').inner_text())<=262144
+   assert await page.locator('#terminal-preview-note').is_visible()
+   await page.click('#terminal-log-refresh')
+   await page.wait_for_function("!document.getElementById('terminal-log-refresh').disabled && document.getElementById('terminal-retained-output').textContent.includes('PTY_UI_TTY:')")
+   assert await page.locator('#terminal-log-next').is_enabled()
+   await page.click('#terminal-stop');await page.wait_for_function("document.getElementById('terminal-status').textContent.includes('terminated')")
+   results.append('Ordinary process output preview stays bounded while its complete original log remains page-accessible')
    assert not ui_errors,ui_errors
    # Run the production preload in Chromium. Only the Electron IPC transport is substituted.
    chat=await browser.new_page(viewport={'width':1200,'height':800});await chat.expose_function('__ipc',rpc)

@@ -51,3 +51,14 @@ test('permission boundaries, argument validation, and concurrent settings surviv
  await Promise.all([h.service.configure({historyDays:30}),h.service.configure({enabled:true})]);assert.equal(h.config.sessionHistory.historyDays,30);assert.equal(h.config.sessionHistory.enabled,true);
  await assert.rejects(h.service.list({agents:['bogus']}),/Unknown session agent/);await assert.rejects(h.service.details({id:'../../etc/passwd'}),/Unknown session ID/);
 });
+
+test('close and permission revocation cancel an active real indexing settings transition',async t=>{
+ for(const action of ['close','permissionsChanged'])await t.test(action,async t=>{
+  const h=await harness(t);const file=await claude(h.roots,{cwd:h.cwd,turns:Array.from({length:1500},(_,i)=>`shutdown source ${i} ${'context '.repeat(20)}`)});
+  let began;const indexing=new Promise(resolve=>{began=resolve;});h.service.onChange=status=>{if(status.phase==='indexing')began();};
+  const configure=h.service.configure({enabled:true}),cancelled=assert.rejects(configure,/cancelled|closed|worker exited|permissions are changing/i);await indexing;
+  if(action==='permissionsChanged')h.config.allowedRoots=[h.cwd];
+  const start=Date.now();await h.service[action]();await cancelled;assert.ok(Date.now()-start<4000,'shutdown does not await the source scan timeout');assert.equal(h.service.worker,null);assert.equal(h.service.pending.size,0);assert.ok((await fs.stat(file)).size>0);
+  if(action==='permissionsChanged')assert.equal((await h.service.search({query:'shutdown'})).hits.length,0,'revoked cached text remains hidden after restart');
+ });
+});

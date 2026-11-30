@@ -119,7 +119,7 @@ def main():
         "raw": raw,
         "correctnessEvidence": "tests/source-archive-roundtrip.test.mjs; logs/release-0.27.0/continuity/source-archive-roundtrip.log",
         "scope": "Equivalent Git object extraction and bounded hashing; no source contents, formats, providers or assets removed",
-        "rollback": "Restore tools/source-archive.mjs and remove await from its package-unified-release.mjs call; source/archive schema is unchanged"
+        "rollback": "Keep the Windows UTF-8 ZIP writer when reverting only the Git batching optimization. A whole packaging rollback must reconcile the exact-source call and both directory-archive awaits, root yazl dependency/lockfile and matching archive tests; rerun byte, Unicode, mode and failure-cleanup gates before publishing."
     }
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(evidence, indent=2) + "\n")

@@ -59,6 +59,7 @@ async function terminalCommand(root){
 process.stdin.setEncoding('utf8');
 console.log('PC_TTY:'+Boolean(process.stdin.isTTY)+','+Boolean(process.stdout.isTTY));
 const size=()=>console.log('PC_SIZE:'+process.stdout.columns+'x'+process.stdout.rows);
+process.stdout.on('resize',size);
 size();console.log('PC_READY');
 let received='';
 process.stdin.on('data',value=>{for(const ch of value){if(ch==='\\u0004'){console.log('PC_END:✓星');process.exit(0)}else if(ch==='\\u0012'){size()}else{received+=ch;if(received==='héllo星')console.log('PC_INPUT:héllo星')}}});

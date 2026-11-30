@@ -2,7 +2,15 @@
 
 Project Constellation is a privacy-first Chrome extension that preserves ChatGPT conversations, turns them into durable local knowledge, and helps recover safely when long chats or browser sessions become fragile.
 
-Version **0.27.0** adds exact profile/provider scopes, keyboard triage, stable action focus and safer batch cancellation. Conversation runway reserves, local checkpoints and explicitly enabled scoped approval automation help long agent runs. The Rust hub and browser bridge reduce repeated serialization, allocations and fleet lookups while retaining complete records. Read [what changed](Release-0.27.0), the [Windows setup guide](Windows-Setup), [Agent Monitor guide](Agent-Monitor) and [runway guide](Conversation-Runway).
+Version **0.27.0** adds Session History with all 24 released Orca providers,
+local SQLite indexing, paginated search, complete session browsing and interactive
+terminal resume. A native Windows Activity Center keeps browser work visible
+from the taskbar. Durable approval and scheduled-recovery journals retain action
+identity across reloads and reconnects. Existing profile controls, conversation
+runway reserves and local checkpoints remain available. Read
+[what changed](Release-0.27.0), [Session History](Session-History), the
+[Windows setup guide](Windows-Setup), [Agent Monitor guide](Agent-Monitor) and
+[runway guide](Conversation-Runway).
 
 The compact installer includes native tools and stages browser sensors. Enable
 a sensor in every browser/profile you want to monitor. The full desktop shell

@@ -91,7 +91,10 @@ signals remain visible in the result. Timeouts return `PCX_COMMAND_TIMEOUT` with
 `cleanupScope`, `scopeCleanupConfirmed`, and `treeCleanupConfirmed`. Linux
 captures descendants before signaling (including children detached into another
 session), checks their kernel start times and ancestor identities before each
-signal, and confirms that the captured processes have stopped. Capture is capped
+signal, and confirms that the captured processes have stopped. Procfs identity
+checks and signals are separate operations, so they cannot provide a kernel
+pidfd's atomic protection against reuse between the final check and the signal.
+Capture is capped
 at 8,192 processes with bounded scan, signal, and verification deadlines; its
 receipt includes `capturedProcessCount` and `processSnapshotComplete`. An earlier
 double-fork can have been reparented before a snapshot, so Linux never labels this
@@ -130,7 +133,7 @@ npm test
 ```
 
 The suite starts the real stdio and HTTP servers with temporary, task-owned
-fixtures. Its 22 tests cover both protocol versions, configured tool bounds,
+fixtures. Its 23 tests cover both protocol versions, configured tool bounds,
 allowed reads, symlink/junction and sibling-prefix escapes, malformed JSON,
 multibyte request limits, empty/prototype command permissions, fixed arguments,
 file and output byte limits, nonzero exits, invalid startup configuration,

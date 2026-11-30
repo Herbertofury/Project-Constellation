@@ -6,7 +6,7 @@ import {spawn} from 'node:child_process';
 import {createInterface} from 'node:readline';
 import {once} from 'node:events';
 import {harness,opencode2} from './fixtures/session-history.mjs';
-import {parseWslPath,validateSessionRoot,guestAllowedRoots,prepareWslSqliteReaders,materializeWslReaders,startWslWatchers,wslRuntimeEnvironment,wrapWslResumeCommand} from '../src/session-history/wsl-runtime.mjs';
+import {parseWslPath,validateSessionRoot,guestAllowedRoots,prepareWslSqliteReaders,materializeWslReaders,startWslWatchers,wslRuntimeEnvironment,createWslResumeLaunch,wrapWslResumeCommand} from '../src/session-history/wsl-runtime.mjs';
 
 const home='\\\\wsl.localhost\\Ubuntu\\home\\tester';
 test('WSL roots are scoped lexically without touching UNC and preserve guest case boundaries',()=>{
@@ -20,6 +20,10 @@ test('WSL roots are scoped lexically without touching UNC and preserve guest cas
   assert.deepEqual(wslRuntimeEnvironment({SystemRoot:'C:\\Windows',NODE_OPTIONS:'--require=evil',WSLENV:'SECRET/u',SECRET:'hidden'}),{WSL_UTF8:'1',SystemRoot:'C:\\Windows'});
   const command=wrapWslResumeCommand("Distro 'quoted'", "cd '/home/user with spaces' && claude --resume '$(touch never)'",'C:\\Windows\\System32\\wsl.exe');
   assert.match(command,/^& 'C:\\Windows\\System32\\wsl\.exe'/);assert.match(command,/'Distro ''quoted'''/);assert.match(command,/'--exec' '\/bin\/sh' '-lc'/);
+  const guestCommand="cd '/home/user with  two spaces' && claude --resume 'literal $(never) \\\"quote\\\"'";
+  const launch=createWslResumeLaunch("Distro 'quoted'",guestCommand,'C:\\Windows\\System32\\wsl.exe');
+  assert.deepEqual(launch,{exe:'C:\\Windows\\System32\\wsl.exe',args:['-d',"Distro 'quoted'",'--exec','/bin/sh','-lc',guestCommand]});assert.ok(Object.isFrozen(launch)&&Object.isFrozen(launch.args));
+  assert.throws(()=>createWslResumeLaunch('Ubuntu','bad\0command'),/Invalid/);
 });
 
 test('WSL preparation uses an existing Node 24 reader and refuses stopped, missing, or old runtimes',async t=>{

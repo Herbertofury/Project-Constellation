@@ -8,7 +8,7 @@
 - Journal scoped approval and scheduled recovery before effects, recheck exact live scope, and deduplicate by actual output progress.
 - Preserve hidden-file retryability and explicit transcript lifecycle states.
 - Ship the paused-by-default Task Recovery companion and restore the guarded optional PC Bridge.
-- Stream immutable Git source objects in one batch, retaining identical archive bytes with measured 4.61× median packaging speedup.
+- Stream immutable Git source objects in one batch, retaining identical archive bytes with measured 5.06× median packaging speedup.
 - Add required Linux/Windows compatibility and expanded browser, native and packaged-runtime gates; retain all prior workflows.
 
 ## 0.26.0 — Profile control and reliable long runs

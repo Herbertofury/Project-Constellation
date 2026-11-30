@@ -18,7 +18,8 @@ done across reloads and reconnects.
   ZCode, Grok, OpenClaw, Devin, Droid, Cline, Kimi, Muse, JCode and Kiro.
 - Searches user and assistant messages, with optional identifier matching;
   supports phrases, punctuation, relevance, newest activity, provider and project
-  filters, dates, complete pagination, grouped results and saved searches.
+  filters, dates, paginated search, complete session browsing, grouped results
+  and saved searches. Broad searches report the upstream candidate boundary.
 - Shows the full first prompt, the latest five preview messages, metadata,
   subagents, source availability and index coverage. Copy prompts, IDs, log paths
   and resume commands; open validated source and project locations.
@@ -63,6 +64,22 @@ done across reloads and reconnects.
   before marking an item seen. Failed acknowledgements, backlogs and page-cache
   restores preserve retryability and deduplication.
 
+### Durable terminal output and lifecycle
+
+- Real terminal output stays on disk through bursts, slow storage and process exit.
+  The reader uses independent byte cursors, so an agent reading output does not
+  consume the desktop view. The terminal and the complete-log viewer read bounded
+  pages; every retained byte remains accessible.
+- A narrowly pinned and verified node-pty output-drain patch fixes the reproduced
+  POSIX slow-disk tail-loss case. Real Unicode, raw input, resize, stop and delayed
+  write tests preserve exact output.
+- Windows terminal completion joins the owned input socket and output worker.
+  Native-exit observations prevent late process signaling during drainage;
+  cleanup failures remain explicit and input after exit is rejected.
+- Disconnecting a relay preserves a borrowed desktop workspace. A standalone
+  device agent closes its own index, subprocesses and active work, including
+  handlers still initializing when shutdown begins.
+
 ### Compatibility and measured efficiency
 
 - Restores the optional PC Bridge adapter with explicit command replacement,
@@ -70,9 +87,9 @@ done across reloads and reconnects.
   timeout cleanup and Windows PowerShell compatibility tests.
 - Source packaging reads immutable Git objects through one streaming batch
   process, verifies each object hash and streams the final ZIP checksum.
-  Seven matched runs produced identical complete archives; median time improved
-  from **2.864 s to 0.622 s (4.61×)** and median maximum RSS fell from
-  **63,012 to 59,200 KiB**. These measurements describe source packaging on the
+  Seven interleaved pairs produced 14 identical complete archives; median time improved
+  from **3.011 s to 0.595 s (5.06×)** and median maximum RSS fell from
+  **63,172 to 59,856 KiB**. These measurements describe source packaging on the
   recorded machine and corpus, not every application operation.
 - Retains every existing release workflow and adds required Linux/Windows PC
   Bridge acceptance. Browser, native Windows, setup/repair/rollback, packaged

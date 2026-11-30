@@ -49,12 +49,14 @@ private credential registry is not implemented or implied.
 | Copy and open actions | Resume command, prompt, provider session ID and standalone log path; open original file/folder/project through existing host permissions | Exact-ID service action-plan tests; browser assertions for source actions |
 | Shared-database source actions | SQL sessions expose the database folder; a nonexistent standalone transcript file is not fabricated | Service source resolver and open-plan tests |
 | Resume | Exact source is reparsed and its identity revalidated, then the released provider command is launched in Constellation's managed PTY | Replacement/deletion and command-plan tests; separate real TTY and packaged-runtime gates |
-| Resume across hosts | The owning host validates and executes; a remote command is never launched locally | Real HTTP MCP federation test routes resume to the peer |
-| Host federation | Explicit authenticated MCP peers, independent consent, source-host attribution, bounded global merge and per-host cursor state | Two real local HTTP MCP servers with separate real SQLite indexes; partial-host and stale-page tests |
-| Native CLI | `sessions` and `search`, structured or human output, filtering, pagination, consent/configuration, peers and verified resume command | Actual child-process CLI tests verify exit and absence of a listening server or printed server credential URL |
+| Complete terminal output | Independent 256 KiB byte windows keep another reader from consuming desktop output. Active replay is bounded; the complete saved log has first/previous/next pages and byte ranges beyond xterm's 10,000-line scrollback | Browser regression interleaves another real reader and pages all 10,025 retained lines with contiguous offsets and a bounded DOM; hosted execution is required |
+| Resume across hosts | The owning host validates and executes; a remote command is never launched locally. Execution requires a managed-session receipt, and a plan-only response remains explicitly unconfirmed | Real HTTP MCP federation and tool-boundary tests cover routing, receipt checks and permission revocation during peer status waits |
+| Host federation | Explicit authenticated MCP peers, independent consent, source-host attribution, released host-ID round-robin relevance merge, global newest ordering and per-host cursor state | Two real local HTTP MCP servers with separate real SQLite indexes; both relevance/newest pagination, partial-host and stale-page tests |
+| Native CLI | `sessions` and `search`, positional or `--query` input, `--index-status`, `--debug`, structured/human output, filtering, pagination, consent/configuration, peers and verified resume command | Actual child-process CLI tests verify spelling aliases, conflicting-flag rejection, exit and absence of a listening server or printed server credential URL |
+| Shutdown and revocation | Active workers stop before settings transitions are joined; HTTP peers abort immediately; closed instances refuse queued or new work | Real in-flight indexing and hanging HTTP peer shutdown tests |
 | WSL file stores | Explicit approved UNC roots, running-distro admission, killable read-only filesystem child and event-driven notifications | Real helper filesystem test plus mocked Windows bridge/admission tests; physical WSL remains an owner-machine gate |
 | WSL SQL stores | Existing guest Node 24+ with `node:sqlite`; materialized pinned reader, `wslpath` translation, guest path policy and hard-deadline framed transport | Actual generated guest reader parses SQLite and denies out-of-scope paths and symlink escape; Windows command sequencing tests |
-| WSL resume | Linux provider command is quoted as literal PowerShell arguments to the selected distro's `wsl.exe --exec /bin/sh -lc` | Wrapper and boundary tests; installed provider CLI/physical WSL terminal acceptance remains required |
+| WSL resume | A private structured `wsl.exe` argument plan launches the Linux provider command through the managed PTY. The separately copyable PowerShell command must describe exactly the same arguments | Frozen-argument, command-agreement and public-override rejection tests; installed provider CLI/physical WSL terminal acceptance remains required |
 
 ### Released provider catalog
 
@@ -73,6 +75,14 @@ snippets. In the pinned implementation those include 512 query code units,
 48 ordinary terms, 64 expanded terms, 600 candidates and 512-character evidence
 snippets. Results expose truncation; the UI and CLI ask users to narrow a query
 when a boundary is reached. These limits do not silently cap the browse catalog.
+The pinned engine does not match a quoted phrase spanning the boundary between
+its approximately 8,000-character message chunks; that is an upstream behavior,
+not a claim of arbitrary cross-chunk phrase matching.
+
+Folder scopes map directly to the same source-path filters. Constellation uses
+explicit paths instead of importing Orca's private `projectKey`/`worktreeId`
+registry. Multiple approved paths cover a project with multiple worktrees, but
+automatic registry/credential migration is not supplied by this feature.
 
 An unavailable host, disabled peer, failed source root, absent runtime, permission
 revocation or stale cursor is not reported as a complete successful search. A
@@ -87,6 +97,12 @@ source permission is revoked. Actions accept opaque catalog IDs, revalidate the
 original path/identity, and do not accept paths or commands extracted from
 transcript text. Shell permission and the Emergency Lock continue to apply when
 executing a resume command. Copying its validated plan does not execute it.
+
+Remote resume and open actions recheck the caller's current permission after
+waiting for peer status and connection setup, immediately before dispatch. A
+remote resume is confirmed only when the host returns a managed session ID and
+recognized lifecycle status. A command-only reply remains unconfirmed; the UI
+asks the user to inspect the source host and never retries the command locally.
 
 Remote peers are explicit local configuration. HTTP is limited to loopback;
 other endpoints require HTTPS. Redirects, URL user credentials, query strings
@@ -123,8 +139,8 @@ container or an injected Windows command runner.
 
 ## Executed checks and remaining release gates
 
-On the development runner, Node 24.22.3 executed **46 session-history tests,
-46 passed, zero skipped**, including the 24 provider subtests, real HTTP peers,
+On the development runner, Node 24.22.3 executed **55 session-history tests,
+55 passed, zero skipped**, including the 24 provider subtests, real HTTP peers,
 actual CLI processes, real SQLite readers, permission checks and real filesystem
 events. `node tools/session-history/build.mjs --check` verified all **11 output
 files against 369 pinned source inputs**, the adapter hashes and locked build
@@ -133,6 +149,12 @@ dependencies. The generated provenance file records the complete set.
 The browser test was extended to load the real Session History renderer and
 xterm assets, use 47 synthetic real-backend sessions, exercise search/filter/
 pagination/prompt/hash/saved-search behavior, and interact with an actual OS PTY.
+Additional assertions cover shared-SQLite source-folder controls, an independent
+output reader, both terminal input surfaces, and complete output beyond the
+interactive terminal's scrollback limit. The renderer keeps no aggregate log
+string: xterm writes are awaited in bounded windows, the ordinary output preview
+is bounded, and the full saved log is read separately in explicit pages. Original
+disk logs remain complete.
 Its local launch was blocked because the supplied Chromium launcher had no
 Chromium binary. Its presence in the source is **not** an executed browser pass.
 The release workflow must supply the hosted result and screenshots before

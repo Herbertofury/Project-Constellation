@@ -31,6 +31,13 @@
     "change": "Targeted exact pin and lock update; unchanged API. Official changelog fixes AArch64 big-endian/explicit backend compilation and 32-bit RISC-V.",
     "verification": "Native digest/31 installer tests, fmt, Linux clippy and Windows cross-clippy pass. Actual Windows acceptance remains required."
   },
-  "nodePtyScope": "Matches the released Orca dependency version. Constellation uses stock node-pty plus its own tested lifetime/PTY integration, not Orca\u2019s entire patched terminal daemon. Session History parity is documented separately.",
-  "releaseRule": "Actual packaged Electron tests verify native ABI, ASAR helper paths, SQLite workers and PTY. Version metadata and an npm install do not substitute for execution."
+  "nodePtyScope": "node-pty 1.1.0 with exact-hash MIT source repairs across the POSIX terminal and three Windows lifecycle files. Output idle-close timers honor pause/resume and data. Windows natural exit joins the exact input socket and console-output Worker before public exit, rejects unconfirmed cleanup, and cannot reconnect a disposed socket. Constellation validates every original/patched source during postinstall and at runtime; unknown drift fails closed. The adapter preserves bounded output, caller revocation, native-exit-aware stop, and durable output barriers. It does not include the complete Orca terminal daemon. Linux real PTY and portable Worker/socket proof are distinct from hosted Windows/packaged acceptance. Evidence: docs/PTY-OUTPUT-VERIFICATION-0.27.0.json.",
+  "releaseRule": "Actual packaged Electron tests verify native ABI, ASAR helper paths, SQLite workers and PTY. Version metadata and an npm install do not substitute for execution.",
+  "buildPins": {
+    "yazl": "3.3.1",
+    "source": "https://github.com/thejoshwolfe/yazl",
+    "license": "MIT",
+    "reason": "Windows tar filename lists depend on the active code page. Streaming UTF-8 ZIP output preserves every Unicode name and records exact committed executable modes. Native Linux ZIP bytes remain unchanged.",
+    "verification": "Native and portable real-Git roundtrips plus injected output-write cleanup pass on Linux; Windows runtime gate executes the portable backend."
+  }
 }
