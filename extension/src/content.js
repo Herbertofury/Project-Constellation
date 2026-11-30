@@ -928,7 +928,7 @@
         // and only for this conversation. A one-time fallback is separately
         // controlled. Unknown apps, broader account grants and ambiguous buttons
         // always remain in the provider for human review.
-        if(trusted && narrowScope && options.alwaysAllow===true && scopedAllow) {
+        if(trusted && approvalSettings.enabled===true && approvalSettings.acknowledged===true && narrowScope && options.alwaysAllow===true && scopedAllow) {
           const label=elementLabel(scopedAllow,120);
           scopedAllow.click();
           approvalAutopilotLastAt=Date.now();
@@ -937,7 +937,7 @@
           sendBrain('CHAT_UPSERT',{id:currentChatId(),providerId:provider.id,url:location.href,approvalLastDecision:{connector:trusted.id,scope:'conversation',at:Date.now(),source:'acknowledged-autopilot',providerDialogClosed:true},updatedAt:Date.now()});
           return {ok:true,action:'always-allow',strategy:'trusted-conversation-scope',connector:trusted.label,scope:'conversation',button:label,providerDialogClosed:true,reason:'The provider permission dialog closed after the explicitly acknowledged conversation-scoped approval.'};
         }
-        if(trusted && narrowScope && options.fallbackAllowOnce===true && onceAllow) {
+        if(trusted && approvalSettings.enabled===true && approvalSettings.acknowledged===true && narrowScope && options.fallbackAllowOnce===true && onceAllow) {
           const label=elementLabel(onceAllow,120);
           onceAllow.click();
           approvalAutopilotLastAt=Date.now();
@@ -2688,7 +2688,7 @@
       liveHealthSettings = health.normalizeSettings({ ...liveHealthSettings, ...(changes[BRAIN_SETTINGS_KEY].newValue?.liveHealth || {}) });
       if (liveHealthHost) { liveHealthHost.dataset.corner = liveHealthSettings.corner; liveHealthHost.dataset.density = liveHealthSettings.density; liveHealthHost.dataset.visible = liveHealthSettings.enabled ? '1' : '0'; }
       scheduleLiveHealthPulse(100);
-      if (approvalSettings.enabled && approvalSettings.acknowledged && provider.id === 'chatgpt') {
+      if (approvalSettings.enabled && approvalSettings.acknowledged) {
         scheduleApprovalAutopilotScan(40);
         queueMicrotask(() => detectStatus());
       }
