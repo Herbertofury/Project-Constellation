@@ -342,6 +342,15 @@
         if (['healthy','follow-up'].includes(merged.state)) {
           merged.state = capacity.state === 'reached' ? 'capacity-reached' : capacity.state === 'handoff' ? 'capacity-handoff' : 'capacity-watch';
           merged.title = capacity.title; merged.detail = capacity.detail; merged.reason = 'conversation-capacity'; merged.recommendedAction = capacity.recommendedAction;
+        } else if (!['delivery-timeout','connection-interrupted','response-interrupted','send-failed','refresh-required','rate-limited','blocked-approval','auth-required','unavailable','output-regressed','degraded','stale-page','project-rollback','tool-dead','dead'].includes(merged.state)) {
+          // Capacity is orthogonal to execution health. Keep the true running/tool
+          // state for orchestration, but promote the closeout message so active
+          // work cannot visually bury the warning in the HUD.
+          const activitySummary = merged.title || 'Agent work is still active.';
+          merged.capacityAttention = true;
+          merged.title = capacity.state === 'handoff' ? capacity.title : 'Conversation runway · early warning';
+          merged.detail = `${capacity.detail} Current activity: ${activitySummary}`;
+          if (capacity.state === 'handoff') merged.recommendedAction = 'handoff';
         }
       }
       return merged;
