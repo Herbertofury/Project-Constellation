@@ -52,6 +52,27 @@ inputs. Version and helper changes invalidate the native source fingerprint,
 and packaged payload validation continues to reject mismatches. A new real-Git
 source-verification regression raises the current root suite to 55 commands.
 
+The corrected preflight at `246dcee6e29bfab71a29a19f725f6cf295d50e8a`
+(tree `183b550fcad3bb282881a0f25aa06133ce077e96`) passed every triggered
+workflow. Its checkout merge was `8c1e68fa4103cbf158656f8137d079e7d2dbd54c`;
+that synthetic checkout is not the final release identity.
+
+| Corrected preflight | Passed run |
+| --- | --- |
+| Browser/core, desktop regressions and full dashboard benchmark | [46473915639](https://github.com/Herbertofury/Project-Constellation/actions/runs/46473915639) |
+| Linux/Windows native monitor and Chromium/Firefox | [46473915648](https://github.com/Herbertofury/Project-Constellation/actions/runs/46473915648) |
+| Immutable import verification and Linux/Windows Computer Tools | [46473915644](https://github.com/Herbertofury/Project-Constellation/actions/runs/46473915644) |
+| Real Windows desktop and packaged portable runtime | [46473915646](https://github.com/Herbertofury/Project-Constellation/actions/runs/46473915646) |
+| Real Windows setup, repair, rollback and uninstall | [46473915704](https://github.com/Herbertofury/Project-Constellation/actions/runs/46473915704) |
+
+The Windows setup ran all 11 acceptance checks and 12 owner-window stability
+sweeps. Its nested Computer Tools manifest and all six packaged desktop native
+executables report 0.26.0; source, payload hashes and clean build receipts were
+independently read back. The setup builder passed 32 Rust and eight Python
+tests. The final unified workflow reruns the retained local-recovery family,
+whose unchanged files do not trigger its PR path filter, along with every
+other family on the final merged source.
+
 The initial hosted native production build had both Google and GitHub client
 IDs configured. Final published receipts must independently establish that
 configuration for the shipped artifacts; configured IDs do not prove signed-in

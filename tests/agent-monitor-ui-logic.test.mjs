@@ -495,12 +495,56 @@ for(const includeConfig of [false,true]){
   assert.equal(h.calls.length,reads,'deadline rendering does not poll the extension or provider');
 }
 {
+  const input=structuredClone(fixture),timers=new Map();let at=now;
+  input.attention.incidents=[];input.monitor.snapshot.incidents[0].snoozedUntil=now+1000;
+  input.monitor.snapshot.incidents[0].firstSeenAt=now-59000;input.monitor.snapshot.sessions[0].observedAt=now-59000;
+  const h=await dashboard(input,{timers,clock:()=>at});
+  const beforeIncident=h.elements.get('incidentList').children[0],beforeSession=h.elements.get('sessionList').children[0];
+  assert.match(beforeIncident.textContent,/Snoozed until/);assert.match(beforeSession.textContent,/59s ago/);
+  assert.equal(h.elements.get('nextIncident').disabled,true);
+  descendants(beforeIncident,element=>element.tagName==='BUTTON'&&element.textContent.startsWith('Open chat'))[0].focus();
+  const deadline=[...timers.values()].find(timer=>timer.ms===1001);assert.ok(deadline);
+  const reads=h.calls.length;at+=1002;deadline.fn();await flush();
+  const afterIncident=h.elements.get('incidentList').children[0],afterSession=h.elements.get('sessionList').children[0];
+  assert.notEqual(afterIncident,beforeIncident,'unchanged model data still expires the previously rendered snooze state');
+  assert.notEqual(afterSession,beforeSession,'the rendered age projection changes when time advances');
+  assert.doesNotMatch(afterIncident.textContent,/Snoozed until/);
+  assert.match(afterIncident.textContent,/1m ago/);assert.match(afterSession.textContent,/1m ago/);
+  assert.equal(h.elements.get('nextIncident').disabled,false);
+  assert.equal(h.context.document.activeElement,descendants(afterIncident,element=>element.tagName==='BUTTON'&&element.textContent.startsWith('Open chat'))[0],'deadline rendering preserves the same-context action focus');
+  assert.equal(h.calls.length,reads,'snooze expiry and age updates perform no additional status read');
+}
+{
+  const input=structuredClone(fixture);input.attention.incidents=[];
+  Object.assign(input.monitor.snapshot.incidents[0],{acknowledgedAt:now,resolvedAt:now});
+  const h=await dashboard(input,{clock:()=>now});await h.elements.get('showResolved').click();
+  const before=h.elements.get('incidentList').children[0];assert.match(before.textContent,/Acknowledged/);
+  Object.assign(input.monitor.snapshot.incidents[0],{acknowledgedAt:now+10,resolvedAt:now+20});
+  h.events[0]({type:'PC_MONITOR_CHANGED'});await flush();
+  assert.equal(h.elements.get('incidentList').children[0],before,'different truthy acknowledgement/resolution timestamps preserve the unchanged rendered Boolean state');
+  input.monitor.snapshot.incidents[0].acknowledgedAt=0;h.events[0]({type:'PC_MONITOR_CHANGED'});await flush();
+  assert.notEqual(h.elements.get('incidentList').children[0],before,'a changed Boolean acknowledgement state replaces its displayed metadata');
+  assert.doesNotMatch(h.elements.get('incidentList').textContent,/Acknowledged/);
+}
+{
   const input=structuredClone(fixture);
   input.attention.incidents[0].delivery={audio:'interrupted',notification:'accepted',audioError:'Reply lost after playback claim',retryExhausted:false};
   const h=await dashboard(input);
   assert.match(h.elements.get('incidentList').textContent,/Sound: interrupted; playback is uncertain/);
   assert.match(h.elements.get('incidentList').textContent,/Notification: accepted by browser/);
   assert.match(h.elements.get('incidentList').textContent,/Reply lost after playback claim/);
+}
+{
+  const input=structuredClone(fixture);input.attention.incidents[0].delivery={audio:'failed',notification:'accepted',audioError:'Initial delivery failure'};
+  const h=await dashboard(input,{clock:()=>now});
+  const localCard=()=>h.elements.get('incidentList').children.find(element=>element.textContent.includes('Chrome request'));
+  const before=localCard();assert.match(before.textContent,/Initial delivery failure/);
+  h.events[0]({type:'PC_MONITOR_CHANGED'});await flush();
+  assert.equal(localCard(),before,'an equivalent cloned delivery receipt retains its existing row');
+  input.attention.incidents[0].delivery={audio:'started',notification:'accepted'};
+  h.events[0]({type:'PC_MONITOR_CHANGED'});await flush();
+  assert.notEqual(localCard(),before,'changed delivery text updates the existing incident even when its identity and status are unchanged');
+  assert.match(localCard().textContent,/Sound: playback started/);assert.doesNotMatch(localCard().textContent,/Initial delivery failure/);
 }
 {
   const input=structuredClone(fixture);input.attention.incidents=[{...local,id:'remote-delivery',sourceId:'native:'+foreign,documentId:session.documentId,runId:session.runId,delivery:{audio:'failed',notification:'accepted',audioError:'Output unavailable'}}];

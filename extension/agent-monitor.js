@@ -150,11 +150,21 @@
     restoreFocus();
   }
   function sameContext(a,b){return a.documentId===b.documentId&&a.runId===b.runId&&a.url===b.url&&a.sessionId===b.sessionId&&a.clientId===b.clientId&&a.firstSeenAt===b.firstSeenAt;}
-  function reuseRow(name,key,fields,item){
-    const existing=rendered[name].get(key);
-    if(!existing||!sameContext(existing.item,item)||fields.length!==existing.fields.length||!fields.every((value,index)=>value===existing.fields[index]))return null;
+  function samePresentation(a,b){return sameContext(a,b)&&a.id===b.id&&a.source===b.source&&a.title===b.title&&a.reason===b.reason&&a.browser===b.browser&&a.profile===b.profile&&a.connected===b.connected;}
+  // Normalization finishes before a model is published. Retain that immutable
+  // item once, rather than allocating a duplicate field array on every refresh.
+  // Time- and policy-derived display values remain explicit: comparing two old
+  // snooze timestamps at today's clock would miss an expired rendered label.
+  function reuseSession(key,item,ageText){
+    const existing=rendered.sessions.get(key);
+    if(!existing||existing.ageText!==ageText||!samePresentation(existing.item,item)||existing.item.status!==item.status)return null;
     existing.item=item;
-    existing.fields=fields;
+    return existing;
+  }
+  function reuseIncident(key,item,ageText,canEdit,deliveryText,snoozeDeadline){
+    const existing=rendered.incidents.get(key),previous=existing?.item;
+    if(!existing||existing.ageText!==ageText||existing.canEdit!==canEdit||existing.deliveryText!==deliveryText||existing.snoozeDeadline!==snoozeDeadline||!samePresentation(previous,item)||previous.kind!==item.kind||previous.label!==item.label||previous.severity!==item.severity||previous.sourceClosed!==item.sourceClosed||Boolean(previous.resolvedAt)!==Boolean(item.resolvedAt)||Boolean(previous.acknowledgedAt)!==Boolean(item.acknowledgedAt))return null;
+    existing.item=item;
     return existing;
   }
   function normalizeSession(row,source){
@@ -313,10 +323,10 @@
       const key=incidentKey(item);
       const canEdit=incidentEditable(item)&&!bulkRunning;
       const delivery=deliverySummary(item);
-      const fields=[item.id,item.source,item.sessionId,item.kind,item.title,item.label,item.reason,item.severity,item.browser,item.profile,item.connected,item.sourceClosed,Boolean(item.resolvedAt),Boolean(item.acknowledgedAt),item.snoozedUntil>Date.now()?item.snoozedUntil:0,age(item.firstSeenAt),canEdit,delivery];
-      const existing=reuseRow('incidents',key,fields,item);
+      const snoozeDeadline=item.snoozedUntil>Date.now()?item.snoozedUntil:0,ageText=age(item.firstSeenAt);
+      const existing=reuseIncident(key,item,ageText,canEdit,delivery,snoozeDeadline);
       if(existing){entries.push(existing);continue;}
-      const entry={key,fields,item,element:null};
+      const entry={key,item,element:null,ageText,canEdit,deliveryText:delivery,snoozeDeadline};
       const card=node('article',`incident ${activeIncident(item)?'selectable':''} ${item.severity!=='critical'?'warning':''} ${item.resolvedAt?'resolved':item.acknowledgedAt?'acknowledged':''}`);
       if(activeIncident(item)){
         const select=node('input','incident-select');select.type='checkbox';select.checked=selectedIncidents.has(key);select.disabled=!canEdit;select.setAttribute('aria-label',`Select ${item.title||'agent chat'} incident`);
@@ -327,7 +337,7 @@
       const copy=node('div','incident-copy'),heading=node('h3','',item.title||'Agent chat');heading.append(node('span','issue-label',item.resolvedAt?'Resolved':item.label||ISSUE[item.kind]||'Needs attention'));copy.append(heading,node('p','',item.reason||'Open this chat to inspect the current provider state.'));
       const meta=node('div','incident-meta');meta.append(node('span','',browserName(item.browser)));
       for(const value of [item.profile,item.acknowledgedAt?'Acknowledged':item.snoozedUntil>Date.now()?`Snoozed until ${new Date(item.snoozedUntil).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}`:'',item.connected===false?'Source unavailable':''].filter(Boolean)){meta.append(node('span','meta-dot'),node('span','',value));}
-      copy.append(meta);top.append(copy,node('span','incident-age',age(item.firstSeenAt)));card.append(top);
+      copy.append(meta);top.append(copy,node('span','incident-age',ageText));card.append(top);
       if(delivery)card.append(node('p','incident-delivery',delivery));
       if(!item.resolvedAt){const actions=node('div','incident-actions');const open=button(item.kind==='permission_required'?'Review permission':'Open chat','button quiet',()=>runAction(()=>focus(entry.item)));open.append(icon('open'));open.disabled=item.connected===false||item.sourceClosed;entry.open=open;actions.append(open);
         if(!item.acknowledgedAt){const acknowledge=button('Acknowledge','text-button',()=>{if(!bulkRunning)return runAction(()=>send(entry.item.source==='native'?'PC_MONITOR_ACK':'PC_ATTENTION_ACK',{id:entry.item.id}),'Incident acknowledged.');});acknowledge.disabled=!canEdit;entry.acknowledge=acknowledge;actions.append(acknowledge);}
@@ -349,14 +359,13 @@
     if(!selected.length){rendered.sessions.clear();list.replaceChildren();const empty=node('div','empty-state');empty.append(node('h3','',rows.length?'No chats match this view':'No chat observations yet'),node('p','',rows.length?'Try a different filter or search.':'Keep a supported chat open and refresh once. Disconnected browsers need their sensor connected before their chats can appear.'));list.append(empty);return;}
     const entries=[];
     for(const row of selected){
-      const key=JSON.stringify([row.source,row.id]);
-      const fields=[row.id,row.source,row.title,row.url,row.status,row.connected,row.browser,row.profile,row.reason,age(row.updatedAt)];
-      const existing=reuseRow('sessions',key,fields,row);
+      const key=JSON.stringify([row.source,row.id]),ageText=age(row.updatedAt);
+      const existing=reuseSession(key,row,ageText);
       if(existing){entries.push(existing);continue;}
-      const entry={key,fields,item:row,element:null};
+      const entry={key,item:row,element:null,ageText};
       const el=node('article','session'),main=node('div','session-main'),provider=providerLabel(row.url),copy=node('div','session-copy');
       main.append(provider==='ChatGPT'?icon('star','provider-icon'):node('span','provider-icon',provider.slice(0,1)));const title=node('span','session-title',row.title||'Untitled chat');title.title=row.title;copy.append(title,node('div','session-subtitle',`${provider} · ${row.profile||browserName(row.browser)}`));main.append(copy);el.append(main);
-      const status=node('span',`session-status ${statusClass(row)}`,statusLabel(row));status.title=row.reason||statusLabel(row);el.append(status,node('span','session-time',age(row.updatedAt)));
+      const status=node('span',`session-status ${statusClass(row)}`,statusLabel(row));status.title=row.reason||statusLabel(row);el.append(status,node('span','session-time',ageText));
       const open=button('','open-session',()=>runAction(()=>focus(entry.item)));open.append(icon('open'));open.setAttribute('aria-label',`Open ${row.title||'chat'} in ${browserName(row.browser)}${row.profile?` · ${row.profile}`:''}`);open.title=row.connected?`Open this observed chat in ${row.profile||browserName(row.browser)}`:'Source unavailable. Reconnect its browser/profile before opening this chat.';open.disabled=!row.connected;entry.open=open;el.append(open);entry.element=el;entries.push(entry);
     }
     reconcileRows(list,'sessions',entries);

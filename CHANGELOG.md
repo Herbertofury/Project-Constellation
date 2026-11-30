@@ -8,10 +8,12 @@
 - Serialize pending checkpoint escalations, preserve strongest concurrent evidence and acknowledge only confirmed saves across failures/navigation.
 - Revalidate native focus after asynchronous browser lookups and distinguish accepted, superseded and unavailable refresh evidence.
 - Remove per-scalar UTF-8 allocations and repeated fleet lookups; share one immutable Rust snapshot wire frame across connected profiles.
+- Verify imported history by immutable recorded commits, derive native and Electron versions from package metadata, and include version inputs in native build provenance.
+- Remove redundant dashboard control ownership allocations and repeated provider URL parsing while preserving complete inventories and exact-context focus.
 - Retain all protocol bounds, content, capabilities, original regression coverage and target runtime release gates; record complete paired performance evidence.
 
 
-## Unreleased — Conversation Runway and Scoped Approval Recovery
+## Included in 0.26.0 — Conversation Runway and Scoped Approval Recovery
 
 - Reserve configurable turn and captured-character runway for final checkpointing, continuation handoff and closeout before the estimated provider conversation limit.
 - Keep capacity warnings visible while an agent is actively working; distinguish local estimates from provider token/context meters.

@@ -109,9 +109,11 @@ if any(target["platform"] == "Windows" for target in built_targets):
         "Run Check-browser-hub.cmd for registration/connection diagnostics.\n"
         "The hub starts on demand. Keep this folder; re-run registration if moved.\n"
         "Each monitored browser needs a sensor. Permission prompts require your click.\n"
-        "Account backup integrations need your existing public OAuth client IDs;\n"
-        "this monitoring kit does not embed those IDs. See the setup guide before\n"
-        "replacing a build with working configured Google/GitHub backup.\n"
+        "Account backup integrations need configured public OAuth client IDs.\n"
+        "Check this kit's BUILD-RECEIPT.json: build.oauth.google and\n"
+        "build.oauth.github show this build's provisioning status. Signing in\n"
+        "and approving access still require your browser confirmation. Read the\n"
+        "setup guide before replacing a build with working Google/GitHub backup.\n"
         "Read browser-hub/AGENT-MONITOR.md for details and\n"
         "browser-hub/MONITOR-VERIFICATION.md for executed checks and known gaps.\n",
         encoding="utf-8",
