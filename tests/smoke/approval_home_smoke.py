@@ -57,7 +57,13 @@ with sync_playwright() as p:
     assert page.locator('#liveHealthShowHealthy').is_checked() is False
     assert page.locator('#liveHealthToolWatchdog').is_checked() is False
     assert page.locator('input[role="switch"] + .toggle-switch').count()==16
-    page.locator('#saveLiveHealthSettings').click(); page.locator('#saveApprovalSettings').click(); page.wait_for_function("document.querySelector('#liveHealthSettingsStatus').textContent.includes('Saved at') && document.querySelector('#approvalSettingsStatus').textContent.includes('Saved at')",timeout=10000)
+    page.locator('#saveLiveHealthSettings').click()
+    page.wait_for_function("document.querySelector('#liveHealthSettingsStatus').textContent.includes('Saved at')",timeout=10000)
+    assert page.locator('#approvalAutoApproveTrusted').is_checked() is False, 'an unrelated Live Health save must not overwrite the unsaved approval draft'
+    assert page.locator('#approvalAutoApproveAcknowledged').is_checked() is False
+    assert page.locator('#approvalAutoAllowOnce').is_checked() is False
+    page.locator('#saveApprovalSettings').click()
+    page.wait_for_function("document.querySelector('#approvalSettingsStatus').textContent.includes('Saved at')",timeout=10000)
     persisted=page.evaluate("()=>({approval:{...__summary.approvalAutopilot},liveHealth:{...__summary.liveHealth}})")
     assert persisted['approval']['enabled'] is False and persisted['approval']['acknowledged'] is False
     assert persisted['approval']['fallbackAllowOnce'] is False and persisted['approval']['autoRecoverPaused'] is False
