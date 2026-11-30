@@ -25,6 +25,21 @@ Physical sound, OS notification visibility, owner profile enrollment, signed-in
 account round trips, permanent Firefox signing and Windows publisher signing
 remain explicit prerelease boundaries.
 
+## Conversation runway and approval policy
+
+Read `docs/CONVERSATION-RUNWAY.md` before changing capacity or approval behavior.
+The live health planner reserves configurable closeout runway and requests
+local-only checkpoints as capacity escalates. Do not describe local persistence
+as a verified Drive backup or local estimates as provider token counts.
+
+The owner explicitly authorized scoped trusted-connector approval automation.
+It is gated by both the user's enabled setting and explicit acknowledgement;
+only GitHub/Google Drive prompts with an exact conversation-scope control may
+be approved automatically. A separately enabled one-time fallback may select
+only the exact Allow once control. Unknown connectors, account-wide grants and
+ambiguous prompts remain manual. Never submit a message or click provider Retry
+as part of approval recovery.
+
 ## Historical continuation records
 
 The following notes retain earlier version lineage and technical operating
