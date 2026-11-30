@@ -50,15 +50,18 @@ with sync_playwright() as p:
     page.locator('#approvalAutoAllowOnce').uncheck()
     page.locator('#approvalAutoRecoverPaused').uncheck()
     page.wait_for_timeout(400)
-    persisted=page.evaluate("()=>({approval:{...__summary.approvalAutopilot},liveHealth:{...__summary.liveHealth}})")
-    assert persisted['approval']['enabled'] is False and persisted['approval']['acknowledged'] is False
-    assert persisted['approval']['fallbackAllowOnce'] is False and persisted['approval']['autoRecoverPaused'] is False
-    assert persisted['liveHealth']['showHealthy'] is False and persisted['liveHealth']['toolWatchdogEnabled'] is False
     assert page.locator('#approvalAutoRecoverPaused').is_checked() is False
+    assert page.locator('#approvalAutoApproveTrusted').is_checked() is False
+    assert page.locator('#approvalAutoApproveAcknowledged').is_checked() is False
+    assert page.locator('#approvalAutoAllowOnce').is_checked() is False
     assert page.locator('#liveHealthShowHealthy').is_checked() is False
     assert page.locator('#liveHealthToolWatchdog').is_checked() is False
     assert page.locator('input[role="switch"] + .toggle-switch').count()==16
     page.locator('#saveLiveHealthSettings').click(); page.locator('#saveApprovalSettings').click(); page.wait_for_timeout(220)
+    persisted=page.evaluate("()=>({approval:{...__summary.approvalAutopilot},liveHealth:{...__summary.liveHealth}})")
+    assert persisted['approval']['enabled'] is False and persisted['approval']['acknowledged'] is False
+    assert persisted['approval']['fallbackAllowOnce'] is False and persisted['approval']['autoRecoverPaused'] is False
+    assert persisted['liveHealth']['showHealthy'] is False and persisted['liveHealth']['toolWatchdogEnabled'] is False
     assert 'Saved at' in page.locator('#liveHealthSettingsStatus').text_content()
     assert 'Saved at' in page.locator('#approvalSettingsStatus').text_content()
     assert page.locator('#saveLiveHealthSettings').is_enabled()
