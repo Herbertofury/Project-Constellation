@@ -721,6 +721,9 @@
 
   function trustedApprovalConnector(text = '') {
     const normalized = brain.normalizeText(text, 5000);
+    const explicitGrantContext = /\\b(?:allow|grant|permission|access|connect(?:or)?)\\b.{0,140}\\b(?:github(?:\\.com)?|google drive|drive\\.google\\.com)\\b/i.test(normalized)
+      || /\\b(?:github(?:\\.com)?|google drive|drive\\.google\\.com)\\b.{0,140}\\b(?:allow|grant|permission|access|connect(?:or)?)\\b/i.test(normalized);
+    if (!explicitGrantContext) return null;
     return TRUSTED_APPROVAL_CONNECTORS.find((entry) => entry.pattern.test(normalized)) || null;
   }
 
@@ -928,15 +931,19 @@
           const label=elementLabel(scopedAllow,120);
           scopedAllow.click();
           approvalAutopilotLastAt=Date.now();
-          sendBrain('CHAT_UPSERT',{id:currentChatId(),providerId:provider.id,url:location.href,approvalLastDecision:{connector:trusted.id,scope:'conversation',at:Date.now(),source:'acknowledged-autopilot'},updatedAt:Date.now()});
-          return {ok:true,action:'always-allow',strategy:'trusted-conversation-scope',connector:trusted.label,scope:'conversation',button:label,reason:'Explicitly acknowledged Autopilot approved a trusted connector for this conversation.'};
+          await new Promise((resolve)=>setTimeout(resolve,300));
+          if(approvalSurface()) return {ok:false,action:'manual-review',strategy:'approval-click-unconfirmed',connector:trusted.label,scope:'conversation',button:label,reason:'The provider dialog remained after the scoped click. Constellation did not retry; inspect the request manually.'};
+          sendBrain('CHAT_UPSERT',{id:currentChatId(),providerId:provider.id,url:location.href,approvalLastDecision:{connector:trusted.id,scope:'conversation',at:Date.now(),source:'acknowledged-autopilot',providerDialogClosed:true},updatedAt:Date.now()});
+          return {ok:true,action:'always-allow',strategy:'trusted-conversation-scope',connector:trusted.label,scope:'conversation',button:label,providerDialogClosed:true,reason:'The provider permission dialog closed after the explicitly acknowledged conversation-scoped approval.'};
         }
         if(trusted && options.fallbackAllowOnce===true && onceAllow) {
           const label=elementLabel(onceAllow,120);
           onceAllow.click();
           approvalAutopilotLastAt=Date.now();
-          sendBrain('CHAT_UPSERT',{id:currentChatId(),providerId:provider.id,url:location.href,approvalLastDecision:{connector:trusted.id,scope:'once',at:Date.now(),source:'acknowledged-autopilot'},updatedAt:Date.now()});
-          return {ok:true,action:'allow-once',strategy:'trusted-one-time-scope',connector:trusted.label,scope:'once',button:label,reason:'Explicitly acknowledged Autopilot approved a trusted connector for this request only.'};
+          await new Promise((resolve)=>setTimeout(resolve,300));
+          if(approvalSurface()) return {ok:false,action:'manual-review',strategy:'approval-click-unconfirmed',connector:trusted.label,scope:'once',button:label,reason:'The provider dialog remained after the one-time click. Constellation did not retry; inspect the request manually.'};
+          sendBrain('CHAT_UPSERT',{id:currentChatId(),providerId:provider.id,url:location.href,approvalLastDecision:{connector:trusted.id,scope:'once',at:Date.now(),source:'acknowledged-autopilot',providerDialogClosed:true},updatedAt:Date.now()});
+          return {ok:true,action:'allow-once',strategy:'trusted-one-time-scope',connector:trusted.label,scope:'once',button:label,providerDialogClosed:true,reason:'The provider permission dialog closed after the explicitly acknowledged one-time approval.'};
         }
         sendBrain('STATUS_EVENT', {providerId:provider.id,chatId:currentChatId(),status:'blocked-approval',detail:'Permission requires your review in the provider.',url:location.href,approvalConnector:connector,updatedAt:Date.now()});
         return {ok:true,action:'manual-review',strategy:'review-in-provider',connector,prompt:prompt.slice(0,1200),retryForbidden:true,automaticRetryForbidden:true,reason:'Unknown connector, broader permission or ambiguous scope: choose the permission scope yourself in the provider.'};
