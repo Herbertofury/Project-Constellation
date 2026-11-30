@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+const health=fs.readFileSync(new URL('../extension/src/health-core.js',import.meta.url),'utf8');
+const content=fs.readFileSync(new URL('../extension/src/content.js',import.meta.url),'utf8');
+const background=fs.readFileSync(new URL('../extension/background.js',import.meta.url),'utf8');
+
+for(const token of ['capacityCloseoutReserveTurns','capacityCloseoutReserveChars','effectiveHandoffTurns','closeout reserve protected']) assert.ok(health.includes(token),`missing runway reserve behavior: ${token}`);
+assert.match(content,/maybeCheckpointCapacity\(snapshot\)/,'live health must schedule a checkpoint when runway escalates');
+assert.match(content,/PC_CHECKPOINT_CHAT_RUNWAY/,'the content monitor must call the local checkpoint route');
+assert.match(background,/case 'PC_CHECKPOINT_CHAT_RUNWAY'/,'the background router must expose the local checkpoint route');
+assert.match(background,/capacityRunwayCheckpointInFlight/,'concurrent checkpoint attempts must be coalesced per chat');
+assert.match(background,/localOnly:true/,'automatic checkpoints must not block on Drive synchronization');
+assert.match(background,/no-material-capacity-growth/,'unchanged capacity evidence must not create duplicate checkpoints');
+assert.match(content,/approvalSettings\.enabled && !approvalSettings\.acknowledged\) return/,'approval automation must require explicit enablement and acknowledgement');
+assert.match(content,/trustedApprovalConnector\(prompt\)/,'only recognized connectors may be auto-approved');
+assert.match(content,/allow for this \(?:conversation|chat\)/,'persistent consent must be scoped to the current conversation');
+assert.match(content,/^allow once\$/m,'one-time consent must remain a distinct fallback');
+assert.match(content,/Unknown connector, broader permission or ambiguous scope/,'unknown or broader grants must remain manual');
+console.log('capacity-runway-checkpoint-static.test.mjs: PASS');
