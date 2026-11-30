@@ -23,7 +23,9 @@
     "uninstall",
     "setup-gui",
     "owner-gui",
-    "integrations-restored"
+    "integrations-restored",
+    "native-hub-lifecycle",
+    "idle-and-corrupt-state-diagnostics"
   ],
   "acceptanceRemaining": [
     "Physical audio and operating-system notification visibility",
@@ -35,6 +37,9 @@
   "evidence": [
     "docs/MONITOR-VERIFICATION.md",
     "docs/RELEASE-OPTIMIZATION-0.26.0.json",
+    "docs/RELEASE-OPTIMIZATION-0.26.0-RECHECK.json",
+    "docs/RELEASE-OPTIMIZATION-0.26.0-FINAL.json",
+    "docs/AGENT-MONITOR-PERFORMANCE-0.26.0.json",
     "docs/NATIVE-BRIDGE-PERFORMANCE-0.26.0.json",
     "docs/NATIVE-FANOUT-PERFORMANCE-0.26.0.json",
     "docs/v0.26.0-release-notes.md",
@@ -61,5 +66,24 @@
   "releasePreflightRepairs": [
     "Verify imported historical sources by immutable recorded commits when upstream branches move",
     "Derive native payload and Electron runtime version from the authoritative package metadata and verify version/provenance parity"
-  ]
+  ],
+  "runtimeFreeze": {
+    "publishedCheckpoint": "8057b2377d7b0e71d563fd0a39394038ef15ed37",
+    "tree": "f24feeef466c5366199f0f16b79fb3f9987cb0fd",
+    "dashboardSha256": "ad6283a6a7a20b97638305bfed472563be0a31fcd5f8dfdc931926f9728a06c9",
+    "laterSourceChanges": "Reviewed evidence and release documentation only; final receipts identify the full release tree."
+  },
+  "hostedRuntimePreflight": {
+    "status": "all-triggered-workflows-passed",
+    "commit": "8057b2377d7b0e71d563fd0a39394038ef15ed37",
+    "tree": "f24feeef466c5366199f0f16b79fb3f9987cb0fd",
+    "runs": {
+      "browserCore": 46476010591,
+      "nativeMonitor": 46476010636,
+      "computerTools": 46476010623,
+      "windowsRuntime": 46476010602,
+      "windowsSetup": 46476010757
+    },
+    "qualification": "Final publication requires all six unified workflow families and published asset readback on the merged release commit."
+  }
 }

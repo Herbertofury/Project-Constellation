@@ -113,6 +113,22 @@ claim. The report retains both the optimized-reader and Python-consumer
 contention experiments and their complete distributions.
 No dependencies or protocol limits were added or removed.
 
+The real Chromium dashboard benchmark preserves every matching row: at the
+largest workload, all 2,000 chats and 1,000 incidents are rendered. The frozen
+runtime removes duplicate per-row field arrays while preserving exact context,
+focus, delivery text, snooze expiry and age labels. In seven alternating pairs,
+median post-GC JavaScript heap fell from **4,407,124 to 4,275,864 bytes (3.0%)**.
+Cold rendering was **382.3 → 382.9 ms**; unchanged refresh **23.5 → 23.2 ms**.
+Changed refresh remained slower at **21.0 → 21.9 ms**, with p95/p99
+**23.3 → 26.1 ms**. At 1,000 chats, unchanged refresh was **15.1 → 16.6 ms**;
+the 100-chat candidate used 45,116 additional heap bytes. These results qualify
+the richer controls' cost and do not claim a universal dashboard speedup.
+`AGENT-MONITOR-PERFORMANCE-0.26.0.json` retains all three complete datasets,
+including the earlier slower candidates. Compare paired measurements within a
+run; different hosted machines produced different absolute timings. With seven
+samples, the reported p95/p99 are the maximum sample. This is JavaScript heap,
+not total browser memory, and the benchmark is not a provider-response test.
+
 ## Verification and release evidence
 
 Release preflight also hardened two packaging boundaries. Historical imported
@@ -121,7 +137,8 @@ history and file checks when upstream branches advance. Native payload and
 Electron versions derive from package metadata, with regression checks for
 version parity and source fingerprints.
 
-See `MONITOR-VERIFICATION.md`, `RELEASE-OPTIMIZATION-0.26.0.json`,
+See `MONITOR-VERIFICATION.md`, the original, RECHECK and FINAL
+`RELEASE-OPTIMIZATION-0.26.0` reports, `AGENT-MONITOR-PERFORMANCE-0.26.0.json`,
 `NATIVE-BRIDGE-PERFORMANCE-0.26.0.json` and the native performance report.
 The exact release source must pass the retained browser/core, Linux/Windows
 native transport, Computer Tools, local recovery, Windows setup/repair/rollback

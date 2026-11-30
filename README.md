@@ -147,6 +147,12 @@ See [Folder structure](docs/FOLDER-STRUCTURE.md) for the complete contract.
 
 ## Verification status
 
-The root `npm test` command invokes 52 deterministic test command entries. Repository verification also covers browser workflow smokes, structural validation, UI ownership and message contracts. The service-worker load smoke requires a browser environment that permits unpacked-extension loading. See [verification and remaining acceptance](docs/MONITOR-VERIFICATION.md) for the commands actually executed, their results and any environment limits. Account-enabled production builds require the retained Google/GitHub product configuration; real signed-in backup and restore acceptance remains a separate check.
+The [release verification record](docs/MONITOR-VERIFICATION.md) links executed
+platform checks. Complete [dashboard](docs/AGENT-MONITOR-PERFORMANCE-0.26.0.json),
+[browser bridge](docs/NATIVE-BRIDGE-PERFORMANCE-0.26.0.json) and
+[native hub](docs/NATIVE-FANOUT-PERFORMANCE-0.26.0.json) measurements retain their
+source hashes, full workloads and unfavorable results alongside improvements.
+
+The root `npm test` command invokes 55 deterministic test command entries. Repository verification also covers browser workflow smokes, structural validation, UI ownership and message contracts. The service-worker load smoke requires a browser environment that permits unpacked-extension loading. See [verification and remaining acceptance](docs/MONITOR-VERIFICATION.md) for the commands actually executed, their results and any environment limits. Account-enabled production builds require the retained Google/GitHub product configuration; real signed-in backup and restore acceptance remains a separate check.
 
 Project Constellation is maintained at [Herbertofury/Project-Constellation](https://github.com/Herbertofury/Project-Constellation).

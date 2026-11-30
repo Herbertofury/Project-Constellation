@@ -57,19 +57,24 @@ The corrected preflight at `246dcee6e29bfab71a29a19f725f6cf295d50e8a`
 workflow. Its checkout merge was `8c1e68fa4103cbf158656f8137d079e7d2dbd54c`;
 that synthetic checkout is not the final release identity.
 
-| Corrected preflight | Passed run |
-| --- | --- |
-| Browser/core, desktop regressions and full dashboard benchmark | [46473915639](https://github.com/Herbertofury/Project-Constellation/actions/runs/46473915639) |
-| Linux/Windows native monitor and Chromium/Firefox | [46473915648](https://github.com/Herbertofury/Project-Constellation/actions/runs/46473915648) |
-| Immutable import verification and Linux/Windows Computer Tools | [46473915644](https://github.com/Herbertofury/Project-Constellation/actions/runs/46473915644) |
-| Real Windows desktop and packaged portable runtime | [46473915646](https://github.com/Herbertofury/Project-Constellation/actions/runs/46473915646) |
-| Real Windows setup, repair, rollback and uninstall | [46473915704](https://github.com/Herbertofury/Project-Constellation/actions/runs/46473915704) |
+| Preflight | Corrected candidate | Frozen runtime |
+| --- | --- | --- |
+| Browser/core, desktop regressions and full dashboard benchmark | [46473915639](https://github.com/Herbertofury/Project-Constellation/actions/runs/46473915639) | [46476010591](https://github.com/Herbertofury/Project-Constellation/actions/runs/46476010591) |
+| Linux/Windows native monitor and Chromium/Firefox | [46473915648](https://github.com/Herbertofury/Project-Constellation/actions/runs/46473915648) | [46476010636](https://github.com/Herbertofury/Project-Constellation/actions/runs/46476010636) |
+| Immutable import verification and Linux/Windows Computer Tools | [46473915644](https://github.com/Herbertofury/Project-Constellation/actions/runs/46473915644) | [46476010623](https://github.com/Herbertofury/Project-Constellation/actions/runs/46476010623) |
+| Real Windows desktop and packaged portable runtime | [46473915646](https://github.com/Herbertofury/Project-Constellation/actions/runs/46473915646) | [46476010602](https://github.com/Herbertofury/Project-Constellation/actions/runs/46476010602) |
+| Real Windows setup, repair, rollback and uninstall | [46473915704](https://github.com/Herbertofury/Project-Constellation/actions/runs/46473915704) | [46476010757](https://github.com/Herbertofury/Project-Constellation/actions/runs/46476010757) |
 
-The Windows setup ran all 11 acceptance checks and 12 owner-window stability
+The frozen runtime at `8057b2377d7b0e71d563fd0a39394038ef15ed37` also passed
+all five triggered families after the final dashboard allocation change. Its
+synthetic checkout was `cb3031bef42bbdd7a6690696f6fa7dac78db69e3`, with the
+same runtime tree `f24feeef466c5366199f0f16b79fb3f9987cb0fd`.
+
+The corrected Windows setup ran all 11 acceptance checks and 12 native owner stability
 sweeps. Its nested Computer Tools manifest and all six packaged desktop native
 executables report 0.26.0; source, payload hashes and clean build receipts were
-independently read back. The setup builder passed 32 Rust and eight Python
-tests. The final unified workflow reruns the retained local-recovery family,
+independently read back. The Linux setup transaction suite passed 32 Rust tests; Windows
+passed 31. Both passed eight Python payload tests. The final unified workflow reruns the retained local-recovery family,
 whose unchanged files do not trigger its PR path filter, along with every
 other family on the final merged source.
 
@@ -94,10 +99,43 @@ triage and narrow-screen screenshots are retained as
 `constellation-dashboard-evidence`. Final acceptance must inspect this actual
 report; setting up the job is not evidence that it passed.
 
+The final frozen-runtime run `46476010591` completed 43/43 browser smoke
+workflows and the benchmark. `AGENT-MONITOR-PERFORMANCE-0.26.0.json` preserves
+all three full hosted datasets, their exact source/tool hashes and every raw
+sample. Each dataset includes 42 samples and 126 complete renders. The final
+report's JavaScript SHA-256 is
+`ad6283a6a7a20b97638305bfed472563be0a31fcd5f8dfdc931926f9728a06c9`.
+At 2,000 chats/1,000 incidents, the final candidate used less post-GC JavaScript
+heap in all seven pairs; medians were 4,407,124 baseline and 4,275,864 candidate
+bytes. Cold medians were 382.3/382.9 ms and unchanged refresh 23.5/23.2 ms.
+Changed refresh still cost 21.0/21.9 ms, with 23.3/26.1 ms p95/p99. The
+1,000-chat unchanged refresh was 15.1/16.6 ms and the 100-chat candidate used
+45,116 more heap bytes. These remaining costs are retained explicitly. No
+uniform speedup, cross-machine timing attribution or total-process memory
+claim is made. Every unchanged row was retained, and changed refresh replaced
+only the expected one chat and one incident row.
+
 The reviewed Fast Anything, Shrink Anything and Rust Anything assessments are
-recorded in `RELEASE-OPTIMIZATION-0.26.0.json`. Native code stays native; browser
-host bindings preserve their API contracts. No capabilities, records, formats,
-assets, providers or original test coverage are removed for performance.
+recorded in `RELEASE-OPTIMIZATION-0.26.0.json`,
+`RELEASE-OPTIMIZATION-0.26.0-RECHECK.json` and
+`RELEASE-OPTIMIZATION-0.26.0-FINAL.json`. Each preserves its own exact source,
+reviewed tool pins, complete profiles, build inventories and command results.
+The final pass evaluates the frozen runtime at `8057b2377d7b0e71d563fd0a39394038ef15ed37`
+(equivalent local checkpoint `345b8f98527b34c6d6f50c9f4f244da7a3687410`,
+tree `f24feeef466c5366199f0f16b79fb3f9987cb0fd`). All 13 named-tool commands
+are accounted for: 12 succeeded; Shrink's cut report has no cut baseline and
+its exit 1 is explicitly inapplicable, not a hidden failed verification.
+Fresh complete Chrome/Firefox builds and all 55 root test commands passed.
+Independent review checked all 975 tracked files, 43 selected source inputs,
+all 101 packaged browser files, command streams, raw evidence and tool pins.
+
+The assessments do not claim a tool-generated rewrite or a safe structural
+cut. Native code stays native; browser host bindings preserve their API
+contracts, and the scoped Google migration review remains inapplicable to
+these boundaries. No capabilities, records, formats, assets, providers or
+original test coverage are removed for performance. Later evidence and
+release-documentation commits have their own tree identities; final artifact
+readback must match the frozen runtime file hashes and the actual release tree.
 
 ## Required hosted and release proof
 

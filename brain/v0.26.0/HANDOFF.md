@@ -12,11 +12,16 @@ save watermarks, stale focus prevention, durable acknowledgements and complete
 wire snapshots are the changed invariants. No idle polling, invisible inventory
 reduction, broad consent automation or provider retries are introduced.
 
-Read docs/v0.26.0-release-notes.md, docs/MONITOR-VERIFICATION.md, the optimizer
-receipt and both native/bridge performance reports. Retain the Python native
+Read docs/v0.26.0-release-notes.md, docs/MONITOR-VERIFICATION.md, the original,
+RECHECK and FINAL optimization receipts, AGENT-MONITOR-PERFORMANCE-0.26.0.json
+and both native/bridge performance reports. Retain the Python native
 consumer contention result alongside the optimized Rust-reader measurement;
 never quote one as the other. The full-dashboard benchmark remains a real
 Chromium workload in the retained CI lane, with its exact source hashes.
+Its complete report preserves earlier slower candidates as well as the final
+runtime measurement. Compare paired results within each run, not raw times
+across different hosted machines. Later documentation commits do not change
+the runtime source hashes certified by these measurements.
 
 Root integrates, versions, documents and publishes. Native, browser-bridge and
 monitor-UI agents own disjoint source/test scopes and cross-review one another.
