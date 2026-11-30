@@ -954,7 +954,7 @@
   }
 
   function maybeRunApprovalAutopilot(signals) {
-    if (provider.id !== 'chatgpt' || !approvalSettings.enabled || !approvalSettings.acknowledged || !signals?.approval) return;
+    if (!approvalSettings.enabled || !approvalSettings.acknowledged || !signals?.approval) return;
     scheduleApprovalAutopilotScan(30);
   }
 
@@ -975,7 +975,7 @@
   }
 
   function scheduleApprovalAutopilotScan(delay = 90) {
-    if (provider.id !== 'chatgpt' || !approvalSettings.enabled || !approvalSettings.acknowledged) return;
+    if (!approvalSettings.enabled || !approvalSettings.acknowledged) return;
     if (approvalAutopilotTimer) return;
     approvalAutopilotTimer = setTimeout(async () => {
       approvalAutopilotTimer = 0;
@@ -994,7 +994,7 @@
   }
 
   function setupApprovalObserver() {
-    if (provider.id !== 'chatgpt' || approvalObserver) return;
+    if (approvalObserver) return;
     approvalObserver = new MutationObserver((mutations) => {
       if (!approvalSettings.enabled || !approvalSettings.acknowledged) return;
       if (approvalMutationHint(mutations)) scheduleApprovalAutopilotScan(80);
