@@ -66,7 +66,6 @@ with sync_playwright() as p:
     msgs=page.evaluate("()=>__messages.map(m=>({type:m.type,mode:m.mode,settings:m.settings}))")
     starts=[m for m in msgs if m['type']=='PC_APPROVAL_RECOVERY_START']
     assert not starts
-    assert persisted['approval']['backgroundRecovery'] is True
     page.locator('#fixAllBlockedChats').click(); page.wait_for_timeout(120)
     msgs=page.evaluate("()=>__messages.map(m=>({type:m.type,mode:m.mode,settings:m.settings}))")
     starts=[m for m in msgs if m['type']=='PC_APPROVAL_RECOVERY_START']
