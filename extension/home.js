@@ -406,10 +406,15 @@
     $('scheduleGuardianSync').textContent=guardianTelemetry.syncedAt?`Task state ${ago(guardianTelemetry.syncedAt)} · ${esc(guardianTelemetry.source||'observed')}`:'No task state observed yet. Open Scheduled once if ChatGPT has not exposed task state in this session.';
     const guardianEvents=Array.isArray(guardianTelemetry.events)?guardianTelemetry.events.slice(0,8):[];
     $('scheduleGuardianActivity').innerHTML=guardianEvents.length?guardianEvents.map((event)=>`<article class="library-card"><div class="work-head"><h3>${esc(event.title||'Scheduled Task Guardian')}</h3><span class="status ${event.level==='danger'?'errored':event.level==='warning'?'waiting-user':event.level==='success'?'running':'paused'}">${esc((event.type||'event').replace(/-/g,' '))}</span></div><div class="meta">${ago(event.at)}</div><p class="snippet">${esc(event.message||'Scheduled state changed.')}</p></article>`).join(''):'<div class="empty">No Scheduled state transitions recorded yet. Guardian will not fabricate activity from timers.</div>';
-    $('approvalAutoApproveTrusted').checked=Boolean(cfg.enabled);
-    $('approvalAutoApproveAcknowledged').checked=Boolean(cfg.acknowledged);
-    $('approvalAutoAllowOnce').checked=cfg.fallbackAllowOnce!==false;
-    $('approvalAutoRecoverPaused').checked=cfg.autoRecoverPaused!==false;
+    // renderAttention() also runs after unrelated settings writes. Do not let
+    // those renders overwrite an approval-policy draft the user has not saved.
+    const approvalDraftActive=['unsaved','saving','error'].includes($('approvalSettingsStatus').dataset.state);
+    if(!approvalDraftActive) {
+      $('approvalAutoApproveTrusted').checked=Boolean(cfg.enabled);
+      $('approvalAutoApproveAcknowledged').checked=Boolean(cfg.acknowledged);
+      $('approvalAutoAllowOnce').checked=cfg.fallbackAllowOnce!==false;
+      $('approvalAutoRecoverPaused').checked=cfg.autoRecoverPaused!==false;
+    }
     const approvalAutopilotActive=Boolean(cfg.enabled&&cfg.acknowledged);
     $('approvalAutopilotBadge').textContent=approvalAutopilotActive?'TRUSTED AUTO':'MANUAL';
     $('approvalAutopilotBadge').classList.toggle('heavy',approvalAutopilotActive);
