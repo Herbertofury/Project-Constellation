@@ -1,0 +1,16 @@
+{
+  "schema": "project-constellation-optimization-carry-forward-v1",
+  "candidate_version": "0.26.0",
+  "status": "no-new-benchmark-claims",
+  "baseline_report": "docs/RELEASE-OPTIMIZATION-0.25.0.json",
+  "scope": "Conversation runway, local checkpoint persistence, scoped approval automation and dashboard settings reliability.",
+  "dependency_changes": false,
+  "carried_forward_decisions": "No third-party dependency versions were changed for this incremental release. Retain v0.25.0 stack selections pending the complete v0.26.0 release workflow.",
+  "verification_evidence": {
+    "full_browser_core": "PASS on merged candidate",
+    "browser_monitor": "PASS on merged candidate",
+    "windows_desktop_and_portable": "PASS on merged candidate",
+    "windows_setup_acceptance": "PASS on merged candidate"
+  },
+  "benchmark_disclosure": "No new comparative performance benchmark measurements are claimed by this release. Hosted correctness, browser, native transport, installer and rollback gates are verification evidence, not performance benchmarks."
+}

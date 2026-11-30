@@ -1,8 +1,8 @@
 # Project Constellation
 
-## 0.25.0 — Bulk triage and durable closure recovery
+## 0.26.0 — Conversation runway and scoped approval recovery
 
-Agent Monitor now handles selected incidents together: acknowledge or snooze the visible selection, stop unsent work, and review each failed or unconfirmed outcome. Search includes chat URLs, profile drafts survive background refreshes, and exact matching delivery records explain what happened to sound and notifications.
+Live Chat Health reserves conversation runway before provider hard limits, keeps warnings visible during active tool work, and automatically saves deduplicated local continuation checkpoints. Chat details show when a local checkpoint was saved. Trusted GitHub/Google Drive approval automation is explicitly opt-in and limited to conversation-only or one-time grants; unknown and broader permissions remain manual.
 
 This update also repairs stale browser evidence receiving a new timestamp, uncertain sound being replayed, reminders lost after failed persistence, and closed native sessions being resurrected after restart or reconnect. Setup protects linked managed data and runtime directories. The optional local recovery agent reads Windows PowerShell configuration correctly and preserves child failures, timeouts and crash cooldowns.
 

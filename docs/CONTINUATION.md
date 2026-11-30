@@ -1,44 +1,28 @@
-# Current continuation: Project Constellation 0.25.0
+# Current continuation: Project Constellation 0.26.0
 
-Read `brain/v0.25.0/COMPASS.json`, `STATUS.json`, `HANDOFF.md`,
-`docs/v0.25.0-release-notes.md`, `docs/MONITOR-VERIFICATION.md`, the optimization
-and stack receipts, and the matching published release receipt first.
+Read `brain/v0.26.0/COMPASS.json`, `STATUS.json`, `HANDOFF.md`,
+`docs/v0.26.0-release-notes.md`, `docs/CONVERSATION-RUNWAY.md`, and the
+v0.26.0 optimization/stack carry-forward receipts before continuing.
 
-The accepted baseline is v0.24.0, commit
-`fc9a2322c6fb521f09f056d6f8208d6431fdfc07`. Its 15 GitHub assets and 24 live Wiki
-pages were verified before this work. Resolve the current version and source
-through the public repository, release receipts and completed hosted checks.
-The user explicitly requested another substantial improvement pass using
-multiple subagents and authorized release closeout.
+The accepted baseline is the published v0.25.0 prerelease. The v0.26.0 release
+candidate is based on main merge commit `5f1b103297f9f45cf9d9adb1d2c7876a0c7b5e6f`
+and the `release/v0.26.0` branch. The unified release workflow is the
+publication authority and must pass Linux/browser, native transport, Windows
+desktop, Windows setup/repair/rollback, native monitor, Computer Tools and
+local recovery gates before it creates the immutable tag and release.
 
-This candidate adds scoped bulk incident triage and profile drafts; repairs
-source timestamp/authority, uncertain delivery and reminder persistence;
-retains native closure ordering across restart and reconnect; and hardens
-managed-path setup plus the optional local recovery launcher. Preserve every
-existing project, browser, desktop and Computer Tools capability, Computer-Link
-source provenance and unrelated worktree edits.
+This candidate protects conversation runway with configurable turn/character
+reserves, active-work warnings and automatic deduplicated local-only checkpoints.
+Chat details show local checkpoint freshness and capacity stage; local saves
+must never be described as verified Drive round trips. Trusted approval
+automation is explicitly enabled and acknowledged, limited to GitHub/Drive
+conversation-only or one-time controls, and refuses broader or unknown grants.
+The approval settings UI preserves unsaved drafts across unrelated renders.
 
-Committed source records candidate evidence. The matching tag, completed
-hosted jobs, shipped-byte readbacks and live Wiki establish public release
-acceptance. Continue through those authorized publication steps.
-Physical sound, OS notification visibility, owner profile enrollment, signed-in
-account round trips, permanent Firefox signing and Windows publisher signing
-remain explicit prerelease boundaries.
-
-## Conversation runway and approval policy
-
-Read `docs/CONVERSATION-RUNWAY.md` before changing capacity or approval behavior.
-The live health planner reserves configurable closeout runway and requests
-local-only checkpoints as capacity escalates. Do not describe local persistence
-as a verified Drive backup or local estimates as provider token counts.
-
-The owner explicitly authorized scoped trusted-connector approval automation.
-It is gated by both the user's enabled setting and explicit acknowledgement;
-only GitHub/Google Drive prompts with an exact conversation-scope control may
-be approved automatically. A separately enabled one-time fallback may select
-only the exact Allow once control. Unknown connectors, account-wide grants and
-ambiguous prompts remain manual. Never submit a message or click provider Retry
-as part of approval recovery.
+Preserve every existing project, browser, desktop, native and Computer Tools
+capability. Keep external acceptance boundaries explicit: physical sound/OS
+notification visibility, owner profile enrollment, permanent Firefox signing,
+Windows publisher signing and signed-in backup/restore round trips.
 
 ## Historical continuation records
 

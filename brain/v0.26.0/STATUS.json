@@ -1,0 +1,45 @@
+{
+  "version": "0.26.0",
+  "status": "release-branch-candidate-awaiting-unified-release-workflow",
+  "publicationAuthorized": true,
+  "publicationInstruction": "Owner authorized continued improvements and versioned GitHub release closeout; publish only after the matching unified release workflow passes and release bytes are read back.",
+  "branch": "release/v0.26.0",
+  "baselineCommit": "5f1b103297f9f45cf9d9adb1d2c7876a0c7b5e6f",
+  "baselineRelease": "https://github.com/Herbertofury/Project-Constellation/releases/tag/v0.25.0",
+  "rootTestScripts": 53,
+  "uiMessageContracts": 94,
+  "releaseWorkflow": ".github/workflows/release.yml",
+  "requiredWindowsSetupChecks": [
+    "install",
+    "repair",
+    "diagnostics",
+    "rollback",
+    "rollback-manager-repair",
+    "uninstall",
+    "setup-gui",
+    "owner-gui",
+    "integrations-restored"
+  ],
+  "acceptanceRemaining": [
+    "Physical audio and operating-system notification visibility",
+    "Owner Chrome/Edge/Opera GX/Firefox profile enrollment",
+    "Permanent Firefox signing",
+    "Windows publisher signing",
+    "Signed-in account backup and restore round trips"
+  ],
+  "evidence": [
+    "docs/v0.26.0-release-notes.md",
+    "docs/CONVERSATION-RUNWAY.md",
+    "docs/RELEASE-OPTIMIZATION-0.26.0.json",
+    "docs/RELEASE-STACK-0.26.0.json"
+  ],
+  "note": "The v0.26.0 release branch is a candidate. The unified release workflow must pass all required release families, publish the tag/assets/Wiki, and verify downloaded bytes and hashes before this status can be marked published.",
+  "requiredWorkflowFamilies": [
+    "ci.yml",
+    "windows-runtime.yml",
+    "windows-setup.yml",
+    "native-monitor.yml",
+    "computer-tools.yml",
+    "chatgpt-ui-scheduler-rescue.yml"
+  ]
+}

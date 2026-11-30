@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — Conversation Runway and Scoped Approval Recovery
+## 0.26.0 — Conversation Runway and Scoped Approval Recovery
 
 - Reserve configurable turn and captured-character runway for final checkpointing, continuation handoff and closeout before the estimated provider conversation limit.
 - Keep capacity warnings visible while an agent is actively working; distinguish local estimates from provider token/context meters.
