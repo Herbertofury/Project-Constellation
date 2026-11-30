@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const source=fs.readFileSync(new URL('../extension/agent-monitor.js',import.meta.url),'utf8');
+const manifest=JSON.parse(fs.readFileSync(new URL('../extension/manifest.json',import.meta.url),'utf8'));
 const html=fs.readFileSync(new URL('../extension/agent-monitor.html',import.meta.url),'utf8');
 // This fixture executes the actual dashboard. It proves routing/state behavior;
 // browser-rendered layout, audio playback and OS notification proof stay separate.
@@ -33,7 +34,7 @@ async function dashboard(fixture,{firefox=false,sharedSettingsError='',connectRe
   const context={console,URL,Date:clock?class extends Date{static now(){return clock();}}:Date,Blob,Promise,queueMicrotask,
     setTimeout:(fn,ms)=>{const id=++nextTimer;timers?.set(id,{fn,ms});return id;},clearTimeout:id=>timers?.delete(id),
     document:{getElementById:id=>elements.get(id),createElement:tag=>new Element(tag),createTextNode:text=>{const el=new Element('#text');el.textContent=text;return el;},querySelectorAll:()=>[],addEventListener:()=>{},activeElement:null},
-    chrome:{runtime:{getManifest:()=>({version:'0.25.0'}),onMessage:{addListener:fn=>events.push(fn)},sendMessage:async message=>{
+    chrome:{runtime:{getManifest:()=>({version:manifest.version}),onMessage:{addListener:fn=>events.push(fn)},sendMessage:async message=>{
       calls.push(structuredClone(message));
       if(readErrors[message.type])throw new Error(readErrors[message.type]);
       if(incompleteReads[message.type])return {ok:true};
