@@ -20,6 +20,8 @@ assert.ok(content.includes('allow for this (?:conversation|chat)'),'persistent c
 assert.ok(content.includes('allow once'),'one-time consent must remain a distinct fallback');
 assert.match(content,/Unknown connector, broader permission or ambiguous scope/,'unknown or broader grants must remain manual');
 assert.match(homeHtml,/approvalAutoApproveAcknowledged/,'the user must explicitly acknowledge the scoped approval policy');
+assert.match(homeHtml,/liveHealthCapacityReserveTurns/,'the closeout reserve must be configurable in the dashboard');
+assert.match(home,/capacityCloseoutReserveChars/,'the dashboard must persist the character reserve');
 assert.match(home,/enabled&&acknowledged/,'the dashboard must gate trusted autopilot on both controls');
 assert.match(home,/fallbackAllowOnce/,'one-time fallback must be configurable');
 console.log('capacity-runway-checkpoint-static.test.mjs: PASS');
