@@ -22,6 +22,7 @@ const approvalStart=content.indexOf('function maybeRunApprovalAutopilot');
 const approvalEnd=content.indexOf('function approvalMutationHint',approvalStart);
 assert.ok(approvalStart>=0&&approvalEnd>approvalStart&&!content.slice(approvalStart,approvalEnd).includes("provider.id !== 'chatgpt'"),'approval monitoring is not hardcoded to ChatGPT alone');
 assert.match(content,/Unknown connector, broader permission or ambiguous scope/,'unknown or broader grants must remain manual');
+assert.match(content,/approvalSettings.enabled===true && approvalSettings.acknowledged===true/,'every automatic approval must require the acknowledged user setting');
 assert.match(content,/approval-click-unconfirmed/,'an uncertain permission click must stop for manual review instead of retrying');
 assert.match(content,/providerDialogClosed:true/,'the provider dialog must close before a scoped approval is reported accepted');
 assert.match(content,/all repositories|every repository|all files|all data|entire account|admin(?:istrator)? access|write access/,'broader account/resource grants must be excluded from autopilot');
