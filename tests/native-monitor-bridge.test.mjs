@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 
 const source=await fs.readFile(new URL('../extension/src/native-monitor-bridge.js',import.meta.url),'utf8');
 const attentionSource=await fs.readFile(new URL('../extension/src/attention-service.js',import.meta.url),'utf8');
+const monitorVersion=JSON.parse(await fs.readFile(new URL('../extension/manifest.json',import.meta.url),'utf8')).version;
 const DEFAULTS={enabled:true,audioEnabled:true,notificationsEnabled:true,completionEnabled:false,volume:0.45,reminderMinutes:0,maxReminders:3,muteUntil:0};
 const KEY='projectConstellationMonitorConnectionV1';
 const INSTANCE='projectConstellationMonitorInstanceV1';
@@ -622,11 +623,11 @@ for(const failure of ['throw','response']){
     {id:16,url:'https://chatgpt.com/c/changed'},
   ];
   const h=harness({tabs,sendTabMessage:async(id,message)=>{
-    if(id===11&&message.type==='PC_GET_LIVE_SENTINEL_STATE')return {ok:true,source:'live-sentinel',version:'0.25.0',chat:{id:'current-doc',url:tabs[0].url,title:'Current permission',status:'blocked-approval',healthState:'blocked-approval'},generation:{active:false},observedAt:1_800_000_000_000};
+    if(id===11&&message.type==='PC_GET_LIVE_SENTINEL_STATE')return {ok:true,source:'live-sentinel',version:monitorVersion,chat:{id:'current-doc',url:tabs[0].url,title:'Current permission',status:'blocked-approval',healthState:'blocked-approval'},generation:{active:false},observedAt:1_800_000_000_000};
     if(id===12&&message.type==='PC_MONITOR_RESCAN')return {ok:true};
     if(id===16&&message.type==='PC_GET_LIVE_SENTINEL_STATE'){
       h.tabs.set(16,{id:16,url:'https://chatgpt.com/c/reused'});
-      return {ok:true,source:'live-sentinel',version:'0.25.0',chat:{id:'changed-doc',url:tabs[5].url,status:'running'}};
+      return {ok:true,source:'live-sentinel',version:monitorVersion,chat:{id:'changed-doc',url:tabs[5].url,status:'running'}};
     }
     throw new Error('No current sensor');
   }});await flush();
@@ -646,7 +647,7 @@ for(const timestamp of [undefined,null,'bad-time',0,-1,NaN,Infinity]){
   let releaseReply;
   const h=harness({realAttention:true,tabs:[tab],sendTabMessage:async(_id,message)=>{
     if(message.type==='PC_GET_LIVE_SENTINEL_STATE')return new Promise(resolve=>{releaseReply=()=>resolve({
-      ok:true,source:'live-sentinel',version:'0.25.0',chat:{id:'refresh-doc',url:tab.url,title:tab.title,status:'running'},
+      ok:true,source:'live-sentinel',version:monitorVersion,chat:{id:'refresh-doc',url:tab.url,title:tab.title,status:'running'},
       ...(timestamp===undefined?{}:{observedAt:timestamp})});});
     return {ok:true};
   }});await flush();
