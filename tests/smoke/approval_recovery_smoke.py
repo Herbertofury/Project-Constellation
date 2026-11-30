@@ -1,4 +1,4 @@
-"""Provider permission variants remain visible and require direct human approval."""
+"""Permission recovery keeps unknown/broad grants manual and tests scoped trusted autopilot."""
 from playwright.sync_api import sync_playwright
 import pathlib, os, json
 
@@ -32,17 +32,34 @@ with sync_playwright() as p:
     results=[]
     for fixture in fixtures:
       page.evaluate('''(html)=>{__clicks=[];document.querySelector('#main').innerHTML=html;for(const node of document.querySelectorAll('#main button,#main input'))node.addEventListener('click',()=>__clicks.push(node.textContent||'checkbox'));}''',fixture)
-      response=message(page,{'type':'PC_APPROVAL_RECOVERY_SCAN','options':{'alwaysAllow':True,'fallbackAllowOnce':True,'recoverPaused':True}})
+      response=message(page,{'type':'PC_APPROVAL_RECOVERY_SCAN','options':{'alwaysAllow':False,'fallbackAllowOnce':False,'recoverPaused':True}})
       assert response['ok'] and response['action']=='manual-review',response
       assert response['automaticRetryForbidden'] is True
       page.wait_for_timeout(250)
-      assert page.evaluate('__clicks')==[], 'Saved legacy Autopilot settings must never grant permission.'
+      assert page.evaluate('__clicks')==[], 'Manual scans must never grant permission.'
       assert page.input_value('#draft')=='A draft the user is writing'
       assert page.locator('#main button').count()>0
       reveal=message(page,{'type':'PC_ATTENTION_REVEAL_PERMISSION'})
       assert reveal['ok'] and reveal['action']=='review-in-provider'
       assert page.evaluate('__clicks')==[]
       results.append({'action':response['action'],'connector':response.get('connector','')})
+
+    trusted_fixtures=[
+      ('<div role="dialog"><h2>Allow ChatGPT to use GitHub?</h2><button>Allow for this conversation</button><button>Deny</button></div>','always-allow','Allow for this conversation'),
+      ('<div role="dialog"><h2>Allow ChatGPT to use Google Drive?</h2><button>Allow once</button><button>Deny</button></div>','allow-once','Allow once'),
+    ]
+    for fixture,expected,label in trusted_fixtures:
+      page.evaluate('''(html)=>{__clicks=[];document.querySelector('#main').innerHTML=html;const button=[...document.querySelectorAll('#main button')].find(node=>node.textContent===%s);button.addEventListener('click',()=>{__clicks.push(button.textContent);document.querySelector('#main').innerHTML='';});}''' % json.dumps(label),fixture)
+      response=message(page,{'type':'PC_APPROVAL_RECOVERY_SCAN','options':{'alwaysAllow':True,'fallbackAllowOnce':True,'recoverPaused':True}})
+      assert response['ok'] and response['action']==expected,response
+      assert response['providerDialogClosed'] is True,response
+      assert page.evaluate('__clicks')==[label]
+
+    broad='<div role="dialog"><h2>Allow GitHub to access all repositories in your account?</h2><button>Allow for this conversation</button><button>Deny</button></div>'
+    page.evaluate('''(html)=>{__clicks=[];document.querySelector('#main').innerHTML=html;for(const node of document.querySelectorAll('#main button'))node.addEventListener('click',()=>__clicks.push(node.textContent));}''',broad)
+    response=message(page,{'type':'PC_APPROVAL_RECOVERY_SCAN','options':{'alwaysAllow':True,'fallbackAllowOnce':True}})
+    assert response['action']=='manual-review' and response['ok'],response
+    assert page.evaluate('__clicks')==[], 'broader account/repository grants must remain manual'
 
     for copy,expected in [('Message delivery timed out. Please try again.','delivery-timeout'),('Too many requests. Try again in 2 minutes.','rate-limited')]:
       page.evaluate('''(copy)=>{__clicks=[];document.querySelector('#main').innerHTML='<div role="alert"><strong></strong><button>Retry</button></div>';document.querySelector('strong').textContent=copy;document.querySelector('#main button').onclick=()=>__clicks.push('retry');}''',copy)
