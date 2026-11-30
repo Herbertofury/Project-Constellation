@@ -157,4 +157,15 @@ assert.equal(hardCapacityRow.state, 'capacity-reached', 'an explicit provider ma
 assert.equal(hardCapacityRow.level, 'critical');
 assert.equal(hardCapacityRow.recommendedAction, 'handoff');
 
+let reserved = core.deriveCapacity({ storedTurns: 235, capturedChars: 100000 }, { capacityWarningTurns:180, capacityHandoffTurns:260, capacityCloseoutReserveTurns:24 });
+assert.equal(reserved.state, 'watch', 'warning begins before the closeout reserve is consumed');
+reserved = core.deriveCapacity({ storedTurns: 236, capturedChars: 100000 }, { capacityWarningTurns:180, capacityHandoffTurns:260, capacityCloseoutReserveTurns:24 });
+assert.equal(reserved.state, 'handoff', 'the closeout reserve moves the handoff threshold earlier');
+assert.equal(reserved.closeoutReserveTurns, 24);
+assert.equal(reserved.effectiveHandoffTurns, 236);
+assert.ok(reserved.chips.includes('closeout reserve protected'));
+reserved = core.deriveCapacity({ storedTurns: 179, capturedChars: 350000 }, { capacityWarningTurns:180, capacityHandoffTurns:260, capacityWarningChars:200000, capacityHandoffChars:400000, capacityCloseoutReserveChars:50000 });
+assert.equal(reserved.state, 'handoff', 'the character reserve protects closeout from unusually large turns');
+assert.equal(reserved.effectiveHandoffChars, 350000);
+
 console.log('health-core.test.mjs: PASS');
