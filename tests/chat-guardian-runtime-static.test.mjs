@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 const background = fs.readFileSync(new URL('../extension/background.js', import.meta.url), 'utf8');
 const sentinel = fs.readFileSync(new URL('../extension/src/live-sentinel.js', import.meta.url), 'utf8');
 const health = fs.readFileSync(new URL('../extension/src/health-core.js', import.meta.url), 'utf8');
+const manifest = JSON.parse(fs.readFileSync(new URL('../extension/manifest.json', import.meta.url), 'utf8'));
 
 assert.match(background, /import '\.\/src\/chat-guardian-core\.js'/, 'background must load the reusable all-tab guardian policy');
 assert.match(background, /ProjectConstellationChatGuardianCore/, 'background must use the guardian policy instead of duplicating status rules');
@@ -19,7 +20,8 @@ assert.doesNotMatch(background, /chrome\.alarms\.create\(CHAT_GUARDIAN_ALARM,\s*
 assert.match(background, /scheduleChatGuardianSweep\(2200\)/, 'explicit terminal state changes trigger an event-first recovery check');
 assert.match(background, /safeReloadActions = new Set\(\['composer-unavailable','send-unavailable','stage-failed'\]\)/, 'a failed continuation can use one bounded reload fallback without looping');
 
-assert.match(sentinel, /const VERSION = '0\.25\.0'/, 'hot-injected sentinel version must advance so already-open tabs receive the fix');
+assert.ok(sentinel.includes(`const VERSION = '${manifest.version}'`), 'hot-injected sentinel version must track the current extension manifest so already-open tabs receive the fix');
+assert.ok(background.includes(`const LIVE_SENTINEL_VERSION = '${manifest.version}'`), 'background sentinel version must match the current extension manifest');
 assert.match(sentinel, /PC_LIVE_SENTINEL_CONTINUE_UNFINISHED/, 'sentinel must expose the guarded continuation operation');
 assert.match(sentinel, /Continue the unfinished task\./, 'automatic recovery sends a simple continuation turn');
 assert.match(sentinel, /composer-busy/, 'guardian must never overwrite a user draft');
