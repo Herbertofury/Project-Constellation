@@ -928,14 +928,14 @@
           const label=elementLabel(scopedAllow,120);
           scopedAllow.click();
           approvalAutopilotLastAt=Date.now();
-          sendBrain('STATUS_EVENT',{providerId:provider.id,chatId:currentChatId(),status:'approval-auto-approved',detail:`Trusted ${trusted.label} permission approved for this conversation.`,url:location.href,approvalConnector:trusted.label,updatedAt:Date.now()});
+          sendBrain('CHAT_UPSERT',{id:currentChatId(),providerId:provider.id,url:location.href,approvalLastDecision:{connector:trusted.id,scope:'conversation',at:Date.now(),source:'acknowledged-autopilot'},updatedAt:Date.now()});
           return {ok:true,action:'always-allow',strategy:'trusted-conversation-scope',connector:trusted.label,scope:'conversation',button:label,reason:'Explicitly acknowledged Autopilot approved a trusted connector for this conversation.'};
         }
         if(trusted && options.fallbackAllowOnce===true && onceAllow) {
           const label=elementLabel(onceAllow,120);
           onceAllow.click();
           approvalAutopilotLastAt=Date.now();
-          sendBrain('STATUS_EVENT',{providerId:provider.id,chatId:currentChatId(),status:'approval-auto-approved-once',detail:`Trusted ${trusted.label} permission approved once.`,url:location.href,approvalConnector:trusted.label,updatedAt:Date.now()});
+          sendBrain('CHAT_UPSERT',{id:currentChatId(),providerId:provider.id,url:location.href,approvalLastDecision:{connector:trusted.id,scope:'once',at:Date.now(),source:'acknowledged-autopilot'},updatedAt:Date.now()});
           return {ok:true,action:'allow-once',strategy:'trusted-one-time-scope',connector:trusted.label,scope:'once',button:label,reason:'Explicitly acknowledged Autopilot approved a trusted connector for this request only.'};
         }
         sendBrain('STATUS_EVENT', {providerId:provider.id,chatId:currentChatId(),status:'blocked-approval',detail:'Permission requires your review in the provider.',url:location.href,approvalConnector:connector,updatedAt:Date.now()});
