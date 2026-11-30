@@ -1,0 +1,253 @@
+{
+  "schema": "project-constellation-source-packaging-performance-v1",
+  "measuredAt": "2026-11-30T22:43:36.854392+00:00",
+  "baselineCommit": "7059856cb0a49a5329894b31e6df357771861434",
+  "sourceHashes": {
+    "baseline": "4dd4ce0fe802de329cfd964aa6dc2143d10d13abf925d30237dd236ae90e987e",
+    "candidate": "f27e58ac915b836a5c0853f703641734d2f6eec46047f5c7a78d05b461796434"
+  },
+  "corpus": {
+    "commit": "7059856cb0a49a5329894b31e6df357771861434",
+    "tree": "f0ee92829cde712582f54d62e5775d3adfbefd27",
+    "commitTimestamp": 1796066205,
+    "files": 978,
+    "blobBytes": 16361704,
+    "archiveBytes": 8954669,
+    "archiveSha256": "945299c2ca2d678b64c7fdd13b1aa223cc34079b5f6e018cc790068defc2edc6"
+  },
+  "environment": {
+    "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+    "machine": "x86_64",
+    "cpuCount": 9,
+    "node": "v24.22.3",
+    "git": "git version 2.56.1",
+    "zip": [
+      "Copyright (c) 1990-2008 Info-ZIP - Type 'zip \"-L\"' for software license.",
+      "This is Zip 3.0 (July 5th 2008), by Info-ZIP.",
+      "Currently maintained by E. Gordon.  Please send bug reports to"
+    ]
+  },
+  "method": {
+    "pairs": 7,
+    "order": "alternating baseline/candidate and candidate/baseline",
+    "work": "fresh Node process through full Git staging, compression, source hash, output and temporary-source cleanup",
+    "cache": "no in-process warmup or prefetch; filesystem caches are uncontrolled and shared; not a cold-disk claim",
+    "rss": "POSIX wait4 maximum resident set size for the command, normalized to KiB; not a simultaneous process-tree sum",
+    "percentiles": "nearest-rank empirical p95/p99; seven samples do not estimate a population tail",
+    "parity": "every complete archive has the same SHA-256, file count and byte size in this run",
+    "rawLogs": "logs/release-0.27.0/source-packaging"
+  },
+  "summary": {
+    "baseline": {
+      "wallSeconds": {
+        "min": 2.700602109,
+        "median": 2.863929937,
+        "max": 2.968154656,
+        "mean": 2.8266201147142858,
+        "p95": 2.968154656,
+        "p99": 2.968154656
+      },
+      "maxRssKiB": {
+        "min": 62608.0,
+        "median": 63012.0,
+        "max": 64548.0,
+        "mean": 63471.42857142857,
+        "p95": 64548.0,
+        "p99": 64548.0
+      }
+    },
+    "candidate": {
+      "wallSeconds": {
+        "min": 0.555197797,
+        "median": 0.621546311,
+        "max": 0.678457414,
+        "mean": 0.6108427431428571,
+        "p95": 0.678457414,
+        "p99": 0.678457414
+      },
+      "maxRssKiB": {
+        "min": 58300.0,
+        "median": 59200.0,
+        "max": 59676.0,
+        "mean": 59153.71428571428,
+        "p95": 59676.0,
+        "p99": 59676.0
+      }
+    }
+  },
+  "medianSpeedup": 4.607749875294489,
+  "medianTimeReductionPercent": 78.29743308416695,
+  "raw": [
+    {
+      "pair": 1,
+      "order": 1,
+      "kind": "baseline",
+      "wallSeconds": 2.968154656,
+      "maxRssKiB": 62804.0,
+      "userSeconds": 1.899217,
+      "systemSeconds": 1.209119,
+      "files": 978,
+      "archiveBytes": 8954669,
+      "archiveSha256": "945299c2ca2d678b64c7fdd13b1aa223cc34079b5f6e018cc790068defc2edc6"
+    },
+    {
+      "pair": 1,
+      "order": 2,
+      "kind": "candidate",
+      "wallSeconds": 0.637177657,
+      "maxRssKiB": 59200.0,
+      "userSeconds": 0.559987,
+      "systemSeconds": 0.160928,
+      "files": 978,
+      "archiveBytes": 8954669,
+      "archiveSha256": "945299c2ca2d678b64c7fdd13b1aa223cc34079b5f6e018cc790068defc2edc6"
+    },
+    {
+      "pair": 2,
+      "order": 1,
+      "kind": "candidate",
+      "wallSeconds": 0.621546311,
+      "maxRssKiB": 58812.0,
+      "userSeconds": 0.522448,
+      "systemSeconds": 0.188376,
+      "files": 978,
+      "archiveBytes": 8954669,
+      "archiveSha256": "945299c2ca2d678b64c7fdd13b1aa223cc34079b5f6e018cc790068defc2edc6"
+    },
+    {
+      "pair": 2,
+      "order": 2,
+      "kind": "baseline",
+      "wallSeconds": 2.910483346,
+      "maxRssKiB": 63012.0,
+      "userSeconds": 1.91214,
+      "systemSeconds": 1.150766,
+      "files": 978,
+      "archiveBytes": 8954669,
+      "archiveSha256": "945299c2ca2d678b64c7fdd13b1aa223cc34079b5f6e018cc790068defc2edc6"
+    },
+    {
+      "pair": 3,
+      "order": 1,
+      "kind": "baseline",
+      "wallSeconds": 2.711723601,
+      "maxRssKiB": 64032.0,
+      "userSeconds": 1.8635389999999998,
+      "systemSeconds": 0.963722,
+      "files": 978,
+      "archiveBytes": 8954669,
+      "archiveSha256": "945299c2ca2d678b64c7fdd13b1aa223cc34079b5f6e018cc790068defc2edc6"
+    },
+    {
+      "pair": 3,
+      "order": 2,
+      "kind": "candidate",
+      "wallSeconds": 0.678457414,
+      "maxRssKiB": 58300.0,
+      "userSeconds": 0.6170019999999999,
+      "systemSeconds": 0.172006,
+      "files": 978,
+      "archiveBytes": 8954669,
+      "archiveSha256": "945299c2ca2d678b64c7fdd13b1aa223cc34079b5f6e018cc790068defc2edc6"
+    },
+    {
+      "pair": 4,
+      "order": 1,
+      "kind": "candidate",
+      "wallSeconds": 0.578791501,
+      "maxRssKiB": 59580.0,
+      "userSeconds": 0.5368769999999999,
+      "systemSeconds": 0.13005,
+      "files": 978,
+      "archiveBytes": 8954669,
+      "archiveSha256": "945299c2ca2d678b64c7fdd13b1aa223cc34079b5f6e018cc790068defc2edc6"
+    },
+    {
+      "pair": 4,
+      "order": 2,
+      "kind": "baseline",
+      "wallSeconds": 2.863929937,
+      "maxRssKiB": 62856.0,
+      "userSeconds": 1.856633,
+      "systemSeconds": 1.152401,
+      "files": 978,
+      "archiveBytes": 8954669,
+      "archiveSha256": "945299c2ca2d678b64c7fdd13b1aa223cc34079b5f6e018cc790068defc2edc6"
+    },
+    {
+      "pair": 5,
+      "order": 1,
+      "kind": "baseline",
+      "wallSeconds": 2.919929661,
+      "maxRssKiB": 62608.0,
+      "userSeconds": 1.999402,
+      "systemSeconds": 1.062349,
+      "files": 978,
+      "archiveBytes": 8954669,
+      "archiveSha256": "945299c2ca2d678b64c7fdd13b1aa223cc34079b5f6e018cc790068defc2edc6"
+    },
+    {
+      "pair": 5,
+      "order": 2,
+      "kind": "candidate",
+      "wallSeconds": 0.556617835,
+      "maxRssKiB": 59180.0,
+      "userSeconds": 0.521373,
+      "systemSeconds": 0.10998999999999999,
+      "files": 978,
+      "archiveBytes": 8954669,
+      "archiveSha256": "945299c2ca2d678b64c7fdd13b1aa223cc34079b5f6e018cc790068defc2edc6"
+    },
+    {
+      "pair": 6,
+      "order": 1,
+      "kind": "candidate",
+      "wallSeconds": 0.648110687,
+      "maxRssKiB": 59676.0,
+      "userSeconds": 0.554159,
+      "systemSeconds": 0.18099099999999999,
+      "files": 978,
+      "archiveBytes": 8954669,
+      "archiveSha256": "945299c2ca2d678b64c7fdd13b1aa223cc34079b5f6e018cc790068defc2edc6"
+    },
+    {
+      "pair": 6,
+      "order": 2,
+      "kind": "baseline",
+      "wallSeconds": 2.700602109,
+      "maxRssKiB": 64440.0,
+      "userSeconds": 1.8956879999999998,
+      "systemSeconds": 0.946836,
+      "files": 978,
+      "archiveBytes": 8954669,
+      "archiveSha256": "945299c2ca2d678b64c7fdd13b1aa223cc34079b5f6e018cc790068defc2edc6"
+    },
+    {
+      "pair": 7,
+      "order": 1,
+      "kind": "baseline",
+      "wallSeconds": 2.711517493,
+      "maxRssKiB": 64548.0,
+      "userSeconds": 1.787165,
+      "systemSeconds": 1.054348,
+      "files": 978,
+      "archiveBytes": 8954669,
+      "archiveSha256": "945299c2ca2d678b64c7fdd13b1aa223cc34079b5f6e018cc790068defc2edc6"
+    },
+    {
+      "pair": 7,
+      "order": 2,
+      "kind": "candidate",
+      "wallSeconds": 0.555197797,
+      "maxRssKiB": 59328.0,
+      "userSeconds": 0.51385,
+      "systemSeconds": 0.12883899999999998,
+      "files": 978,
+      "archiveBytes": 8954669,
+      "archiveSha256": "945299c2ca2d678b64c7fdd13b1aa223cc34079b5f6e018cc790068defc2edc6"
+    }
+  ],
+  "correctnessEvidence": "tests/source-archive-roundtrip.test.mjs; logs/release-0.27.0/continuity/source-archive-roundtrip.log",
+  "scope": "Equivalent Git object extraction and bounded hashing; no source contents, formats, providers or assets removed",
+  "rollback": "Restore tools/source-archive.mjs and remove await from its package-unified-release.mjs call; source/archive schema is unchanged"
+}

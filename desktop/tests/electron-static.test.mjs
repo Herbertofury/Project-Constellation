@@ -6,7 +6,7 @@ const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.ur
 assert.equal(pkg.version, '0.27.0');
 assert.equal(pkg.devDependencies.electron, '45.5.0');
 assert.equal(pkg.build.asar, true);
-assert.deepEqual(pkg.build.asarUnpack, ['native/**/*','scripts/**/*']);
+assert.deepEqual(pkg.build.asarUnpack, ['native/**/*','scripts/**/*','node_modules/node-pty/**/*']);
 assert.match(main, /persist:constellation-chatgpt/);
 assert.match(main, /SHELL_WIDTH = 344/);
 assert.match(main, /localToolMode/);

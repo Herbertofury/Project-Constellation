@@ -44,11 +44,19 @@
   "adapters": [
     {
       "path": "tools/session-history/upstream-exports.ts",
-      "sha256": "6c707f5fb194e3dd35711ecb8c65b4607b5dc7542191cc03cd8b0e1783f63839"
+      "sha256": "8b3931950716c3955e8672cc01611fd7f83fcf23611dccae1886948caa6ded5a"
     },
     {
       "path": "tools/session-history/reader-entry.ts",
       "sha256": "0c3411cb2fecdf095493956987773baae3761f85dcdd304e8ba58b0f7178addd"
+    },
+    {
+      "path": "tools/session-history/guest-reader-entry.ts",
+      "sha256": "a41a47d43adf88fd883414a4c336eff4b90f3de863f10b58e4f39f54ec37b440"
+    },
+    {
+      "path": "tools/session-history/wsl-filesystem-entry.ts",
+      "sha256": "a0b1bfcde2f250ab2cc7030fedac4a28bd010c297a0b0544083fc5e86f38ba50"
     },
     {
       "path": "tools/session-history/fixtures-entry.ts",
@@ -56,7 +64,11 @@
     },
     {
       "path": "tools/session-history/adapters/path-policy.ts",
-      "sha256": "fd29701e6a1fcc45b033ff186c8cbf3a6979bb669c73219ce024f037b0309652"
+      "sha256": "d04ce2f95ec89ce72f18ea9568d34e61871822c87c880150c6c8bc35db108f05"
+    },
+    {
+      "path": "tools/session-history/adapters/wsl-watch.ts",
+      "sha256": "ab8f918e6339ee2e8b52eecb182933aee8cfa5bca1cbc1fd06c9f81dc322961d"
     },
     {
       "path": "tools/session-history/adapters/scoped-fs.ts",
@@ -68,7 +80,7 @@
     },
     {
       "path": "tools/session-history/build.mjs",
-      "sha256": "1d5b20df6b0ea56be59201a5d370dea35c6d4820c7c60ed437b5b06eba92d825"
+      "sha256": "8c37d63855c10b2b49a10e09c48d5c7aca863aba13b1aabfdd5bed3a02f7904c"
     }
   ],
   "sourceFiles": [
@@ -613,6 +625,10 @@
       "sha256": "f476644834fbfde9d43539ecd344bd66a08658614b5a9311f93ad06b5fd74b16"
     },
     {
+      "path": "src/main/ai-vault/scanners/opencode/reader-transport/session-scanner-opencode-sqlite-process-entry.ts",
+      "sha256": "4b5ac202c3428eb64d462627ff2d3ac0a21281d28fab37cc3dae6cf14b364d48"
+    },
+    {
       "path": "src/main/ai-vault/scanners/opencode/reader-transport/session-scanner-opencode-sqlite-process-framing.ts",
       "sha256": "baaa8828b53337eae8a1ed6d93f42794d2cada27a98a82b9bf2f2c85bbaeb07a"
     },
@@ -843,6 +859,10 @@
     {
       "path": "src/main/native-chat/transcript-filesystem/process/wsl-transcript-fs-process-dispatch.ts",
       "sha256": "ce6d559da40e7d97f9dd944fcdb2c2d0dd037c2cdbd0cf0e782fee1d6a42daf2"
+    },
+    {
+      "path": "src/main/native-chat/transcript-filesystem/process/wsl-transcript-fs-process-entry.ts",
+      "sha256": "43de185eee678a4167008668879ddd3ebae42863412a0a1ce9ebc89179596782"
     },
     {
       "path": "src/main/native-chat/transcript-filesystem/process/wsl-transcript-fs-process-handle-owner.ts",
@@ -1543,8 +1563,38 @@
   ],
   "patches": [
     {
+      "file": "src/main/ai-vault/scanners/opencode/reader-transport/session-scanner-opencode-sqlite-process-entry.ts",
+      "matchSha256": "ba4662a7e7b6faa9fa3049b7a37fa77075afdfd05107c1586e28750424c93b65",
+      "occurrences": 1
+    },
+    {
+      "file": "src/main/ai-vault/scanners/opencode/reader-transport/session-scanner-opencode-wsl-client.ts",
+      "matchSha256": "762a2069d9ab2aef3859095474da6db46f7312a8133629a177c45cecff6139ab",
+      "occurrences": 1
+    },
+    {
       "file": "src/main/ai-vault/scanners/opencode/sqlite/session-scanner-opencode-sqlite-open.ts",
       "matchSha256": "1dccba45363dd194824cef9fc462d24041974e27dbe9fef2839a4d4752a96fd7",
+      "occurrences": 1
+    },
+    {
+      "file": "src/main/native-chat/transcript-filesystem/process/wsl-transcript-fs-process-entry.ts",
+      "matchSha256": "1c19c09d20aee799dcff069ebcd7dfe2ea7254f29298bb8870508d1a7bd514d7",
+      "occurrences": 1
+    },
+    {
+      "file": "src/main/native-chat/transcript-filesystem/process/wsl-transcript-fs-process-operations.ts",
+      "matchSha256": "6e7141b800998963a016cf3588a840c07ab7472b1aafda71a398568a06435d45",
+      "occurrences": 1
+    },
+    {
+      "file": "src/main/native-chat/transcript-filesystem/process/wsl-transcript-fs-process-spawn.ts",
+      "matchSha256": "aee2ad13ca149f2ecad85748f183a00e97b35041ab9c0db3ad72f609ccb08512",
+      "occurrences": 1
+    },
+    {
+      "file": "src/main/native-chat/transcript-filesystem/process/wsl-transcript-fs-process-spawn.ts",
+      "matchSha256": "b12041fed627b6a8d1b0c12805d6b90390cfa49d791681c29bb42f3db4cc697b",
       "occurrences": 1
     },
     {
@@ -1561,18 +1611,23 @@
       "file": "src/main/native-chat/transcript-filesystem/wsl-transcript-fs-access.ts",
       "matchSha256": "808f3390b696e7249bfd2c89209fd0f8be072bb652f4407fa8f30a445d0719b1",
       "occurrences": 1
+    },
+    {
+      "file": "src/main/sqlite/sync-database.ts",
+      "matchSha256": "18858b1c44b2f8b13b72fb9f879d592288f972e53de5ff86fc0c7a88ab042bb3",
+      "occurrences": 1
     }
   ],
   "outputs": [
     {
       "path": "desktop/src/session-history/upstream/engine.cjs",
-      "sha256": "f7a92ba23dce0916af74de323c3a8d6c7f9be7dd54bdf27c24c893e04dba6126",
-      "bytes": 1563127
+      "sha256": "1f9236c7b6883ad8501cacb0572e672d99c411f36523f519156b4a0db186edd1",
+      "bytes": 1567484
     },
     {
       "path": "desktop/src/session-history/upstream/foreign-sqlite-reader-entry.cjs",
-      "sha256": "00f070b906715507e8948c4c001b2617fb18de3e8f63a93dc8fd6eb41849871c",
-      "bytes": 374420
+      "sha256": "240f50aced0a7f65090aa658cef80c8e4c94ed5d5545da0dc79ff0afda6a1983",
+      "bytes": 375503
     },
     {
       "path": "desktop/src/session-history/upstream/LICENSE.orca",
@@ -1600,9 +1655,19 @@
       "bytes": 1072
     },
     {
+      "path": "desktop/src/session-history/upstream/wsl-filesystem-reader.cjs",
+      "sha256": "bd5e3acba26ac4638e1cd602638bf1f459dc3109e3076ab554012a685bb847ca",
+      "bytes": 10070
+    },
+    {
+      "path": "desktop/src/session-history/upstream/wsl-sqlite-reader.cjs",
+      "sha256": "0cde01aa5db207d8316dfc576d458e5694e85975143a90453b2459846eba6b2c",
+      "bytes": 387493
+    },
+    {
       "path": "desktop/tests/fixtures/orca-upstream.cjs",
-      "sha256": "e56a421520172e9a31f2df4c425885ad775421a2a81fac7a7be96a5b60a1fbe4",
-      "bytes": 24587
+      "sha256": "e82a55955eeac16fb98a7b56d3230b2089ccbfa920807f1d46eb65e021868bdc",
+      "bytes": 28250
     }
   ]
 }

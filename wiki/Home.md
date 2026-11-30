@@ -2,13 +2,13 @@
 
 Project Constellation is a privacy-first Chrome extension that preserves ChatGPT conversations, turns them into durable local knowledge, and helps recover safely when long chats or browser sessions become fragile.
 
-Version **0.26.0** adds exact profile/provider scopes, keyboard triage, stable action focus and safer batch cancellation. Conversation runway reserves, local checkpoints and explicitly enabled scoped approval automation help long agent runs. The Rust hub and browser bridge reduce repeated serialization, allocations and fleet lookups while retaining complete records. Read [what changed](Release-0.26.0), the [Windows setup guide](Windows-Setup), [Agent Monitor guide](Agent-Monitor) and [runway guide](Conversation-Runway).
+Version **0.27.0** adds exact profile/provider scopes, keyboard triage, stable action focus and safer batch cancellation. Conversation runway reserves, local checkpoints and explicitly enabled scoped approval automation help long agent runs. The Rust hub and browser bridge reduce repeated serialization, allocations and fleet lookups while retaining complete records. Read [what changed](Release-0.27.0), the [Windows setup guide](Windows-Setup), [Agent Monitor guide](Agent-Monitor) and [runway guide](Conversation-Runway).
 
 The compact installer includes native tools and stages browser sensors. Enable
 a sensor in every browser/profile you want to monitor. The full desktop shell
 also ships separately as an installer and portable ZIP. The release is a
 prerelease while Firefox signing, Windows publisher signing and owner account
-acceptance remain open. Check the actual [GitHub release and runtime receipts](https://github.com/Herbertofury/Project-Constellation/releases/tag/v0.26.0)
+acceptance remain open. Check the actual [GitHub release and runtime receipts](https://github.com/Herbertofury/Project-Constellation/releases/tag/v0.27.0)
 for executed evidence.
 ## Start here
 
@@ -35,3 +35,7 @@ for executed evidence.
 The canonical source is [Herbertofury/Project-Constellation](https://github.com/Herbertofury/Project-Constellation). ProjectDump is retained only as historical provenance; Project Constellation no longer depends on it.
 
 Before enabling remote sync, read the [privacy policy](Privacy-Policy). Maintainers should use the [production release process](Release-Process) so the public source, packaged artifacts, Wiki and release receipts remain one verified state.
+
+## Session search and durable recovery
+
+See [Release 0.27.0](Release-0.27.0) and [Session History](Session-History) for the new desktop search, interactive resume, native Activity Center and recovery behavior.

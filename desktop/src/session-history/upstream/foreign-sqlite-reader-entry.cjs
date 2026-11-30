@@ -603,16 +603,36 @@ function canonical(value) {
 }
 function contains(root, value) {
   if (process.platform === "win32") {
+    const a = wslPath(root), b = wslPath(value);
+    if (a || b) return !!(a && b && a.distro.toLowerCase() === b.distro.toLowerCase() && (b.linuxPath === a.linuxPath || b.linuxPath.startsWith(a.linuxPath.replace(/\/$/, "") + "/")));
     root = root.toLowerCase();
     value = value.toLowerCase();
   }
   const relative = import_node_path.default.relative(root, value);
   return relative === "" || !relative.startsWith(".." + import_node_path.default.sep) && relative !== ".." && !import_node_path.default.isAbsolute(relative);
 }
-function checkSessionPath(value) {
+function policyRoots() {
   const roots = (0, import_node_worker_threads.getEnvironmentData)("constellation-session-allowed-roots");
   if (!Array.isArray(roots)) throw new Error("Session filesystem policy was not initialized");
+  return roots;
+}
+function denied() {
+  const error2 = new Error("Session source is outside the configured allowed folders");
+  error2.code = "EACCES";
+  throw error2;
+}
+function wslPath(value) {
+  const match = /^\/\/(?:wsl\.localhost|wsl\$)\/([^/]+)(\/.*)?$/i.exec(value.replaceAll("\\", "/"));
+  return match ? { distro: match[1], linuxPath: import_node_path.default.posix.normalize(match[2] || "/") } : null;
+}
+function checkSessionPath(value) {
+  const roots = policyRoots();
   if (typeof value !== "string" || !value || value.includes("\0")) throw new Error("Invalid session path");
+  if (process.platform === "win32" && wslPath(value) && !(0, import_node_worker_threads.getEnvironmentData)("constellation-session-wsl-admitted")) {
+    const error2 = new Error("WSL transcript reads require running-distro admission");
+    error2.code = "EACCES";
+    throw error2;
+  }
   if (roots.includes("*")) return;
   const lexical = import_node_path.default.resolve(value), actual = canonical(lexical);
   if (!roots.some((root) => {
@@ -622,9 +642,7 @@ function checkSessionPath(value) {
       return false;
     }
   })) {
-    const error2 = new Error("Session source is outside the configured allowed folders");
-    error2.code = "EACCES";
-    throw error2;
+    denied();
   }
 }
 
@@ -748,6 +766,7 @@ function aiVaultScanIssueText(code, values = {}) {
 }
 
 // build/references/orca/src/main/sqlite/sync-database.ts
+var import_node_url2 = require("node:url");
 var import_node_fs2 = require("node:fs");
 var import_node_path2 = require("node:path");
 
@@ -1041,6 +1060,7 @@ var SyncDatabase = class {
   /** Names this database in main-thread stall reports. */
   label;
   constructor(path2, options = {}) {
+    if (options.readonly && path2 !== ":memory:") checkSessionPath(typeof path2 === "string" ? path2 : path2 instanceof URL ? (0, import_node_url2.fileURLToPath)(path2) : Buffer.from(path2).toString());
     this.label = (0, import_node_path2.basename)(String(path2));
     if (options.fileMustExist && path2 !== ":memory:" && !(0, import_node_fs2.existsSync)(path2)) {
       throw new Error(`SQLite database does not exist: ${String(path2)}`);
@@ -2445,7 +2465,7 @@ function firstUserPromptContentItemText(item) {
   return null;
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/core/util.js
+// tools/session-history/node_modules/zod/v4/core/util.js
 var util_exports = {};
 __export(util_exports, {
   BIGINT_FORMAT_RANGES: () => BIGINT_FORMAT_RANGES,
@@ -3301,7 +3321,7 @@ function constantCatch(value) {
   return fn;
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/core/core.js
+// tools/session-history/node_modules/zod/v4/core/core.js
 var _a;
 var _zodDesc = { value: void 0, enumerable: false };
 var _E = "captureStackTrace" in Error ? Error : null;
@@ -3419,7 +3439,7 @@ function config(newConfig) {
   return globalConfig;
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/core/errors.js
+// tools/session-history/node_modules/zod/v4/core/errors.js
 function _getMessage() {
   const internals = this._zod;
   internals.message ?? (internals.message = JSON.stringify(internals.def, jsonStringifyReplacer, 2));
@@ -3534,7 +3554,7 @@ function formatError(error2, mapper = (issue2) => issue2.message) {
   return fieldErrors;
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/core/parse.js
+// tools/session-history/node_modules/zod/v4/core/parse.js
 function finalizeParams(callee, params) {
   return { callee: params?.callee ?? callee, Err: params?.Err };
 }
@@ -3682,7 +3702,7 @@ var _safeDecodeAsync = (_Err) => async (schema, value, _ctx) => {
   return _safeParseAsync(_Err)(schema, value, _ctx);
 };
 
-// build/tools/orca-vendor/node_modules/zod/v4/core/regexes.js
+// tools/session-history/node_modules/zod/v4/core/regexes.js
 var cuid = /^[cC][0-9a-z]{6,}$/;
 var cuid2 = /^[0-9a-z]+$/;
 var ulid = /^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$/;
@@ -3738,7 +3758,7 @@ var number = /^-?\d+(?:\.\d+)?$/;
 var lowercase = /^[^A-Z]*$/;
 var uppercase = /^[^a-z]*$/;
 
-// build/tools/orca-vendor/node_modules/zod/v4/core/checks.js
+// tools/session-history/node_modules/zod/v4/core/checks.js
 var $ZodCheck = /* @__PURE__ */ $constructor("$ZodCheck", (inst, def) => {
   var _a3;
   inst._zod ?? (inst._zod = {});
@@ -4058,7 +4078,7 @@ var $ZodCheckOverwrite = /* @__PURE__ */ $constructor("$ZodCheckOverwrite", (ins
   };
 });
 
-// build/tools/orca-vendor/node_modules/zod/v4/core/doc.js
+// tools/session-history/node_modules/zod/v4/core/doc.js
 var Doc = class {
   constructor(args = [], closed = {}) {
     this.content = [];
@@ -4099,14 +4119,14 @@ ${content.join("\n")}
   }
 };
 
-// build/tools/orca-vendor/node_modules/zod/v4/core/versions.js
+// tools/session-history/node_modules/zod/v4/core/versions.js
 var version = {
   major: 4,
   minor: 6,
   patch: 7
 };
 
-// build/tools/orca-vendor/node_modules/zod/v4/core/schemas.js
+// tools/session-history/node_modules/zod/v4/core/schemas.js
 var $ZodType = /* @__PURE__ */ $constructor("$ZodType", (inst, def) => {
   var _a3;
   inst ?? (inst = {});
@@ -5577,7 +5597,7 @@ function handleRefineResult(result, payload, input, inst) {
   }
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/core/memoizer.js
+// tools/session-history/node_modules/zod/v4/core/memoizer.js
 var $ZodCyclicError = class extends Error {
   constructor() {
     super(`Cannot parse a reference cycle that closes through a transform`);
@@ -5851,7 +5871,7 @@ function isBackEdge(ctx, value) {
   return backEdges !== void 0 && isRef(value) && backEdges.has(value);
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/en.js
+// tools/session-history/node_modules/zod/v4/locales/en.js
 var error = () => {
   const Sizable = {
     string: { unit: "characters", verb: "to have" },
@@ -5976,7 +5996,7 @@ function en_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/core/registries.js
+// tools/session-history/node_modules/zod/v4/core/registries.js
 var _a2;
 var $ZodRegistry = class {
   constructor() {
@@ -6024,7 +6044,7 @@ function registry() {
 (_a2 = globalThis).__zod_globalRegistry ?? (_a2.__zod_globalRegistry = registry());
 var globalRegistry = globalThis.__zod_globalRegistry;
 
-// build/tools/orca-vendor/node_modules/zod/v4/core/api.js
+// tools/session-history/node_modules/zod/v4/core/api.js
 function snapshotChecks(def) {
   if (def.checks)
     def.checks = [...def.checks];
@@ -6525,7 +6545,7 @@ function _check(fn, params) {
   return ch;
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/core/to-json-schema.js
+// tools/session-history/node_modules/zod/v4/core/to-json-schema.js
 function assignProps(target, ...sources) {
   for (const source of sources) {
     for (const key of Reflect.ownKeys(source)) {
@@ -7055,7 +7075,7 @@ var createStandardJSONSchemaMethod = (schema, io, processors = {}) => (params) =
   return finalize(ctx, schema);
 };
 
-// build/tools/orca-vendor/node_modules/zod/v4/core/json-schema-processors.js
+// tools/session-history/node_modules/zod/v4/core/json-schema-processors.js
 var narrowMin = (agg, key, value) => {
   if (agg[key] === void 0 || value > agg[key])
     agg[key] = value;
@@ -7475,7 +7495,7 @@ var optionalProcessor = (schema, ctx, _json, params) => {
   seen.ref = def.innerType;
 };
 
-// build/tools/orca-vendor/node_modules/zod/v4/classic/errors.js
+// tools/session-history/node_modules/zod/v4/classic/errors.js
 var _installedErrorProtos = /* @__PURE__ */ new WeakSet([Object.prototype, Error.prototype]);
 function _lazyMethod(proto, key, make) {
   Object.defineProperty(proto, key, {
@@ -7520,7 +7540,7 @@ var ZodRealError = /* @__PURE__ */ $constructor("ZodError", initializer2, void 0
   Parent: Error
 });
 
-// build/tools/orca-vendor/node_modules/zod/v4/classic/parse.js
+// tools/session-history/node_modules/zod/v4/classic/parse.js
 var parse = /* @__PURE__ */ _parse(ZodRealError);
 var parseAsync = /* @__PURE__ */ _parseAsync(ZodRealError);
 var safeParse = /* @__PURE__ */ _safeParse(ZodRealError);
@@ -7534,7 +7554,7 @@ var safeDecode = /* @__PURE__ */ _safeDecode(ZodRealError);
 var safeEncodeAsync = /* @__PURE__ */ _safeEncodeAsync(ZodRealError);
 var safeDecodeAsync = /* @__PURE__ */ _safeDecodeAsync(ZodRealError);
 
-// build/tools/orca-vendor/node_modules/zod/v4/classic/schemas.js
+// tools/session-history/node_modules/zod/v4/classic/schemas.js
 function _ensureDefaultLocale() {
   if (!globalConfig.localeError)
     config(en_default());
@@ -9696,8 +9716,8 @@ function trimRuntimePathTrailingSlash(value) {
 
 // build/references/orca/src/shared/ai-vault/scanning/ai-vault-scope-cwd-match.ts
 function sessionFileExecutionNamespace(filePath) {
-  const wslPath = parseWslUncPath(filePath);
-  return wslPath ? `wsl:${wslPath.distro.toLowerCase()}` : "native";
+  const wslPath2 = parseWslUncPath(filePath);
+  return wslPath2 ? `wsl:${wslPath2.distro.toLowerCase()}` : "native";
 }
 function createAiVaultScopeCwdMatcher(scopePaths) {
   const matches = createNormalizedAiVaultScopeCwdMatcher(scopePaths);

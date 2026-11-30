@@ -7,7 +7,7 @@ const clone=x=>JSON.parse(JSON.stringify(x));
 async function boot(existing={}) {
  let clock=Date.now(), nextId=1;
  const db=existing.db||{},tabs=existing.tabs||new Map(),actions=[],alarms=new Map(),timers=new Map();
- if(!Object.hasOwn(db,'pcx.taskRecovery.v1.config'))db['pcx.taskRecovery.v1.config']={enabled:existing.enabled??true,allowContinuation:true};
+ if(existing.explicitPreference!==false&&!Object.hasOwn(db,'pcx.taskRecovery.v1.config'))db['pcx.taskRecovery.v1.config']={enabled:existing.enabled??true,allowContinuation:true};
  let snap=()=>({url:'https://chatgpt.com/schedules',recognized:true,tasks:[],explicitEmpty:true});
  let act=()=>({ok:true});
  const api={db,tabs,actions,alarms,timers,advance(ms){clock+=ms},setSnapshot(fn){snap=fn},setAction(fn){act=fn}};
@@ -26,6 +26,7 @@ async function boot(existing={}) {
  vm.runInContext(source+'\nglobalThis.TEST={kick,load,ensureAlarm};',ctx);
  api.C=ctx.PCXTaskRecoveryCore;api.chrome=chrome;api.run=reason=>ctx.TEST.kick(reason||'test');api.state=()=>ctx.TEST.load();
  api.message=m=>new Promise(resolve=>chrome.runtime.onMessage.emit(m,{id:'fixture',url:'chrome-extension://fixture/popup.html'},resolve));
+ api.contentMessage=(m,id)=>new Promise(resolve=>chrome.runtime.onMessage.emit(m,{id:'fixture',frameId:0,tab:tabs.get(id),url:tabs.get(id)?.url},resolve));
  await ctx.TEST.ensureAlarm();return api;
 }
 const T='Minecraft Mod Catalogue Updater';
@@ -68,3 +69,5 @@ test('closed recovery records remain visible and unresolved',async()=>{const a=a
 test('unchanged loading pagination gets one bounded attempt',async()=>{const a=await boot();a.moreResult={status:'LOADING_MORE'};await a.run('startup');await a.run('list-discovery');await a.run('list-discovery');assert.equal(a.scanCalls,1);assert.equal((await a.state()).coverage,'WAITING_FOR_LIST_CHANGE');});
 test('an expired discovery lease preserves observed inventory without paging forever',async()=>{const a=await boot();a.setSnapshot(()=>({...base,tasks:[{...task(),attention:false,openAction:null}],discoveryFingerprint:'first'}));await a.run('startup');a.advance(3*60000);a.setSnapshot(()=>({...base,tasks:[{...task('b'),attention:false,openAction:null}],discoveryFingerprint:'second'}));await a.run('alarm');const s=await a.state();assert.equal(a.scanCalls,1);assert.equal(s.coverage,'DISCOVERY_LEASE_EXPIRED');assert.equal(s.scannedKeys.length,2);});
 test('continuation setting changes after intent prevent sending',async()=>{const a=await boot();script(a);await a.run();a.setSnapshot((id,m)=>m.active?{...base,bound:true,action:{kind:'continue-run',token:'send'}}:{...base,tasks:[task()]});a.afterWrite=v=>{if(Object.values(v[a.C.KEY]?.incidents||{}).some(i=>Object.keys(i.actions||{}).some(k=>k.includes('|continuation|'))))a.db[a.C.KEY+'.config']={enabled:true,allowContinuation:false};};await a.run();assert.equal(a.actions.length,1);});
+test('content action authorization rechecks the live durable policy',async()=>{const a=await boot();script(a);let checked=false;a.setAction(async(id,m)=>{const request={type:'PCX_RECOVERY_ACTION_CHECK',token:m.action.token,kind:m.action.kind,activeKey:m.active.key};assert.equal((await a.contentMessage(request,id)).ok,true);a.db[a.C.KEY+'.config']={enabled:false};assert.equal((await a.contentMessage(request,id)).ok,false);checked=true;return{ok:false,reason:'POLICY_CHANGED'};});await a.run();assert.equal(checked,true);});
+test('legacy implicit auto-enablement is paused without losing uncertain intents',async()=>{const key='pcx.taskRecovery.v1';const db={[key]:{version:'1.0.0',config:{enabled:true},sessions:{},incidents:{old:{actions:{uncertain:{status:'INTENT_PERSISTED'}}}},history:[]}};const a=await boot({db,explicitPreference:false});await a.run('startup');const s=await a.state();assert.equal(s.config.enabled,false);assert.equal(s.incidents.old.actions.uncertain.status,'INTENT_PERSISTED');assert.equal(a.actions.length,0);assert.equal(a.tabs.size,0);});

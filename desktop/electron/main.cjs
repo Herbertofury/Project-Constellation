@@ -61,7 +61,7 @@ function settleShellSmoke(state) {
   if (shellSmokeResolve) { shellSmokeResolve(state); shellSmokeResolve = null; }
   return state;
 }
-async function awaitShellSmokeProof(timeoutMs = 15000) {
+async function awaitShellSmokeProof(timeoutMs = 45000) {
   if (!TEST_MODE || shellSmokeState.status !== 'pending') return shellSmokeState;
   let timer;
   try {
@@ -500,7 +500,12 @@ function createChatWindow() {
         nativeTools = { required:true, ok:status?.owner?.available === true && status?.owner?.running === false && session?.verified === true && toolResult?.ok === true && toolResult?.result?.mcp?.available === true, ownerRunning:status?.owner?.running, protocolVersion:session?.protocolVersion, status:session?.status, command:status?.mcp?.command };
       }
       return { ok: missing.length === 0 && snapshot?.ok === true && snapshot?.singleInstanceOwner === true && health?.ok === true && tools?.ok === true && tools?.tools?.length === snapshot?.toolCount && directPing?.ok === true && directPing?.result?.pong === true && (!nativeRequired || nativeTools.ok), missing, version:snapshot?.version, toolCount:snapshot?.toolCount, listedToolCount:tools?.tools?.length || 0, directPing:directPing?.result || null, localToolMode:snapshot?.config?.localToolMode, singleInstanceOwner:snapshot?.singleInstanceOwner === true, health, nativeTools };
-    })()`, true).then(result => {
+    })()`, true).then(async result => {
+      if(result?.ok){
+        const {runRuntimeFeatureProof}=await importEsm('src/runtime-feature-proof.mjs');
+        const runtimeFeatures=await runRuntimeFeatureProof({temporaryParent:path.join(runtime.dir,'runtime-proof'),onStep:(name,detail)=>smokeTrace(`runtime-feature-${name}`,detail)});
+        result={...result,runtimeFeatures,ok:runtimeFeatures.ok===true};
+      }
       settleShellSmoke({ status: result?.ok ? 'passed' : 'failed', detail: result || null });
       smokeTrace('shell-runtime-proof', shellSmokeState);
       if (!result?.ok && TEST_OUTPUT) {

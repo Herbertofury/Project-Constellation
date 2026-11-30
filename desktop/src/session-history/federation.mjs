@@ -89,7 +89,7 @@ export class SessionHistoryFederation {
     }
     const statuses=await Promise.all(selected.map(host=>this.hostStatus(host))),statusById=new Map(statuses.map(s=>[s.id,s]));
     let state;
-    if(args.cursor){const saved=this.cursors.get(args.cursor);if(!saved||Date.now()-saved.at>CURSOR_TTL)return {kind:'stale-cursor',hosts:statuses,reason:'The aggregate result expired; run the search again'};if(saved.state.key!==key)return {kind:'malformed-cursor',hosts:statuses};state=structuredClone(saved.state);for(const source of state.sources){const current=statusById.get(source.id);if(!current||current.error||!current.local&&!current.enabled||current.generation!==source.generation)return {kind:'stale-cursor',hosts:statuses,reason:'A selected host changed; run the search again'};}}
+    if(args.cursor){const saved=this.cursors.get(args.cursor);if(!saved||Date.now()-saved.at>CURSOR_TTL)return {kind:'stale-cursor',hosts:statuses,reason:'The aggregate result expired; run the search again'};if(saved.state.key!==key)return {kind:'malformed-cursor',hosts:statuses};state=structuredClone(saved.state);const eligible=statuses.filter(status=>!status.error&&(status.local||status.enabled)).map(status=>status.id).sort();if(hash(eligible)!==hash(state.sources.map(source=>source.id).sort())||state.sources.some(source=>source.failed))return {kind:'stale-cursor',hosts:statuses,reason:'The selected host coverage changed; run the search again'};for(const source of state.sources){const current=statusById.get(source.id);if(!current||current.error||!current.local&&!current.enabled||current.generation!==source.generation)return {kind:'stale-cursor',hosts:statuses,reason:'A selected host changed; run the search again'};}}
     else state={key,kind,args:{...args,cursor:undefined,offset:undefined,fresh:args.fresh===true},sources:selected.filter(host=>{const status=statusById.get(host.id);return !status.error&&(host.local||status.enabled);}).map(host=>({id:host.id,buffer:[],cursor:null,offset:0,done:false,generation:statusById.get(host.id).generation,total:0})),emitted:0,truncated:{candidates:false,query:false,snippets:0,freshness:false}};
     let stale=null;
     await Promise.all(state.sources.map(async source=>{
@@ -107,7 +107,7 @@ export class SessionHistoryFederation {
         for(const field of ['candidates','query','freshness'])state.truncated[field]||=!!result.truncated?.[field];state.truncated.snippets+=Number(result.truncated?.snippets)||0;
         if(!rows.length&&!source.done){source.done=true;throw new Error('Peer pagination made no progress');}
        }
-      }catch(error){source.done=true;const status=statusById.get(source.id);status.error=redactError(error,host);status.status='unavailable';}
+      }catch(error){source.done=true;source.failed=true;const status=statusById.get(source.id);status.error=redactError(error,host);status.status='unavailable';}
     }));
     if(stale)return {kind:stale,hosts:statuses};
     // Retain unconsumed rows and each host's own cursor. Never drop a host's tail.

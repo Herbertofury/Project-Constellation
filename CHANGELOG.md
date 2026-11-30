@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.27.0 — Session search, native activity and durable recovery
+
+- Integrate all 24 pinned Orca session providers, full-text SQLite indexing, ranked evidence, previews, filters, saved searches, CLI and authenticated cross-host search.
+- Resume eligible sessions in a real PTY/xterm terminal with durable output and owned-process cleanup.
+- Add the native Windows taskbar Activity Center and preserve exact browser/profile/chat/run focus.
+- Journal scoped approval and scheduled recovery before effects, recheck exact live scope, and deduplicate by actual output progress.
+- Preserve hidden-file retryability and explicit transcript lifecycle states.
+- Ship the paused-by-default Task Recovery companion and restore the guarded optional PC Bridge.
+- Stream immutable Git source objects in one batch, retaining identical archive bytes with measured 4.61× median packaging speedup.
+- Add required Linux/Windows compatibility and expanded browser, native and packaged-runtime gates; retain all prior workflows.
+
 ## 0.26.0 — Profile control and reliable long runs
 
 - Add exact profile/provider scopes, keyboard incident navigation, visible scope reset/counts and stable same-context action focus.

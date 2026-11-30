@@ -25,3 +25,6 @@
 
 - [Windows quick setup](Windows-Setup)
 - [Computer Tools](Computer-Tools)
+
+- [Release 0.27.0](Release-0.27.0)
+- [Session History](Session-History)

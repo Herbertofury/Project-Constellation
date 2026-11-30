@@ -1,0 +1,103 @@
+{
+  "ready_to_scan": true,
+  "ready_to_port": true,
+  "tools": [
+    {
+      "name": "cargo",
+      "ok": true,
+      "version": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "need": "to port (scan works without it)",
+      "hint": "https://rustup.rs"
+    },
+    {
+      "name": "python",
+      "ok": true,
+      "version": "Python 3.12.14",
+      "need": "for Python apps (3.10+)",
+      "hint": "https://python.org"
+    },
+    {
+      "name": "node",
+      "ok": true,
+      "version": "v24.22.3",
+      "need": "for JS/TS apps (22+)",
+      "hint": "https://nodejs.org"
+    },
+    {
+      "name": "ruby",
+      "ok": false,
+      "need": "for Ruby apps (3.3+)",
+      "hint": "https://ruby-lang.org"
+    },
+    {
+      "name": "java",
+      "ok": false,
+      "version": "openjdk 21.0.13.1 2026-11-17",
+      "problem": "too old, 22 or newer is needed",
+      "need": "for Java apps (22+)",
+      "hint": "https://adoptium.net"
+    },
+    {
+      "name": "go",
+      "ok": false,
+      "need": "for Go apps (1.22+)",
+      "hint": "https://go.dev/dl"
+    },
+    {
+      "name": "php",
+      "ok": false,
+      "need": "for PHP apps (8.1+, extension=ffi)",
+      "hint": "https://php.net"
+    },
+    {
+      "name": "clang",
+      "ok": true,
+      "version": "gcc (Debian 14.2.0-19) 14.2.0",
+      "need": "for C/C++ apps (or gcc, icpx)",
+      "hint": "https://llvm.org"
+    },
+    {
+      "name": "dotnet",
+      "ok": false,
+      "need": "for C# apps (.NET SDK 8+)",
+      "hint": "https://dot.net"
+    },
+    {
+      "name": "Rscript",
+      "ok": false,
+      "need": "for R apps (4.0+)",
+      "hint": "https://www.r-project.org"
+    },
+    {
+      "name": "bun",
+      "ok": false,
+      "need": "to run JS/TS apps on Bun (instead of node)",
+      "hint": "https://bun.sh"
+    },
+    {
+      "name": "deno",
+      "ok": false,
+      "need": "to run JS/TS apps on Deno (instead of node)",
+      "hint": "https://deno.com"
+    },
+    {
+      "name": "claude",
+      "ok": false,
+      "need": "--agent claude",
+      "hint": "https://claude.com/claude-code"
+    },
+    {
+      "name": "codex",
+      "ok": true,
+      "version": "codex-cli 0.172.0-alpha.2",
+      "need": "--agent codex",
+      "hint": "npm i -g @openai/codex"
+    },
+    {
+      "name": "adb",
+      "ok": false,
+      "need": "for scan --android: ranks an Android app's methods with simpleperf on the device",
+      "hint": "https://developer.android.com/tools/adb"
+    }
+  ]
+}

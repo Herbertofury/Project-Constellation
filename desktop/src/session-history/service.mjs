@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import crypto from 'node:crypto';
-import {assertAllowedPath} from '../policy.mjs';
+import {validateSessionRoot} from './wsl-runtime.mjs';
 
 export const SESSION_AGENTS = Object.freeze([
   ['claude','Claude'],['codebuddy','CodeBuddy'],['qoder','Qoder'],['codex','Codex'],['hermes','Hermes'],['pi','Pi'],['omp','OMP'],['prime-agent','Prime Agent'],['cursor','Cursor'],['antigravity','Antigravity'],['rovo','Rovo Dev'],['copilot','GitHub Copilot'],['opencode','OpenCode'],['opencode2','OpenCode 2'],['zcode','ZCode'],['grok','Grok'],['openclaw','OpenClaw'],['devin','Devin'],['droid','Droid'],['cline','Cline'],['kimi','Kimi'],['muse','Muse'],['jcode','Jcode'],['kiro','Kiro']
@@ -87,8 +87,8 @@ export class SessionHistoryService {
     if('roots'in patch){
       if(!patch.roots||typeof patch.roots!=='object'||Array.isArray(patch.roots))throw new Error('roots must be an object');
       const roots={};for(const [key,value]of Object.entries(patch.roots)){
-        if(ROOT_KEYS.has(key)){if(typeof value!=='string')throw new Error(`Invalid root ${key}`);roots[key]=assertAllowedPath(value,this.config);}
-        else if(ROOT_ARRAYS.has(key)){if(!Array.isArray(value)||value.length>64)throw new Error(`Invalid roots ${key}`);roots[key]=value.map(p=>assertAllowedPath(p,this.config));}
+        if(ROOT_KEYS.has(key)){if(typeof value!=='string')throw new Error(`Invalid root ${key}`);roots[key]=validateSessionRoot(value,this.config);}
+        else if(ROOT_ARRAYS.has(key)){if(!Array.isArray(value)||value.length>64)throw new Error(`Invalid roots ${key}`);roots[key]=value.map(p=>validateSessionRoot(p,this.config));}
         else throw new Error(`Unknown session source: ${key}`);
       }change.roots=roots;
     }
@@ -111,13 +111,13 @@ export class SessionHistoryService {
     if(typeof id!=='string'||!/^session_[a-f0-9]{40}$/.test(id))throw new Error('Unknown session ID');
     const plan=await this.call('resume',{id});
     if(!plan.canResume)return plan;
-    if(plan.cwd)assertAllowedPath(plan.cwd,this.config);
+    if(plan.cwd)validateSessionRoot(plan.cwd,this.config);
     return plan;
   }
   async open({id,target='file'}={}){
     if(typeof id!=='string'||!/^session_[a-f0-9]{40}$/.test(id))throw new Error('Unknown session ID');
     if(!['file','folder','project'].includes(target))throw new Error('Unknown session resource');
-    const plan=await this.call('open',{id,target});if(plan.canOpen)assertAllowedPath(plan.path,this.config);return plan;
+    const plan=await this.call('open',{id,target});if(plan.canOpen)validateSessionRoot(plan.path,this.config);return plan;
   }
   async clear(){
     const operation=this.transition.then(async()=>{await this.stopWorker();for(const suffix of['','-wal','-shm','-journal'])await fs.rm(path.join(this.directory,'session-search.sqlite')+suffix,{force:true});this.latest=emptyStatus();});

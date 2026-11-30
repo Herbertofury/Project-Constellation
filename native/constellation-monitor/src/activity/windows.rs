@@ -798,6 +798,16 @@ struct Bitmap {
 impl Bitmap {
     fn new(width: i32, height: i32, view: &View) -> Option<Self> {
         unsafe {
+            #[cfg(test)]
+            let trace = {
+                static RENDERS: std::sync::atomic::AtomicUsize =
+                    std::sync::atomic::AtomicUsize::new(0);
+                RENDERS.fetch_add(1, Ordering::Relaxed) < 2
+            };
+            #[cfg(test)]
+            if trace {
+                trace_gdi("before CreateCompatibleDC");
+            }
             let dc = CreateCompatibleDC(null_mut());
             if dc.is_null() {
                 return None;
@@ -820,6 +830,10 @@ impl Bitmap {
                 DeleteDC(dc);
                 return None;
             }
+            #[cfg(test)]
+            if trace {
+                trace_gdi("after memory DC and DIB creation");
+            }
             let old = SelectObject(dc, bitmap);
             let background = CreateSolidBrush(0x00241c15);
             FillRect(
@@ -832,7 +846,12 @@ impl Bitmap {
                 },
                 background,
             );
-            DeleteObject(background);
+            let released = DeleteObject(background);
+            debug_assert_ne!(released, 0, "thumbnail background brush was not released");
+            #[cfg(test)]
+            if trace {
+                trace_gdi("after background brush release");
+            }
             SetTextColor(dc, 0x00f3f5fb);
             SetBkMode(dc, TRANSPARENT as i32);
             let font = SelectObject(dc, GetStockObject(DEFAULT_GUI_FONT));
@@ -875,6 +894,13 @@ impl Bitmap {
                 (footer.len() - 1) as i32,
             );
             SelectObject(dc, font);
+            // CreateDIBSection requires all batched GDI drawing to finish before
+            // its pixel memory is accessed directly (including alpha repair).
+            GdiFlush();
+            #[cfg(test)]
+            if trace {
+                trace_gdi("after text drawing and GdiFlush");
+            }
             // GDI text drawing does not maintain alpha; DWM requires an opaque
             // premultiplied bitmap. Set alpha after every drawing operation.
             for pixel in
@@ -890,11 +916,23 @@ impl Bitmap {
 impl Drop for Bitmap {
     fn drop(&mut self) {
         unsafe {
-            SelectObject(self.dc, self.old);
-            DeleteObject(self.bitmap);
-            DeleteDC(self.dc);
+            let previous = SelectObject(self.dc, self.old);
+            let bitmap_released = DeleteObject(self.bitmap);
+            let dc_released = DeleteDC(self.dc);
+            debug_assert_eq!(previous, self.bitmap, "thumbnail bitmap was not deselected");
+            debug_assert_ne!(bitmap_released, 0, "thumbnail bitmap was not released");
+            debug_assert_ne!(dc_released, 0, "thumbnail memory DC was not released");
         }
     }
+}
+
+#[cfg(test)]
+fn trace_gdi(stage: &str) {
+    use windows_sys::Win32::System::Threading::{
+        GR_GDIOBJECTS, GetCurrentProcess, GetGuiResources,
+    };
+    let count = unsafe { GetGuiResources(GetCurrentProcess(), GR_GDIOBJECTS) };
+    eprintln!("thumbnail GDI: {stage}: {count}");
 }
 
 unsafe fn constellation_icon() -> HICON {
@@ -1080,9 +1118,21 @@ mod tests {
             DispatchMessageW(&message);
         }
         let before = unsafe { GetGuiResources(GetCurrentProcess(), GR_GDIOBJECTS) };
-        for _ in 0..41 {
+        for iteration in 0..41 {
             let bitmap = Bitmap::new(320, 220, &window.context.borrow().view).unwrap();
+            let owned_bitmap = bitmap.bitmap;
+            let owned_dc = bitmap.dc;
             drop(bitmap);
+            unsafe {
+                GdiFlush();
+                assert_eq!(GetObjectType(owned_bitmap), 0, "owned bitmap still live");
+                assert_eq!(GetObjectType(owned_dc), 0, "owned memory DC still live");
+            }
+            if iteration < 3 || iteration == 40 {
+                trace_gdi(&format!(
+                    "after render {iteration} released all owned handles"
+                ));
+            }
         }
         let after = unsafe { GetGuiResources(GetCurrentProcess(), GR_GDIOBJECTS) };
         assert!(

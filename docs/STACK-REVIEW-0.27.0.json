@@ -1,0 +1,36 @@
+{
+  "version": "0.27.0",
+  "reviewedAt": "2026-11-30",
+  "retainedPins": {
+    "nodeCI": "26.13.1",
+    "rust": "1.100.1",
+    "electron": "45.5.0",
+    "electronBuilder": "26.18.1",
+    "pythonPlaywright": "1.65.2"
+  },
+  "newRuntimePins": {
+    "node-pty": "1.1.0",
+    "@xterm/xterm": "6.0.0",
+    "@xterm/addon-fit": "0.11.0",
+    "minimumNode": "24"
+  },
+  "vendoredOrca": {
+    "release": "v1.4.284",
+    "commit": "d02f63665294434d86853308bdff93e484b43ca2",
+    "source": "https://github.com/stablyai/orca",
+    "runtimeLicense": "MIT",
+    "provenance": "desktop/src/session-history/upstream/provenance.json"
+  },
+  "sha2": {
+    "previous": "0.11.2",
+    "previousYanked": true,
+    "replacement": "0.11.3",
+    "replacementYanked": false,
+    "releasedAt": "2026-11-30T15:13:54.363111Z",
+    "registry": "https://crates.io/api/v1/crates/sha2",
+    "change": "Targeted exact pin and lock update; unchanged API. Official changelog fixes AArch64 big-endian/explicit backend compilation and 32-bit RISC-V.",
+    "verification": "Native digest/31 installer tests, fmt, Linux clippy and Windows cross-clippy pass. Actual Windows acceptance remains required."
+  },
+  "nodePtyScope": "Matches the released Orca dependency version. Constellation uses stock node-pty plus its own tested lifetime/PTY integration, not Orca\u2019s entire patched terminal daemon. Session History parity is documented separately.",
+  "releaseRule": "Actual packaged Electron tests verify native ABI, ASAR helper paths, SQLite workers and PTY. Version metadata and an npm install do not substitute for execution."
+}

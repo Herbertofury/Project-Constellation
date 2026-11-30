@@ -1,7 +1,9 @@
 /* Orca session search, MIT Copyright (c) 2026 Lovecast Inc. Pinned v1.4.284. See LICENSE.orca and provenance.json. */
+var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
 var __getOwnPropNames = Object.getOwnPropertyNames;
+var __getProtoOf = Object.getPrototypeOf;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
 var __export = (target, all) => {
   for (var name in all)
@@ -15,6 +17,14 @@ var __copyProps = (to, from, except, desc) => {
   }
   return to;
 };
+var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(
+  // If the importer is in node compatibility mode or this is not an ESM
+  // file that has been converted to a CommonJS file using a Babel-
+  // compatible transform (i.e. "__esModule" has not been set), then set
+  // "default" to the CommonJS "module.exports" for node compatibility.
+  isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target,
+  mod
+));
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
 // tools/session-history/fixtures-entry.ts
@@ -32,11 +42,76 @@ module.exports = __toCommonJS(fixtures_entry_exports);
 
 // build/references/orca/src/main/ai-vault/scanner-fixtures/session-scanner-test-fixtures.ts
 var import_promises = require("node:fs/promises");
-var import_node_path2 = require("node:path");
+var import_node_path3 = require("node:path");
+
+// tools/session-history/adapters/path-policy.ts
+var import_node_fs = __toESM(require("node:fs"), 1);
+var import_node_path = __toESM(require("node:path"), 1);
+var import_node_worker_threads = require("node:worker_threads");
+function canonical(value) {
+  let current = import_node_path.default.resolve(value);
+  const missing = [];
+  for (; ; ) {
+    try {
+      return import_node_path.default.join(import_node_fs.default.realpathSync.native(current), ...missing.reverse());
+    } catch (error) {
+      if (!["ENOENT", "ENOTDIR"].includes(error.code)) throw error;
+      const parent = import_node_path.default.dirname(current);
+      if (parent === current) throw error;
+      missing.push(import_node_path.default.basename(current));
+      current = parent;
+    }
+  }
+}
+function contains(root, value) {
+  if (process.platform === "win32") {
+    const a = wslPath(root), b = wslPath(value);
+    if (a || b) return !!(a && b && a.distro.toLowerCase() === b.distro.toLowerCase() && (b.linuxPath === a.linuxPath || b.linuxPath.startsWith(a.linuxPath.replace(/\/$/, "") + "/")));
+    root = root.toLowerCase();
+    value = value.toLowerCase();
+  }
+  const relative = import_node_path.default.relative(root, value);
+  return relative === "" || !relative.startsWith(".." + import_node_path.default.sep) && relative !== ".." && !import_node_path.default.isAbsolute(relative);
+}
+function policyRoots() {
+  const roots = (0, import_node_worker_threads.getEnvironmentData)("constellation-session-allowed-roots");
+  if (!Array.isArray(roots)) throw new Error("Session filesystem policy was not initialized");
+  return roots;
+}
+function denied() {
+  const error = new Error("Session source is outside the configured allowed folders");
+  error.code = "EACCES";
+  throw error;
+}
+function wslPath(value) {
+  const match = /^\/\/(?:wsl\.localhost|wsl\$)\/([^/]+)(\/.*)?$/i.exec(value.replaceAll("\\", "/"));
+  return match ? { distro: match[1], linuxPath: import_node_path.default.posix.normalize(match[2] || "/") } : null;
+}
+function checkSessionPath(value) {
+  const roots = policyRoots();
+  if (typeof value !== "string" || !value || value.includes("\0")) throw new Error("Invalid session path");
+  if (process.platform === "win32" && wslPath(value) && !(0, import_node_worker_threads.getEnvironmentData)("constellation-session-wsl-admitted")) {
+    const error = new Error("WSL transcript reads require running-distro admission");
+    error.code = "EACCES";
+    throw error;
+  }
+  if (roots.includes("*")) return;
+  const lexical = import_node_path.default.resolve(value), actual = canonical(lexical);
+  if (!roots.some((root) => {
+    try {
+      return contains(import_node_path.default.resolve(root), lexical) && contains(canonical(root), actual);
+    } catch {
+      return false;
+    }
+  })) {
+    denied();
+  }
+}
 
 // build/references/orca/src/main/sqlite/sync-database.ts
-var import_node_fs = require("node:fs");
-var import_node_path = require("node:path");
+var import_node_url = require("node:url");
+var import_node_fs2 = require("node:fs");
+var import_node_path2 = require("node:path");
 
 // build/references/orca/src/main/sqlite/sqlite-integer-reader.ts
 var SqliteIntegerReader = class {
@@ -327,13 +402,14 @@ var SyncDatabase = class {
   lastPreparedStmt;
   /** Names this database in main-thread stall reports. */
   label;
-  constructor(path, options = {}) {
-    this.label = (0, import_node_path.basename)(String(path));
-    if (options.fileMustExist && path !== ":memory:" && !(0, import_node_fs.existsSync)(path)) {
-      throw new Error(`SQLite database does not exist: ${String(path)}`);
+  constructor(path2, options = {}) {
+    if (options.readonly && path2 !== ":memory:") checkSessionPath(typeof path2 === "string" ? path2 : path2 instanceof URL ? (0, import_node_url.fileURLToPath)(path2) : Buffer.from(path2).toString());
+    this.label = (0, import_node_path2.basename)(String(path2));
+    if (options.fileMustExist && path2 !== ":memory:" && !(0, import_node_fs2.existsSync)(path2)) {
+      throw new Error(`SQLite database does not exist: ${String(path2)}`);
     }
     const DatabaseSync = loadDatabaseSync();
-    this.db = new DatabaseSync(path, {
+    this.db = new DatabaseSync(path2, {
       readOnly: options.readonly,
       timeout: options.timeout
     });
@@ -395,7 +471,7 @@ var SyncDatabase = class {
     return this.db.isTransaction;
   }
   /** Keep the source open until completion. */
-  async backup(path, options) {
+  async backup(path2, options) {
     if (this.db.isTransaction) {
       throw new Error("SQLite backup requires an idle database connection");
     }
@@ -403,7 +479,7 @@ var SyncDatabase = class {
     if (!hasBackup(sqlite)) {
       throw new Error("Asynchronous SQLite backup is unavailable in this Node.js runtime");
     }
-    await sqlite.backup(this.db, path, options ?? {});
+    await sqlite.backup(this.db, path2, options ?? {});
   }
   close() {
     this.statementCache.clear();
@@ -419,17 +495,17 @@ function jsonLines(records) {
   return records.map((record) => JSON.stringify(record)).join("\n");
 }
 async function writeJsonlFile(filePath, records) {
-  await (0, import_promises.mkdir)((0, import_node_path2.dirname)(filePath), { recursive: true });
+  await (0, import_promises.mkdir)((0, import_node_path3.dirname)(filePath), { recursive: true });
   await (0, import_promises.writeFile)(filePath, `${jsonLines(records)}
 `);
 }
 async function writeAntigravityTranscript(brainDir, sessionId, records) {
-  const transcriptPath = (0, import_node_path2.join)(brainDir, sessionId, ".system_generated", "logs", "transcript.jsonl");
+  const transcriptPath = (0, import_node_path3.join)(brainDir, sessionId, ".system_generated", "logs", "transcript.jsonl");
   await writeJsonlFile(transcriptPath, records);
   return transcriptPath;
 }
 async function writeOmpScannerFixture(sessionsDir) {
-  const sessionFile = (0, import_node_path2.join)(sessionsDir, "omp-session.jsonl");
+  const sessionFile = (0, import_node_path3.join)(sessionsDir, "omp-session.jsonl");
   await writeJsonlFile(sessionFile, [
     {
       type: "session",
@@ -464,7 +540,7 @@ async function writeOmpScannerFixture(sessionsDir) {
   return sessionFile;
 }
 async function writePrimeAgentScannerFixture(sessionsDir) {
-  const sessionFile = (0, import_node_path2.join)(sessionsDir, "prime-agent-session.jsonl");
+  const sessionFile = (0, import_node_path3.join)(sessionsDir, "prime-agent-session.jsonl");
   await writeJsonlFile(sessionFile, [
     {
       type: "session",
@@ -504,7 +580,7 @@ function writeAntigravityScannerFixture(brainDir, sessionId) {
   ]);
 }
 async function writeMuseScannerFixture(sessionsDir) {
-  const sessionFile = (0, import_node_path2.join)(sessionsDir, "2026", "05", "01", "muse-session", "session.jsonl");
+  const sessionFile = (0, import_node_path3.join)(sessionsDir, "2026", "05", "01", "muse-session", "session.jsonl");
   const bare = (payloadType, payload, recordedAt) => ({
     record_type: "event",
     payload_type: payloadType,
@@ -574,7 +650,7 @@ async function writeMuseScannerFixture(sessionsDir) {
 async function writeJcodeSessionFixture(roots) {
   await (0, import_promises.mkdir)(roots.jcodeSessionsDir, { recursive: true });
   await (0, import_promises.writeFile)(
-    (0, import_node_path2.join)(roots.jcodeSessionsDir, "session_jcode-session.json"),
+    (0, import_node_path3.join)(roots.jcodeSessionsDir, "session_jcode-session.json"),
     JSON.stringify({
       id: "session_jcode-session",
       short_name: "jcode-session",
@@ -596,8 +672,8 @@ async function writeJcodeSessionFixture(roots) {
 }
 
 // build/references/orca/src/main/ai-vault/scanners/opencode/sqlite/session-scanner-opencode-sqlite-fixture.ts
-var import_node_fs2 = require("node:fs");
-var import_node_path3 = require("node:path");
+var import_node_fs3 = require("node:fs");
+var import_node_path4 = require("node:path");
 var OPENCODE_SCHEMA = `
   CREATE TABLE session (
     id TEXT PRIMARY KEY, project_id TEXT NOT NULL, parent_id TEXT, slug TEXT NOT NULL,
@@ -627,7 +703,7 @@ var OPENCODE_SCHEMA = `
 `;
 var OPENCODE_FIXTURE_EPOCH_MS = 174e10;
 function writeOpenCodeSqliteDatabase(dbPath, sessions) {
-  (0, import_node_fs2.mkdirSync)((0, import_node_path3.dirname)(dbPath), { recursive: true });
+  (0, import_node_fs3.mkdirSync)((0, import_node_path4.dirname)(dbPath), { recursive: true });
   const db = new sync_database_default(dbPath);
   try {
     if (!tableAlreadyThere(db)) {

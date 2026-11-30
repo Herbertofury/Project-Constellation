@@ -37,6 +37,7 @@ __export(upstream_exports_exports, {
   SessionSearchDirectoryListings: () => SessionSearchDirectoryListings,
   SessionSearchEngine: () => SessionSearchEngine,
   SessionSearchStore: () => SessionSearchStore,
+  admitWslTranscriptPath: () => admitWslTranscriptPath,
   aiVaultSessionInScope: () => aiVaultSessionInScope,
   aiVaultSessionLogFilePath: () => aiVaultSessionLogFilePath,
   buildAiVaultResumeCommand: () => buildAiVaultResumeCommand,
@@ -57,7 +58,8 @@ __export(upstream_exports_exports, {
   runSessionSearchPass: () => runSessionSearchPass,
   scanAiVaultSessions: () => scanAiVaultSessions,
   splitAiVaultSearchQuery: () => splitAiVaultSearchQuery,
-  splitOpenCodeSqliteCandidate: () => splitOpenCodeSqliteCandidate
+  splitOpenCodeSqliteCandidate: () => splitOpenCodeSqliteCandidate,
+  wslGatedStat: () => wslGatedStat
 });
 module.exports = __toCommonJS(upstream_exports_exports);
 
@@ -775,9 +777,95 @@ function fileIdentity(file2) {
   return typeof file2.dev === "number" && typeof file2.ino === "number" ? { dev: file2.dev, ino: file2.ino } : null;
 }
 
+// tools/session-history/adapters/path-policy.ts
+var import_node_fs = __toESM(require("node:fs"), 1);
+var import_node_path = __toESM(require("node:path"), 1);
+var import_node_worker_threads = require("node:worker_threads");
+function canonical(value) {
+  let current = import_node_path.default.resolve(value);
+  const missing = [];
+  for (; ; ) {
+    try {
+      return import_node_path.default.join(import_node_fs.default.realpathSync.native(current), ...missing.reverse());
+    } catch (error62) {
+      if (!["ENOENT", "ENOTDIR"].includes(error62.code)) throw error62;
+      const parent = import_node_path.default.dirname(current);
+      if (parent === current) throw error62;
+      missing.push(import_node_path.default.basename(current));
+      current = parent;
+    }
+  }
+}
+function contains(root, value) {
+  if (process.platform === "win32") {
+    const a = wslPath(root), b = wslPath(value);
+    if (a || b) return !!(a && b && a.distro.toLowerCase() === b.distro.toLowerCase() && (b.linuxPath === a.linuxPath || b.linuxPath.startsWith(a.linuxPath.replace(/\/$/, "") + "/")));
+    root = root.toLowerCase();
+    value = value.toLowerCase();
+  }
+  const relative2 = import_node_path.default.relative(root, value);
+  return relative2 === "" || !relative2.startsWith(".." + import_node_path.default.sep) && relative2 !== ".." && !import_node_path.default.isAbsolute(relative2);
+}
+function policyRoots() {
+  const roots = (0, import_node_worker_threads.getEnvironmentData)("constellation-session-allowed-roots");
+  if (!Array.isArray(roots)) throw new Error("Session filesystem policy was not initialized");
+  return roots;
+}
+function denied() {
+  const error62 = new Error("Session source is outside the configured allowed folders");
+  error62.code = "EACCES";
+  throw error62;
+}
+function wslPath(value) {
+  const match = /^\/\/(?:wsl\.localhost|wsl\$)\/([^/]+)(\/.*)?$/i.exec(value.replaceAll("\\", "/"));
+  return match ? { distro: match[1], linuxPath: import_node_path.default.posix.normalize(match[2] || "/") } : null;
+}
+function checkSessionPathBeforeAdmission(value) {
+  if (process.platform !== "win32" || !wslPath(value)) {
+    checkSessionPath(value);
+    return;
+  }
+  const roots = policyRoots();
+  if (typeof value !== "string" || !value || value.includes("\0")) throw new Error("Invalid session path");
+  if (roots.includes("*")) return;
+  const target = wslPath(value);
+  if (!roots.some((root) => {
+    const parsed = wslPath(root);
+    return parsed && parsed.distro.toLowerCase() === target.distro.toLowerCase() && (target.linuxPath === parsed.linuxPath || target.linuxPath.startsWith(parsed.linuxPath.replace(/\/$/, "") + "/"));
+  })) denied();
+}
+function checkSessionPath(value) {
+  const roots = policyRoots();
+  if (typeof value !== "string" || !value || value.includes("\0")) throw new Error("Invalid session path");
+  if (process.platform === "win32" && wslPath(value) && !(0, import_node_worker_threads.getEnvironmentData)("constellation-session-wsl-admitted")) {
+    const error62 = new Error("WSL transcript reads require running-distro admission");
+    error62.code = "EACCES";
+    throw error62;
+  }
+  if (roots.includes("*")) return;
+  const lexical = import_node_path.default.resolve(value), actual = canonical(lexical);
+  if (!roots.some((root) => {
+    try {
+      return contains(import_node_path.default.resolve(root), lexical) && contains(canonical(root), actual);
+    } catch {
+      return false;
+    }
+  })) {
+    denied();
+  }
+}
+function sessionWslAllowedRoots(distro) {
+  return policyRoots().flatMap((root) => {
+    if (root === "*") return ["*"];
+    const parsed = wslPath(root);
+    return parsed && parsed.distro.toLowerCase() === distro.toLowerCase() ? [parsed.linuxPath] : [];
+  });
+}
+
 // build/references/orca/src/main/sqlite/sync-database.ts
-var import_node_fs = require("node:fs");
-var import_node_path = require("node:path");
+var import_node_url = require("node:url");
+var import_node_fs2 = require("node:fs");
+var import_node_path2 = require("node:path");
 
 // build/references/orca/src/main/sqlite/sqlite-integer-reader.ts
 var SqliteIntegerReader = class {
@@ -1068,13 +1156,14 @@ var SyncDatabase = class {
   lastPreparedStmt;
   /** Names this database in main-thread stall reports. */
   label;
-  constructor(path2, options = {}) {
-    this.label = (0, import_node_path.basename)(String(path2));
-    if (options.fileMustExist && path2 !== ":memory:" && !(0, import_node_fs.existsSync)(path2)) {
-      throw new Error(`SQLite database does not exist: ${String(path2)}`);
+  constructor(path3, options = {}) {
+    if (options.readonly && path3 !== ":memory:") checkSessionPath(typeof path3 === "string" ? path3 : path3 instanceof URL ? (0, import_node_url.fileURLToPath)(path3) : Buffer.from(path3).toString());
+    this.label = (0, import_node_path2.basename)(String(path3));
+    if (options.fileMustExist && path3 !== ":memory:" && !(0, import_node_fs2.existsSync)(path3)) {
+      throw new Error(`SQLite database does not exist: ${String(path3)}`);
     }
     const DatabaseSync = loadDatabaseSync();
-    this.db = new DatabaseSync(path2, {
+    this.db = new DatabaseSync(path3, {
       readOnly: options.readonly,
       timeout: options.timeout
     });
@@ -1136,7 +1225,7 @@ var SyncDatabase = class {
     return this.db.isTransaction;
   }
   /** Keep the source open until completion. */
-  async backup(path2, options) {
+  async backup(path3, options) {
     if (this.db.isTransaction) {
       throw new Error("SQLite backup requires an idle database connection");
     }
@@ -1144,7 +1233,7 @@ var SyncDatabase = class {
     if (!hasBackup(sqlite)) {
       throw new Error("Asynchronous SQLite backup is unavailable in this Node.js runtime");
     }
-    await sqlite.backup(this.db, path2, options ?? {});
+    await sqlite.backup(this.db, path3, options ?? {});
   }
   close() {
     this.statementCache.clear();
@@ -1335,11 +1424,11 @@ var BACKSLASH_CHAR_CODE = "\\".charCodeAt(0);
 function isPathSeparatorCharCode(charCode) {
   return charCode === SLASH_CHAR_CODE || charCode === BACKSLASH_CHAR_CODE;
 }
-function parseWslUncPath(path2) {
-  if (!isPathSeparatorCharCode(path2.charCodeAt(0)) || !isPathSeparatorCharCode(path2.charCodeAt(1))) {
+function parseWslUncPath(path3) {
+  if (!isPathSeparatorCharCode(path3.charCodeAt(0)) || !isPathSeparatorCharCode(path3.charCodeAt(1))) {
     return null;
   }
-  const normalized = path2.includes("\\") ? path2.replace(/\\/g, "/") : path2;
+  const normalized = path3.includes("\\") ? path3.replace(/\\/g, "/") : path3;
   const match = normalized.match(/^\/\/(wsl\.localhost|wsl\$)\/([^/]+)(\/.*)?$/i);
   if (!match) {
     return null;
@@ -1349,8 +1438,8 @@ function parseWslUncPath(path2) {
     linuxPath: match[3] || "/"
   };
 }
-function isWslUncPath(path2) {
-  return parseWslUncPath(path2) !== null;
+function isWslUncPath(path3) {
+  return parseWslUncPath(path3) !== null;
 }
 function toWindowsWslPath(linuxPath, distro) {
   return toWindowsWslDrivePath(linuxPath) ?? toWindowsWslUncPath(linuxPath, distro);
@@ -1464,13 +1553,13 @@ var SessionSearchFileRecords = class {
     this.deleteFileStmt = null;
     this.deleteSessionStmt = null;
   }
-  indexedFile(path2, identity) {
+  indexedFile(path3, identity) {
     this.indexedFileStmt ??= this.db.prepare(
       // REAL recovers the original numeric stat IDs, including existing oversized INTEGER rows.
       `SELECT CAST(dev AS REAL) AS dev, CAST(ino AS REAL) AS ino,
               byte_offset, mtime_ms, size_bytes, session_row_id FROM files WHERE path = ?`
     );
-    const row = this.indexedFileStmt.get(path2);
+    const row = this.indexedFileStmt.get(path3);
     if (!row) {
       return null;
     }
@@ -1485,15 +1574,15 @@ var SessionSearchFileRecords = class {
       sizeBytes: row.size_bytes
     };
   }
-  cursor(path2) {
+  cursor(path3) {
     this.cursorStmt ??= this.db.prepare(
       "SELECT session_row_id,byte_offset FROM files WHERE path = ?"
     );
-    return this.cursorStmt.get(path2);
+    return this.cursorStmt.get(path3);
   }
-  deleteFile(path2) {
+  deleteFile(path3) {
     this.deleteFileStmt ??= this.db.prepare("DELETE FROM files WHERE path = ?");
-    this.deleteFileStmt.run(path2);
+    this.deleteFileStmt.run(path3);
   }
   deleteSession(sessionRowId) {
     this.deleteSessionStmt ??= this.db.prepare("DELETE FROM sessions WHERE id = ?");
@@ -1782,16 +1871,16 @@ var SessionSearchIndexWriter = class {
   staging = new SessionSearchStagingBudget();
   closed = false;
   /** Return null for unknown/replaced files; retain partial files with null byteOffset to force a whole read. */
-  indexedFile(path2, identity) {
-    return this.records.indexedFile(path2, identity);
+  indexedFile(path3, identity) {
+    return this.records.indexedFile(path3, identity);
   }
   /** Accept append writes only when their starting offset matches this index’s own cursor. */
   beginWrite(candidate, mode, previousByteOffset, identity, _indexing, _signal) {
     if (this.closed) {
       return null;
     }
-    const path2 = candidate.file.path;
-    const cursor = this.records.cursor(path2);
+    const path3 = candidate.file.path;
+    const cursor = this.records.cursor(path3);
     if (mode === "append") {
       if (cursor === void 0 || cursor.byte_offset === PARTIAL_FILE_CURSOR) {
         return null;
@@ -1803,17 +1892,17 @@ var SessionSearchIndexWriter = class {
     return this.buffered(candidate, cursor, mode === "append", identity);
   }
   /** Atomically delete source rows and fence active writers; message deletion is intentionally unbounded. */
-  removeFile(path2) {
-    const active = this.activeWrites.get(path2);
+  removeFile(path3) {
+    const active = this.activeWrites.get(path3);
     if (active) {
       active.removed = true;
-      this.activeWrites.delete(path2);
+      this.activeWrites.delete(path3);
     }
-    const cursor = this.records.cursor(path2);
+    const cursor = this.records.cursor(path3);
     this.db.exec("BEGIN IMMEDIATE");
     try {
       const removed = this.dropSession(cursor?.session_row_id ?? null);
-      this.records.deleteFile(path2);
+      this.records.deleteFile(path3);
       this.db.exec("COMMIT");
       this.onMessagesChanged(-removed);
     } catch (error62) {
@@ -1835,15 +1924,15 @@ var SessionSearchIndexWriter = class {
   }
   buffered(candidate, opened, append, identity) {
     const db = this.db;
-    const path2 = candidate.file.path;
+    const path3 = candidate.file.path;
     const buffer = new SessionSearchWriteBuffer(this.commitChars, this.staging);
     this.pendingBuffers.add(buffer);
     let expected2 = opened;
     let session = opened?.session_row_id ?? null;
     let hash2 = append && session !== null ? this.records.contentHash(session) : EMPTY_CONTENT_HASH;
-    const lifetime = this.activeWrites.get(path2) ?? { removed: false, readers: 0 };
+    const lifetime = this.activeWrites.get(path3) ?? { removed: false, readers: 0 };
     lifetime.readers++;
-    this.activeWrites.set(path2, lifetime);
+    this.activeWrites.set(path3, lifetime);
     let released = false;
     const discard = () => {
       if (released) {
@@ -1853,8 +1942,8 @@ var SessionSearchIndexWriter = class {
       buffer.release();
       this.pendingBuffers.delete(buffer);
       lifetime.readers--;
-      if (lifetime.readers === 0 && this.activeWrites.get(path2) === lifetime) {
-        this.activeWrites.delete(path2);
+      if (lifetime.readers === 0 && this.activeWrites.get(path3) === lifetime) {
+        this.activeWrites.delete(path3);
       }
     };
     let replaced = append;
@@ -1864,7 +1953,7 @@ var SessionSearchIndexWriter = class {
       if (lifetime.removed) {
         return false;
       }
-      const row = this.records.cursor(path2);
+      const row = this.records.cursor(path3);
       return row?.session_row_id === expected2?.session_row_id && row?.byte_offset === expected2?.byte_offset;
     };
     const write = (outcome, named) => traceSessionSearch(
@@ -2025,16 +2114,16 @@ async function deleteExpiredSearchFiles(db, cutoffMs, closed, yieldStep = import
         break;
       }
       after = expired.at(-1);
-      for (const { path: path2 } of expired) {
+      for (const { path: path3 } of expired) {
         if (closed()) {
           return;
         }
         db.exec("BEGIN IMMEDIATE");
         try {
-          const file2 = db.prepare("SELECT session_row_id FROM files WHERE path = ? AND mtime_ms < ?").get(path2, cutoffMs);
+          const file2 = db.prepare("SELECT session_row_id FROM files WHERE path = ? AND mtime_ms < ?").get(path3, cutoffMs);
           if (file2) {
             db.prepare("DELETE FROM sessions WHERE id = ?").run(file2.session_row_id);
-            db.prepare("DELETE FROM files WHERE path = ?").run(path2);
+            db.prepare("DELETE FROM files WHERE path = ?").run(path3);
           }
           db.exec("COMMIT");
         } catch (error62) {
@@ -2200,7 +2289,7 @@ var SessionSearchOrphanCleanup = class {
 };
 
 // build/references/orca/src/shared/file-write/windows-transient-lock-removal.ts
-var import_node_fs2 = require("node:fs");
+var import_node_fs3 = require("node:fs");
 var WINDOWS_RM_MAX_RETRIES = 8;
 var WINDOWS_RM_RETRY_DELAY_MS = 150;
 function transientLockRemovalOptions() {
@@ -2233,7 +2322,7 @@ function removeTreeSync(targetPath) {
   let attempt = 0;
   for (; ; ) {
     try {
-      (0, import_node_fs2.rmSync)(targetPath, options);
+      (0, import_node_fs3.rmSync)(targetPath, options);
       return;
     } catch (error62) {
       if (attempt >= extraAttempts || !isTransientWindowsLockError(error62)) {
@@ -2249,32 +2338,32 @@ function removeTreeSync(targetPath) {
 var import_node_crypto3 = require("node:crypto");
 
 // build/references/orca/src/main/sqlite/versioned-cache-database.ts
-var import_node_fs3 = require("node:fs");
-var import_node_path2 = require("node:path");
-function openVersionedCacheDatabase(path2, schema) {
-  if (path2 !== ":memory:") {
-    (0, import_node_fs3.mkdirSync)((0, import_node_path2.dirname)(path2), { recursive: true, mode: schema.directoryMode });
+var import_node_fs4 = require("node:fs");
+var import_node_path3 = require("node:path");
+function openVersionedCacheDatabase(path3, schema) {
+  if (path3 !== ":memory:") {
+    (0, import_node_fs4.mkdirSync)((0, import_node_path3.dirname)(path3), { recursive: true, mode: schema.directoryMode });
   }
   try {
-    return openExisting(path2, schema);
+    return openExisting(path3, schema);
   } catch (error62) {
     if (!isUnusableDatabaseError(error62)) {
       throw error62;
     }
     schema.beforeRemove?.();
-    removeVersionedCacheDatabase(path2, schema.removal);
-    return openExisting(path2, schema);
+    removeVersionedCacheDatabase(path3, schema.removal);
+    return openExisting(path3, schema);
   }
 }
-function openExisting(path2, schema) {
-  let db = openWithPragmas(path2, schema);
+function openExisting(path3, schema) {
+  let db = openWithPragmas(path3, schema);
   try {
     if (isStaleSchema(db, schema.version)) {
       db.close();
       db = null;
       schema.beforeRemove?.();
-      removeVersionedCacheDatabase(path2, schema.removal);
-      db = openWithPragmas(path2, schema);
+      removeVersionedCacheDatabase(path3, schema.removal);
+      db = openWithPragmas(path3, schema);
     }
     db.exec(schema.sql);
     schema.afterSchema?.(db);
@@ -2296,12 +2385,12 @@ function isUnusableDatabaseError(error62) {
   const code = "code" in error62 ? error62.code : void 0;
   return typeof code === "string" && UNUSABLE_DATABASE.test(code) || UNUSABLE_DATABASE.test(error62.message);
 }
-function openWithPragmas(path2, {
+function openWithPragmas(path3, {
   pageSize,
   busyTimeoutMs = 5e3,
   walAutocheckpoint
 }) {
-  const db = new sync_database_default(path2);
+  const db = new sync_database_default(path3);
   try {
     db.pragma(`busy_timeout = ${Math.max(0, Math.trunc(busyTimeoutMs))}`);
     if (pageSize !== void 0) {
@@ -2317,15 +2406,15 @@ function openWithPragmas(path2, {
     throw error62;
   }
 }
-function removeVersionedCacheDatabase(path2, removal = "retry") {
-  if (path2 === ":memory:") {
+function removeVersionedCacheDatabase(path3, removal = "retry") {
+  if (path3 === ":memory:") {
     return;
   }
   for (const suffix of ["", "-wal", "-shm", "-journal"]) {
     if (removal === "fail-fast") {
-      (0, import_node_fs3.rmSync)(`${path2}${suffix}`, { recursive: true, force: true });
+      (0, import_node_fs4.rmSync)(`${path3}${suffix}`, { recursive: true, force: true });
     } else {
-      removeTreeSync(`${path2}${suffix}`);
+      removeTreeSync(`${path3}${suffix}`);
     }
   }
 }
@@ -2523,8 +2612,8 @@ var FILES_REPAIR_SQL = (
   )`
   )
 );
-function openSessionSearchDatabase(path2) {
-  return openVersionedCacheDatabase(path2, {
+function openSessionSearchDatabase(path3) {
+  return openVersionedCacheDatabase(path3, {
     version: SESSION_SEARCH_SCHEMA_VERSION,
     sql: `${SCHEMA_SQL}${FILES_REPAIR_SQL}`,
     afterSchema: (db) => {
@@ -2566,13 +2655,13 @@ function addSessionSearchPrefixHashColumn(db) {
 
 // build/references/orca/src/main/ai-vault-search/storage/session-search-store.ts
 var SessionSearchStore = class {
-  constructor(path2, onError = (error62) => console.warn(
+  constructor(path3, onError = (error62) => console.warn(
     "[ai-vault-search] index write failed:",
     error62 instanceof Error ? error62.name : "IndexError"
   ), onMessagesChanged = () => void 0) {
     this.onError = onError;
     this.onMessagesChanged = onMessagesChanged;
-    this.db = openSessionSearchDatabase(path2);
+    this.db = openSessionSearchDatabase(path3);
     ensureSessionSearchQuerySchema(this.db);
     seedSessionSearchDeletedRows(this.db);
     this.orphanCleanup = new SessionSearchOrphanCleanup(
@@ -2618,9 +2707,9 @@ var SessionSearchStore = class {
   get retentionCutoff() {
     return this.retentionCutoffMs;
   }
-  indexedFile(path2, identity) {
+  indexedFile(path3, identity) {
     try {
-      return this.writer.indexedFile(path2, identity);
+      return this.writer.indexedFile(path3, identity);
     } catch (error62) {
       this.onError(error62);
       return null;
@@ -2718,7 +2807,7 @@ var SessionSearchStore = class {
       failedMtimeMs: row.failedMtimeMs
     }));
   }
-  setFileState(path2, state, atMtimeMs) {
+  setFileState(path3, state, atMtimeMs) {
     try {
       if (state === "failed") {
         this.markFailedFileStmt ??= this.db.prepare(
@@ -2729,13 +2818,13 @@ var SessionSearchStore = class {
                fail_count = files.fail_count + 1,
                failed_mtime_ms = excluded.failed_mtime_ms`
         );
-        this.markFailedFileStmt.run(path2, atMtimeMs ?? 0, atMtimeMs ?? null);
+        this.markFailedFileStmt.run(path3, atMtimeMs ?? 0, atMtimeMs ?? null);
         return;
       }
       this.updateFileStateStmt ??= this.db.prepare(
         "UPDATE files SET state = ?, fail_count = 0, failed_mtime_ms = NULL WHERE path = ?"
       );
-      this.updateFileStateStmt.run(state, path2);
+      this.updateFileStateStmt.run(state, path3);
     } catch (error62) {
       this.onError(error62);
     }
@@ -2771,9 +2860,9 @@ var SessionSearchStore = class {
     return counts;
   }
   /** Only proven deletion permits removal; unreadable sources retain their indexed rows. */
-  removeFile(path2) {
+  removeFile(path3) {
     try {
-      this.writer.removeFile(path2);
+      this.writer.removeFile(path3);
       this.orphanCleanup.checkCompaction();
       this.scheduleIdleShrink();
     } catch (error62) {
@@ -2826,7 +2915,7 @@ function isHighSurrogate(code) {
   return code >= 55296 && code <= 56319;
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/classic/external.js
+// tools/session-history/node_modules/zod/v4/classic/external.js
 var external_exports = {};
 __export(external_exports, {
   $brand: () => $brand,
@@ -3089,7 +3178,7 @@ __export(external_exports, {
   xor: () => xor
 });
 
-// build/tools/orca-vendor/node_modules/zod/v4/core/index.js
+// tools/session-history/node_modules/zod/v4/core/index.js
 var core_exports2 = {};
 __export(core_exports2, {
   $ZodAny: () => $ZodAny,
@@ -3406,7 +3495,7 @@ __export(core_exports2, {
   withParser: () => withParser
 });
 
-// build/tools/orca-vendor/node_modules/zod/v4/core/util.js
+// tools/session-history/node_modules/zod/v4/core/util.js
 var util_exports = {};
 __export(util_exports, {
   BIGINT_FORMAT_RANGES: () => BIGINT_FORMAT_RANGES,
@@ -3643,10 +3732,10 @@ function mergeDefs(...defs) {
 function cloneDef(schema) {
   return mergeDefs(schema._zod.def);
 }
-function getElementAtPath(obj, path2) {
-  if (!path2)
+function getElementAtPath(obj, path3) {
+  if (!path3)
     return obj;
-  return path2.reduce((acc, key) => acc?.[key], obj);
+  return path3.reduce((acc, key) => acc?.[key], obj);
 }
 function promiseAllObject(promisesObj) {
   const keys = Object.keys(promisesObj);
@@ -3986,11 +4075,11 @@ function explicitlyAborted(x, startIndex = 0) {
   }
   return false;
 }
-function prefixIssues(path2, issues) {
+function prefixIssues(path3, issues) {
   return issues.map((iss) => {
     var _a3;
     (_a3 = iss).path ?? (_a3.path = []);
-    iss.path.unshift(path2);
+    iss.path.unshift(path3);
     return iss;
   });
 }
@@ -4262,7 +4351,7 @@ function constantCatch(value) {
   return fn;
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/core/core.js
+// tools/session-history/node_modules/zod/v4/core/core.js
 var _a;
 var NEVER = /* @__PURE__ */ Object.freeze({
   status: "aborted"
@@ -4384,7 +4473,7 @@ function config(newConfig) {
   return globalConfig;
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/core/errors.js
+// tools/session-history/node_modules/zod/v4/core/errors.js
 function _getMessage() {
   const internals = this._zod;
   internals.message ?? (internals.message = JSON.stringify(internals.def, jsonStringifyReplacer, 2));
@@ -4452,16 +4541,16 @@ function flattenError(error62, mapper = (issue2) => issue2.message) {
 }
 function formatError2(error62, mapper = (issue2) => issue2.message) {
   const fieldErrors = { _errors: [] };
-  const processError = (error63, path2 = []) => {
+  const processError = (error63, path3 = []) => {
     for (const issue2 of error63.issues) {
       if (issue2.code === "invalid_union" && issue2.errors.length) {
-        issue2.errors.map((issues) => processError({ issues }, [...path2, ...issue2.path]));
+        issue2.errors.map((issues) => processError({ issues }, [...path3, ...issue2.path]));
       } else if (issue2.code === "invalid_key") {
-        processError({ issues: issue2.issues }, [...path2, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path3, ...issue2.path]);
       } else if (issue2.code === "invalid_element") {
-        processError({ issues: issue2.issues }, [...path2, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path3, ...issue2.path]);
       } else {
-        const fullpath = [...path2, ...issue2.path];
+        const fullpath = [...path3, ...issue2.path];
         if (fullpath.length === 0) {
           fieldErrors._errors.push(mapper(issue2));
         } else {
@@ -4500,17 +4589,17 @@ function formatError2(error62, mapper = (issue2) => issue2.message) {
 }
 function treeifyError(error62, mapper = (issue2) => issue2.message) {
   const result = { errors: [] };
-  const processError = (error63, path2 = []) => {
+  const processError = (error63, path3 = []) => {
     var _a3;
     for (const issue2 of error63.issues) {
       if (issue2.code === "invalid_union" && issue2.errors.length) {
-        issue2.errors.map((issues) => processError({ issues }, [...path2, ...issue2.path]));
+        issue2.errors.map((issues) => processError({ issues }, [...path3, ...issue2.path]));
       } else if (issue2.code === "invalid_key") {
-        processError({ issues: issue2.issues }, [...path2, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path3, ...issue2.path]);
       } else if (issue2.code === "invalid_element") {
-        processError({ issues: issue2.issues }, [...path2, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path3, ...issue2.path]);
       } else {
-        const fullpath = [...path2, ...issue2.path];
+        const fullpath = [...path3, ...issue2.path];
         if (fullpath.length === 0) {
           result.errors.push(mapper(issue2));
           continue;
@@ -4549,8 +4638,8 @@ function treeifyError(error62, mapper = (issue2) => issue2.message) {
 }
 function toDotPath(_path) {
   const segs = [];
-  const path2 = _path.map((seg) => typeof seg === "object" ? seg.key : seg);
-  for (const seg of path2) {
+  const path3 = _path.map((seg) => typeof seg === "object" ? seg.key : seg);
+  for (const seg of path3) {
     if (typeof seg === "number")
       segs.push(`[${seg}]`);
     else if (typeof seg === "symbol")
@@ -4576,7 +4665,7 @@ function prettifyError(error62) {
   return lines.join("\n");
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/core/parse.js
+// tools/session-history/node_modules/zod/v4/core/parse.js
 function finalizeParams(callee, params) {
   return { callee: params?.callee ?? callee, Err: params?.Err };
 }
@@ -4736,7 +4825,7 @@ var _safeDecodeAsync = (_Err) => async (schema, value, _ctx) => {
 };
 var safeDecodeAsync = /* @__PURE__ */ _safeDecodeAsync($ZodRealError);
 
-// build/tools/orca-vendor/node_modules/zod/v4/core/regexes.js
+// tools/session-history/node_modules/zod/v4/core/regexes.js
 var regexes_exports = {};
 __export(regexes_exports, {
   anyString: () => anyString,
@@ -4908,7 +4997,7 @@ var sha512_hex = /^[0-9a-fA-F]{128}$/;
 var sha512_base64 = /* @__PURE__ */ fixedBase64(86, "==");
 var sha512_base64url = /* @__PURE__ */ fixedBase64url(86);
 
-// build/tools/orca-vendor/node_modules/zod/v4/core/checks.js
+// tools/session-history/node_modules/zod/v4/core/checks.js
 var $ZodCheck = /* @__PURE__ */ $constructor("$ZodCheck", (inst, def) => {
   var _a3;
   inst._zod ?? (inst._zod = {});
@@ -5384,7 +5473,7 @@ var $ZodCheckOverwrite = /* @__PURE__ */ $constructor("$ZodCheckOverwrite", (ins
   };
 });
 
-// build/tools/orca-vendor/node_modules/zod/v4/core/doc.js
+// tools/session-history/node_modules/zod/v4/core/doc.js
 var Doc = class {
   constructor(args = [], closed = {}) {
     this.content = [];
@@ -5425,14 +5514,14 @@ ${content.join("\n")}
   }
 };
 
-// build/tools/orca-vendor/node_modules/zod/v4/core/versions.js
+// tools/session-history/node_modules/zod/v4/core/versions.js
 var version = {
   major: 4,
   minor: 6,
   patch: 7
 };
 
-// build/tools/orca-vendor/node_modules/zod/v4/core/schemas.js
+// tools/session-history/node_modules/zod/v4/core/schemas.js
 var $ZodType = /* @__PURE__ */ $constructor("$ZodType", (inst, def) => {
   var _a3;
   inst ?? (inst = {});
@@ -7874,7 +7963,7 @@ function handleRefineResult(result, payload, input2, inst) {
   }
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/core/memoizer.js
+// tools/session-history/node_modules/zod/v4/core/memoizer.js
 var $ZodCyclicError = class extends Error {
   constructor() {
     super(`Cannot parse a reference cycle that closes through a transform`);
@@ -8151,7 +8240,7 @@ function isBackEdge(ctx, value) {
   return backEdges !== void 0 && isRef(value) && backEdges.has(value);
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/index.js
+// tools/session-history/node_modules/zod/v4/locales/index.js
 var locales_exports = {};
 __export(locales_exports, {
   ar: () => ar_default,
@@ -8219,7 +8308,7 @@ __export(locales_exports, {
   zhTW: () => zh_TW_default
 });
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/ar.js
+// tools/session-history/node_modules/zod/v4/locales/ar.js
 var error = () => {
   const Sizable = {
     string: { unit: "\u062D\u0631\u0641", verb: "\u0623\u0646 \u064A\u062D\u0648\u064A" },
@@ -8331,7 +8420,7 @@ function ar_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/az.js
+// tools/session-history/node_modules/zod/v4/locales/az.js
 var error2 = () => {
   const Sizable = {
     string: { unit: "simvol", verb: "olmal\u0131d\u0131r" },
@@ -8442,7 +8531,7 @@ function az_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/be.js
+// tools/session-history/node_modules/zod/v4/locales/be.js
 function getBelarusianPlural(count, one, few, many2) {
   const absCount = Math.abs(count);
   const lastDigit = absCount % 10;
@@ -8611,7 +8700,7 @@ function be_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/bg.js
+// tools/session-history/node_modules/zod/v4/locales/bg.js
 var error4 = () => {
   const Sizable = {
     string: { unit: "\u0441\u0438\u043C\u0432\u043E\u043B\u0430", verb: "\u0434\u0430 \u0441\u044A\u0434\u044A\u0440\u0436\u0430" },
@@ -8737,7 +8826,7 @@ function bg_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/bn.js
+// tools/session-history/node_modules/zod/v4/locales/bn.js
 var error5 = () => {
   const Sizable = {
     string: { unit: "\u0985\u0995\u09CD\u09B7\u09B0", verb: "\u09A5\u09BE\u0995\u09A4\u09C7 \u09B9\u09AC\u09C7" },
@@ -8851,7 +8940,7 @@ function bn_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/ca.js
+// tools/session-history/node_modules/zod/v4/locales/ca.js
 var error6 = () => {
   const Sizable = {
     string: { unit: "car\xE0cters", verb: "contenir" },
@@ -8965,7 +9054,7 @@ function ca_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/ckb.js
+// tools/session-history/node_modules/zod/v4/locales/ckb.js
 var error7 = () => {
   const Sizable = {
     string: { unit: "\u067E\u06CC\u062A", verb: "\u0628\u06CE\u062A" },
@@ -9098,7 +9187,7 @@ function ckb_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/cs.js
+// tools/session-history/node_modules/zod/v4/locales/cs.js
 var error8 = () => {
   const Sizable = {
     string: { unit: "znak\u016F", verb: "m\xEDt" },
@@ -9215,7 +9304,7 @@ function cs_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/da.js
+// tools/session-history/node_modules/zod/v4/locales/da.js
 var error9 = () => {
   const Sizable = {
     string: { unit: "tegn", verb: "havde" },
@@ -9336,7 +9425,7 @@ function da_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/de.js
+// tools/session-history/node_modules/zod/v4/locales/de.js
 var error10 = () => {
   const Sizable = {
     string: { unit: "Zeichen", verb: "zu haben" },
@@ -9450,7 +9539,7 @@ function de_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/el.js
+// tools/session-history/node_modules/zod/v4/locales/el.js
 var error11 = () => {
   const Sizable = {
     string: { unit: "\u03C7\u03B1\u03C1\u03B1\u03BA\u03C4\u03AE\u03C1\u03B5\u03C2", verb: "\u03BD\u03B1 \u03AD\u03C7\u03B5\u03B9" },
@@ -9563,7 +9652,7 @@ function el_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/en.js
+// tools/session-history/node_modules/zod/v4/locales/en.js
 var error12 = () => {
   const Sizable = {
     string: { unit: "characters", verb: "to have" },
@@ -9688,7 +9777,7 @@ function en_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/eo.js
+// tools/session-history/node_modules/zod/v4/locales/eo.js
 var error13 = () => {
   const Sizable = {
     string: { unit: "karaktrojn", verb: "havi" },
@@ -9803,7 +9892,7 @@ function eo_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/es.js
+// tools/session-history/node_modules/zod/v4/locales/es.js
 var error14 = () => {
   const Sizable = {
     string: { unit: "caracteres", verb: "tener" },
@@ -9940,7 +10029,7 @@ function es_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/fa.js
+// tools/session-history/node_modules/zod/v4/locales/fa.js
 var error15 = () => {
   const Sizable = {
     string: { unit: "\u06A9\u0627\u0631\u0627\u06A9\u062A\u0631", verb: "\u062F\u0627\u0634\u062A\u0647 \u0628\u0627\u0634\u062F" },
@@ -10060,7 +10149,7 @@ function fa_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/fi.js
+// tools/session-history/node_modules/zod/v4/locales/fi.js
 var error16 = () => {
   const Sizable = {
     string: { unit: "merkki\xE4", subject: "merkkijonon" },
@@ -10178,7 +10267,7 @@ function fi_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/fr.js
+// tools/session-history/node_modules/zod/v4/locales/fr.js
 var error17 = () => {
   const Sizable = {
     string: { unit: "caract\xE8res", verb: "avoir" },
@@ -10308,7 +10397,7 @@ function fr_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/fr-CA.js
+// tools/session-history/node_modules/zod/v4/locales/fr-CA.js
 var error18 = () => {
   const Sizable = {
     string: { unit: "caract\xE8res", verb: "avoir" },
@@ -10421,7 +10510,7 @@ function fr_CA_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/gu.js
+// tools/session-history/node_modules/zod/v4/locales/gu.js
 var error19 = () => {
   const Sizable = {
     string: { unit: "\u0A85\u0A95\u0ACD\u0AB7\u0AB0", verb: "\u0AB9\u0ACB\u0AB5\u0ABE \u0A9C\u0ACB\u0A88\u0A8F" },
@@ -10535,7 +10624,7 @@ function gu_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/he.js
+// tools/session-history/node_modules/zod/v4/locales/he.js
 var error20 = () => {
   const TypeNames = {
     string: { label: "\u05DE\u05D7\u05E8\u05D5\u05D6\u05EA", gender: "f" },
@@ -10737,7 +10826,7 @@ function he_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/hi.js
+// tools/session-history/node_modules/zod/v4/locales/hi.js
 var error21 = () => {
   const Sizable = {
     string: { unit: "\u0905\u0915\u094D\u0937\u0930", verb: "\u0930\u0916\u0928\u0947 \u0915\u0947 \u0932\u093F\u090F" },
@@ -10849,7 +10938,7 @@ function hi_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/hr.js
+// tools/session-history/node_modules/zod/v4/locales/hr.js
 var error22 = () => {
   const Sizable = {
     string: { unit: "znakova", verb: "imati" },
@@ -10976,7 +11065,7 @@ function hr_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/hu.js
+// tools/session-history/node_modules/zod/v4/locales/hu.js
 var error23 = () => {
   const Sizable = {
     string: { unit: "karakter", verb: "legyen" },
@@ -11090,7 +11179,7 @@ function hu_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/hy.js
+// tools/session-history/node_modules/zod/v4/locales/hy.js
 function getArmenianPlural(count, one, many2) {
   return Math.abs(count) === 1 ? one : many2;
 }
@@ -11249,7 +11338,7 @@ function hy_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/id.js
+// tools/session-history/node_modules/zod/v4/locales/id.js
 var error25 = () => {
   const Sizable = {
     string: { unit: "karakter", verb: "memiliki" },
@@ -11361,7 +11450,7 @@ function id_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/is.js
+// tools/session-history/node_modules/zod/v4/locales/is.js
 var error26 = () => {
   const Sizable = {
     string: { unit: "stafi", verb: "a\xF0 hafa" },
@@ -11476,7 +11565,7 @@ function is_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/it.js
+// tools/session-history/node_modules/zod/v4/locales/it.js
 var error27 = () => {
   const Sizable = {
     string: { unit: "caratteri", verb: "avere" },
@@ -11590,7 +11679,7 @@ function it_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/ja.js
+// tools/session-history/node_modules/zod/v4/locales/ja.js
 var error28 = () => {
   const Sizable = {
     string: { unit: "\u6587\u5B57", verb: "\u3067\u3042\u308B" },
@@ -11703,7 +11792,7 @@ function ja_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/ka.js
+// tools/session-history/node_modules/zod/v4/locales/ka.js
 var error29 = () => {
   const Sizable = {
     string: { unit: "\u10E1\u10D8\u10DB\u10D1\u10DD\u10DA\u10DD", verb: "\u10E3\u10DC\u10D3\u10D0 \u10E8\u10D4\u10D8\u10EA\u10D0\u10D5\u10D3\u10D4\u10E1" },
@@ -11821,7 +11910,7 @@ function ka_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/km.js
+// tools/session-history/node_modules/zod/v4/locales/km.js
 var error30 = () => {
   const Sizable = {
     string: { unit: "\u178F\u17BD\u17A2\u1780\u17D2\u179F\u179A", verb: "\u1782\u17BD\u179A\u1798\u17B6\u1793" },
@@ -11937,12 +12026,12 @@ function km_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/kh.js
+// tools/session-history/node_modules/zod/v4/locales/kh.js
 function kh_default() {
   return km_default();
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/kn.js
+// tools/session-history/node_modules/zod/v4/locales/kn.js
 var error31 = () => {
   const Sizable = {
     string: { unit: "\u0C85\u0C95\u0CCD\u0CB7\u0CB0\u0C97\u0CB3\u0CC1", verb: "\u0CB9\u0CCA\u0C82\u0CA6\u0CB2\u0CC1" },
@@ -12058,7 +12147,7 @@ function kn_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/ko.js
+// tools/session-history/node_modules/zod/v4/locales/ko.js
 var error32 = () => {
   const Sizable = {
     string: { unit: "\uBB38\uC790", verb: "to have" },
@@ -12175,7 +12264,7 @@ function ko_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/lt.js
+// tools/session-history/node_modules/zod/v4/locales/lt.js
 var capitalizeFirstCharacter = (text) => {
   return text.charAt(0).toUpperCase() + text.slice(1);
 };
@@ -12383,7 +12472,7 @@ function lt_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/mk.js
+// tools/session-history/node_modules/zod/v4/locales/mk.js
 var error34 = () => {
   const Sizable = {
     string: { unit: "\u0437\u043D\u0430\u0446\u0438", verb: "\u0434\u0430 \u0438\u043C\u0430\u0430\u0442" },
@@ -12498,7 +12587,7 @@ function mk_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/ms.js
+// tools/session-history/node_modules/zod/v4/locales/ms.js
 var error35 = () => {
   const Sizable = {
     string: { unit: "aksara", verb: "mempunyai" },
@@ -12611,7 +12700,7 @@ function ms_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/ne.js
+// tools/session-history/node_modules/zod/v4/locales/ne.js
 var error36 = () => {
   const Sizable = {
     string: { unit: "\u0905\u0915\u094D\u0937\u0930", verb: "\u0939\u0941\u0928\u0941\u092A\u0930\u094D\u091B" },
@@ -12723,7 +12812,7 @@ function ne_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/nl.js
+// tools/session-history/node_modules/zod/v4/locales/nl.js
 var error37 = () => {
   const Sizable = {
     string: { unit: "tekens", verb: "heeft" },
@@ -12839,7 +12928,7 @@ function nl_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/nn.js
+// tools/session-history/node_modules/zod/v4/locales/nn.js
 var error38 = () => {
   const Sizable = {
     string: { unit: "teikn", verb: "\xE5 ha" },
@@ -12953,7 +13042,7 @@ function nn_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/no.js
+// tools/session-history/node_modules/zod/v4/locales/no.js
 var error39 = () => {
   const Sizable = {
     string: { unit: "tegn", verb: "\xE5 ha" },
@@ -13067,7 +13156,7 @@ function no_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/ota.js
+// tools/session-history/node_modules/zod/v4/locales/ota.js
 var error40 = () => {
   const Sizable = {
     string: { unit: "harf", verb: "olmal\u0131d\u0131r" },
@@ -13182,7 +13271,7 @@ function ota_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/ps.js
+// tools/session-history/node_modules/zod/v4/locales/ps.js
 var error41 = () => {
   const Sizable = {
     string: { unit: "\u062A\u0648\u06A9\u064A", verb: "\u0648\u0644\u0631\u064A" },
@@ -13302,7 +13391,7 @@ function ps_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/pl.js
+// tools/session-history/node_modules/zod/v4/locales/pl.js
 var error42 = () => {
   const Sizable = {
     string: { unit: "znak\xF3w", verb: "mie\u0107" },
@@ -13417,7 +13506,7 @@ function pl_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/pt.js
+// tools/session-history/node_modules/zod/v4/locales/pt.js
 var error43 = () => {
   const Sizable = {
     string: { unit: "caracteres" },
@@ -13561,7 +13650,7 @@ function pt_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/pt-BR.js
+// tools/session-history/node_modules/zod/v4/locales/pt-BR.js
 var error44 = () => {
   const Sizable = {
     string: { unit: "caracteres" },
@@ -13706,7 +13795,7 @@ function pt_BR_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/ro.js
+// tools/session-history/node_modules/zod/v4/locales/ro.js
 var error45 = () => {
   const Sizable = {
     string: { unit: "caractere", verb: "s\u0103 aib\u0103" },
@@ -13829,7 +13918,7 @@ function ro_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/ru.js
+// tools/session-history/node_modules/zod/v4/locales/ru.js
 function getRussianPlural(count, one, few, many2) {
   const absCount = Math.abs(count);
   const lastDigit = absCount % 10;
@@ -13998,7 +14087,7 @@ function ru_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/sk.js
+// tools/session-history/node_modules/zod/v4/locales/sk.js
 var error47 = () => {
   const Sizable = {
     string: { unit: "znakov", verb: "ma\u0165" },
@@ -14115,7 +14204,7 @@ function sk_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/sl.js
+// tools/session-history/node_modules/zod/v4/locales/sl.js
 var error48 = () => {
   const Sizable = {
     string: { unit: "znakov", verb: "imeti" },
@@ -14230,7 +14319,7 @@ function sl_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/sv.js
+// tools/session-history/node_modules/zod/v4/locales/sv.js
 var error49 = () => {
   const Sizable = {
     string: { unit: "tecken", verb: "att ha" },
@@ -14346,7 +14435,7 @@ function sv_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/ta.js
+// tools/session-history/node_modules/zod/v4/locales/ta.js
 var error50 = () => {
   const Sizable = {
     string: { unit: "\u0B8E\u0BB4\u0BC1\u0BA4\u0BCD\u0BA4\u0BC1\u0B95\u0BCD\u0B95\u0BB3\u0BCD", verb: "\u0B95\u0BCA\u0BA3\u0BCD\u0B9F\u0BBF\u0BB0\u0BC1\u0B95\u0BCD\u0B95 \u0BB5\u0BC7\u0BA3\u0BCD\u0B9F\u0BC1\u0BAE\u0BCD" },
@@ -14462,7 +14551,7 @@ function ta_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/tg.js
+// tools/session-history/node_modules/zod/v4/locales/tg.js
 var error51 = () => {
   const Sizable = {
     string: { unit: "\u0430\u043B\u043E\u043C\u0430\u0442", verb: "\u0434\u043E\u0448\u0442\u0430 \u0431\u043E\u0448\u0430\u0434" },
@@ -14579,7 +14668,7 @@ function tg_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/th.js
+// tools/session-history/node_modules/zod/v4/locales/th.js
 var error52 = () => {
   const Sizable = {
     string: { unit: "\u0E15\u0E31\u0E27\u0E2D\u0E31\u0E01\u0E29\u0E23", verb: "\u0E04\u0E27\u0E23\u0E21\u0E35" },
@@ -14695,7 +14784,7 @@ function th_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/tk.js
+// tools/session-history/node_modules/zod/v4/locales/tk.js
 var error53 = () => {
   const Sizable = {
     string: { unit: "simwol", verb: "bolmaly" },
@@ -14803,7 +14892,7 @@ function tk_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/tr.js
+// tools/session-history/node_modules/zod/v4/locales/tr.js
 var error54 = () => {
   const Sizable = {
     string: { unit: "karakter", verb: "olmal\u0131" },
@@ -14914,7 +15003,7 @@ function tr_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/uk.js
+// tools/session-history/node_modules/zod/v4/locales/uk.js
 var error55 = () => {
   const Sizable = {
     string: { unit: "\u0441\u0438\u043C\u0432\u043E\u043B\u0456\u0432", verb: "\u043C\u0430\u0442\u0438\u043C\u0435" },
@@ -15028,12 +15117,12 @@ function uk_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/ua.js
+// tools/session-history/node_modules/zod/v4/locales/ua.js
 function ua_default() {
   return uk_default();
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/ur.js
+// tools/session-history/node_modules/zod/v4/locales/ur.js
 var error56 = () => {
   const Sizable = {
     string: { unit: "\u062D\u0631\u0648\u0641", verb: "\u06C1\u0648\u0646\u0627" },
@@ -15149,7 +15238,7 @@ function ur_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/uz.js
+// tools/session-history/node_modules/zod/v4/locales/uz.js
 var error57 = () => {
   const Sizable = {
     string: { unit: "belgi", verb: "bo\u2018lishi kerak" },
@@ -15263,7 +15352,7 @@ function uz_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/vi.js
+// tools/session-history/node_modules/zod/v4/locales/vi.js
 var error58 = () => {
   const Sizable = {
     string: { unit: "k\xFD t\u1EF1", verb: "c\xF3" },
@@ -15377,7 +15466,7 @@ function vi_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/zh-CN.js
+// tools/session-history/node_modules/zod/v4/locales/zh-CN.js
 var error59 = () => {
   const Sizable = {
     string: { unit: "\u5B57\u7B26", verb: "\u5305\u542B" },
@@ -15492,7 +15581,7 @@ function zh_CN_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/zh-TW.js
+// tools/session-history/node_modules/zod/v4/locales/zh-TW.js
 var error60 = () => {
   const Sizable = {
     string: { unit: "\u5B57\u5143", verb: "\u64C1\u6709" },
@@ -15605,7 +15694,7 @@ function zh_TW_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/locales/yo.js
+// tools/session-history/node_modules/zod/v4/locales/yo.js
 var error61 = () => {
   const Sizable = {
     string: { unit: "\xE0mi", verb: "n\xED" },
@@ -15718,7 +15807,7 @@ function yo_default() {
   };
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/core/registries.js
+// tools/session-history/node_modules/zod/v4/core/registries.js
 var _a2;
 var $output = /* @__PURE__ */ Symbol("ZodOutput");
 var $input = /* @__PURE__ */ Symbol("ZodInput");
@@ -15768,7 +15857,7 @@ function registry() {
 (_a2 = globalThis).__zod_globalRegistry ?? (_a2.__zod_globalRegistry = registry());
 var globalRegistry = globalThis.__zod_globalRegistry;
 
-// build/tools/orca-vendor/node_modules/zod/v4/core/compile.js
+// tools/session-history/node_modules/zod/v4/core/compile.js
 var INVALID = /* @__PURE__ */ Symbol.for("zod.compile.invalid");
 var FALLBACK_FLAG = /* @__PURE__ */ Symbol.for("zod.compile.fallback");
 var ZodCompileAsyncError = class extends Error {
@@ -17378,7 +17467,7 @@ function generateTransformCheck(doc, ctx, schema, accessor) {
   return accessor;
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/core/api.js
+// tools/session-history/node_modules/zod/v4/core/api.js
 function snapshotChecks(def) {
   if (def.checks)
     def.checks = [...def.checks];
@@ -18437,7 +18526,7 @@ function _stringFormat(Class2, format, fnOrRegex, _params = {}) {
   return inst;
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/core/to-json-schema.js
+// tools/session-history/node_modules/zod/v4/core/to-json-schema.js
 function assignProps(target, ...sources) {
   for (const source of sources) {
     for (const key of Reflect.ownKeys(source)) {
@@ -18967,7 +19056,7 @@ var createStandardJSONSchemaMethod = (schema, io, processors = {}) => (params) =
   return finalize(ctx, schema);
 };
 
-// build/tools/orca-vendor/node_modules/zod/v4/core/json-schema-processors.js
+// tools/session-history/node_modules/zod/v4/core/json-schema-processors.js
 var narrowMin = (agg, key, value) => {
   if (agg[key] === void 0 || value > agg[key])
     agg[key] = value;
@@ -19715,7 +19804,7 @@ function toJSONSchema(input2, params) {
   return finalize(ctx, input2);
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/core/json-schema-generator.js
+// tools/session-history/node_modules/zod/v4/core/json-schema-generator.js
 var JSONSchemaGenerator = class {
   /** @deprecated Access via ctx instead */
   get metadataRegistry() {
@@ -19793,10 +19882,10 @@ var JSONSchemaGenerator = class {
   }
 };
 
-// build/tools/orca-vendor/node_modules/zod/v4/core/json-schema.js
+// tools/session-history/node_modules/zod/v4/core/json-schema.js
 var json_schema_exports = {};
 
-// build/tools/orca-vendor/node_modules/zod/v4/classic/schemas.js
+// tools/session-history/node_modules/zod/v4/classic/schemas.js
 var schemas_exports2 = {};
 __export(schemas_exports2, {
   ZodAny: () => ZodAny,
@@ -19977,7 +20066,7 @@ __export(schemas_exports2, {
   xor: () => xor
 });
 
-// build/tools/orca-vendor/node_modules/zod/v4/classic/checks.js
+// tools/session-history/node_modules/zod/v4/classic/checks.js
 var checks_exports2 = {};
 __export(checks_exports2, {
   endsWith: () => _endsWith,
@@ -20012,7 +20101,7 @@ __export(checks_exports2, {
   uppercase: () => _uppercase
 });
 
-// build/tools/orca-vendor/node_modules/zod/v4/classic/errors.js
+// tools/session-history/node_modules/zod/v4/classic/errors.js
 var _installedErrorProtos = /* @__PURE__ */ new WeakSet([Object.prototype, Error.prototype]);
 function _lazyMethod(proto2, key, make) {
   Object.defineProperty(proto2, key, {
@@ -20058,7 +20147,7 @@ var ZodRealError = /* @__PURE__ */ $constructor("ZodError", initializer2, void 0
   Parent: Error
 });
 
-// build/tools/orca-vendor/node_modules/zod/v4/classic/parse.js
+// tools/session-history/node_modules/zod/v4/classic/parse.js
 var parse2 = /* @__PURE__ */ _parse(ZodRealError);
 var parseAsync2 = /* @__PURE__ */ _parseAsync(ZodRealError);
 var safeParse2 = /* @__PURE__ */ _safeParse(ZodRealError);
@@ -20072,7 +20161,7 @@ var safeDecode2 = /* @__PURE__ */ _safeDecode(ZodRealError);
 var safeEncodeAsync2 = /* @__PURE__ */ _safeEncodeAsync(ZodRealError);
 var safeDecodeAsync2 = /* @__PURE__ */ _safeDecodeAsync(ZodRealError);
 
-// build/tools/orca-vendor/node_modules/zod/v4/classic/schemas.js
+// tools/session-history/node_modules/zod/v4/classic/schemas.js
 function _ensureDefaultLocale() {
   if (!globalConfig.localeError)
     config(en_default());
@@ -21537,7 +21626,7 @@ function preprocess(fn, schema) {
   });
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/classic/compat.js
+// tools/session-history/node_modules/zod/v4/classic/compat.js
 var ZodIssueCode = {
   invalid_type: "invalid_type",
   too_big: "too_big",
@@ -21563,7 +21652,7 @@ var ZodFirstPartyTypeKind;
 /* @__PURE__ */ (function(ZodFirstPartyTypeKind2) {
 })(ZodFirstPartyTypeKind || (ZodFirstPartyTypeKind = {}));
 
-// build/tools/orca-vendor/node_modules/zod/v4/classic/iso.js
+// tools/session-history/node_modules/zod/v4/classic/iso.js
 var iso_exports = {};
 __export(iso_exports, {
   ZodISODate: () => ZodISODate,
@@ -21588,7 +21677,7 @@ function duration2(params) {
   return _isoDuration(ZodISODuration, params);
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/classic/from-json-schema.js
+// tools/session-history/node_modules/zod/v4/classic/from-json-schema.js
 var z = {
   ...schemas_exports2,
   ...checks_exports2,
@@ -21688,13 +21777,13 @@ function resolveRef(ref, ctx) {
   if (!ref.startsWith("#")) {
     throw new Error("External $ref is not supported, only local refs (#/...) are allowed");
   }
-  const path2 = ref.slice(1).split("/").filter(Boolean);
-  if (path2.length === 0) {
+  const path3 = ref.slice(1).split("/").filter(Boolean);
+  if (path3.length === 0) {
     return ctx.rootSchema;
   }
   const defsKey = ctx.version === "draft-2020-12" ? "$defs" : "definitions";
-  if (path2[0] === defsKey) {
-    const key = path2[1] === void 0 ? void 0 : decodeJSONPointerSegment(path2[1]);
+  if (path3[0] === defsKey) {
+    const key = path3[1] === void 0 ? void 0 : decodeJSONPointerSegment(path3[1]);
     if (!key || !ctx.defs[key]) {
       throw new Error(`Reference not found: ${ref}`);
     }
@@ -22321,7 +22410,7 @@ function fromJSONSchema(schema, params) {
   return convertSchema(normalized, ctx);
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/core/visit.js
+// tools/session-history/node_modules/zod/v4/core/visit.js
 var RESOLVING = /* @__PURE__ */ Symbol("z.visit/resolving");
 function visit(schema, fnOrHandlers) {
   const fn = typeof fnOrHandlers === "function" ? fnOrHandlers : (node2, rewritten) => {
@@ -22476,7 +22565,7 @@ function visit(schema, fnOrHandlers) {
   return run(schema);
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/classic/deep-partial.js
+// tools/session-history/node_modules/zod/v4/classic/deep-partial.js
 function deepPartial(schema) {
   return visit(schema, {
     object: (s) => s.partial(),
@@ -22488,7 +22577,7 @@ function deepPartial(schema) {
   });
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/classic/in-out.js
+// tools/session-history/node_modules/zod/v4/classic/in-out.js
 function withChecks(side, checks) {
   if (!checks?.length)
     return side;
@@ -22518,7 +22607,7 @@ function output(schema) {
   });
 }
 
-// build/tools/orca-vendor/node_modules/zod/v4/classic/coerce.js
+// tools/session-history/node_modules/zod/v4/classic/coerce.js
 var coerce_exports = {};
 __export(coerce_exports, {
   bigint: () => bigint3,
@@ -23204,8 +23293,8 @@ function isClipboardTextByteLengthOverLimit(text, maxBytes) {
 
 // build/references/orca/src/shared/ai-vault/scanning/ai-vault-scope-cwd-match.ts
 function sessionFileExecutionNamespace(filePath) {
-  const wslPath = parseWslUncPath(filePath);
-  return wslPath ? `wsl:${wslPath.distro.toLowerCase()}` : "native";
+  const wslPath2 = parseWslUncPath(filePath);
+  return wslPath2 ? `wsl:${wslPath2.distro.toLowerCase()}` : "native";
 }
 function createAiVaultScopeCwdMatcher(scopePaths) {
   const matches = createNormalizedAiVaultScopeCwdMatcher(scopePaths);
@@ -23375,17 +23464,17 @@ function filterAiVaultSessions(sessions, filters) {
   return filtered.map((session) => ({ session, time: sessionSortTime(session, filters.sort) })).sort((left, right) => right.time - left.time).map(({ session }) => session);
 }
 function groupAiVaultSessions(sessions, group, options = {}) {
-  const groups = /* @__PURE__ */ new Map();
+  const groups2 = /* @__PURE__ */ new Map();
   for (const session of sessions) {
     const { key, label } = getGroupIdentity(session, group, options);
-    const existing = groups.get(key);
+    const existing = groups2.get(key);
     if (existing) {
       existing.sessions.push(session);
     } else {
-      groups.set(key, { key, label, sessions: [session] });
+      groups2.set(key, { key, label, sessions: [session] });
     }
   }
-  return [...groups.values()];
+  return [...groups2.values()];
 }
 function folderLabel(pathValue) {
   if (!pathValue) {
@@ -23515,19 +23604,19 @@ function rankSessionHits(sessions, matches, sort) {
   return scored;
 }
 function collapseForks(scored) {
-  const groups = /* @__PURE__ */ new Map();
+  const groups2 = /* @__PURE__ */ new Map();
   for (const entry of scored) {
     const { content_hash: hash2, content_hash_count: count, id } = entry.session;
     const key = isCollapsibleContentHash(hash2, count) ? `hash:${hash2}` : `session:${id}`;
-    const group = groups.get(key);
+    const group = groups2.get(key);
     if (group) {
       group.push(entry);
     } else {
-      groups.set(key, [entry]);
+      groups2.set(key, [entry]);
     }
   }
   const collapsed = [];
-  for (const group of groups.values()) {
+  for (const group of groups2.values()) {
     if (group.length === 1) {
       collapsed.push(group[0]);
       continue;
@@ -24649,71 +24738,25 @@ function createAiVaultScanCancelledError() {
 
 // build/references/orca/src/main/ai-vault/scanners/cursor/session-scanner-cursor-chat-meta.ts
 var import_node_async_hooks4 = require("node:async_hooks");
-var import_node_path9 = require("node:path");
-
-// tools/session-history/adapters/path-policy.ts
-var import_node_fs4 = __toESM(require("node:fs"), 1);
-var import_node_path3 = __toESM(require("node:path"), 1);
-var import_node_worker_threads = require("node:worker_threads");
-function canonical(value) {
-  let current = import_node_path3.default.resolve(value);
-  const missing = [];
-  for (; ; ) {
-    try {
-      return import_node_path3.default.join(import_node_fs4.default.realpathSync.native(current), ...missing.reverse());
-    } catch (error62) {
-      if (!["ENOENT", "ENOTDIR"].includes(error62.code)) throw error62;
-      const parent = import_node_path3.default.dirname(current);
-      if (parent === current) throw error62;
-      missing.push(import_node_path3.default.basename(current));
-      current = parent;
-    }
-  }
-}
-function contains(root, value) {
-  if (process.platform === "win32") {
-    root = root.toLowerCase();
-    value = value.toLowerCase();
-  }
-  const relative2 = import_node_path3.default.relative(root, value);
-  return relative2 === "" || !relative2.startsWith(".." + import_node_path3.default.sep) && relative2 !== ".." && !import_node_path3.default.isAbsolute(relative2);
-}
-function checkSessionPath(value) {
-  const roots = (0, import_node_worker_threads.getEnvironmentData)("constellation-session-allowed-roots");
-  if (!Array.isArray(roots)) throw new Error("Session filesystem policy was not initialized");
-  if (typeof value !== "string" || !value || value.includes("\0")) throw new Error("Invalid session path");
-  if (roots.includes("*")) return;
-  const lexical = import_node_path3.default.resolve(value), actual = canonical(lexical);
-  if (!roots.some((root) => {
-    try {
-      return contains(import_node_path3.default.resolve(root), lexical) && contains(canonical(root), actual);
-    } catch {
-      return false;
-    }
-  })) {
-    const error62 = new Error("Session source is outside the configured allowed folders");
-    error62.code = "EACCES";
-    throw error62;
-  }
-}
+var import_node_path10 = require("node:path");
 
 // build/references/orca/src/main/native-chat/transcript-filesystem/wsl-transcript-fs-access.ts
-var import_node_fs11 = require("node:fs");
-var import_promises7 = require("node:fs/promises");
+var import_node_fs12 = require("node:fs");
+var import_promises8 = require("node:fs/promises");
 var import_node_stream = require("node:stream");
 var import_node_string_decoder = require("node:string_decoder");
 
 // build/references/orca/src/main/native-chat/transcript-filesystem/wsl-transcript-fs-route.ts
-function wslTranscriptFsRouteKey(path2) {
-  const normalized = path2.replace(/\\/g, "/");
+function wslTranscriptFsRouteKey(path3) {
+  const normalized = path3.replace(/\\/g, "/");
   const match = normalized.match(/^\/\/(wsl\.localhost|wsl\$)\/([^/]+)/i);
   if (match) {
     return `${match[1].toLowerCase()}/${match[2].trim().toLowerCase()}`;
   }
-  return parseWslUncPath(path2)?.distro.trim().toLowerCase() ?? path2;
+  return parseWslUncPath(path3)?.distro.trim().toLowerCase() ?? path3;
 }
-function wslTranscriptFsLaneKey(path2, priority) {
-  return `${wslTranscriptFsRouteKey(path2)}:${priority}`;
+function wslTranscriptFsLaneKey(path3, priority) {
+  return `${wslTranscriptFsRouteKey(path3)}:${priority}`;
 }
 
 // build/references/orca/src/shared/ai-vault/scanning/ai-vault-scan-issue-copy.ts
@@ -25065,7 +25108,7 @@ function runWslTranscriptFsTask(options, task) {
 }
 
 // build/references/orca/src/main/native-chat/transcript-filesystem/process/wsl-transcript-fs-process-dispatch.ts
-var import_promises4 = require("node:fs/promises");
+var import_promises5 = require("node:fs/promises");
 
 // build/references/orca/src/main/native-chat/transcript-filesystem/process/wsl-transcript-fs-process-protocol.ts
 function invalidTranscriptHandleError() {
@@ -25319,12 +25362,12 @@ var WslTranscriptFsProcessClient = class {
       (slot2) => this.send(this.pool.claim(slot2, signal), request, signal, "idle")
     ) : this.send(acquired, request, signal, "idle");
   }
-  async open(path2, signal) {
+  async open(path3, signal) {
     signal.throwIfAborted();
     const acquired = this.takeSlotOrThrow(signal);
     const slot2 = acquired instanceof Promise ? await acquired : acquired;
     this.pool.claim(slot2, signal);
-    const handleId = await this.send(slot2, { operation: "open", path: path2 }, signal, "pin");
+    const handleId = await this.send(slot2, { operation: "open", path: path3 }, signal, "pin");
     if (!this.pool.has(slot2)) {
       throw wslTranscriptFsProcessFailureError("the process exited while opening a file");
     }
@@ -25528,8 +25571,50 @@ var WslTranscriptFsProcessClient = class {
   }
 };
 
-// build/references/orca/src/main/native-chat/transcript-filesystem/process/wsl-transcript-fs-process-operations.ts
+// tools/session-history/adapters/wsl-watch.ts
+var import_node_fs6 = require("node:fs");
 var import_promises3 = require("node:fs/promises");
+var import_node_path4 = __toESM(require("node:path"), 1);
+var groups = /* @__PURE__ */ new Map();
+async function watchSessionPath(target) {
+  checkSessionPath(target);
+  let current = import_node_path4.default.resolve(target);
+  for (; ; ) {
+    checkSessionPath(current);
+    try {
+      if (!(await (0, import_promises3.stat)(current)).isDirectory()) current = import_node_path4.default.dirname(current);
+      break;
+    } catch (error62) {
+      if (!["ENOENT", "ENOTDIR"].includes(error62.code)) throw error62;
+      const parent = import_node_path4.default.dirname(current);
+      if (parent === current) throw error62;
+      current = parent;
+    }
+  }
+  checkSessionPath(current);
+  const existing = groups.get(current);
+  if (existing) {
+    existing.targets.add(import_node_path4.default.resolve(target));
+    return true;
+  }
+  const targets = /* @__PURE__ */ new Set([import_node_path4.default.resolve(target)]), send = (value) => {
+    try {
+      process.send?.(value, () => {
+      });
+    } catch {
+    }
+  };
+  const watcher = (0, import_node_fs6.watch)(current, { recursive: true }, (_event, filename) => {
+    const changed = filename ? import_node_path4.default.resolve(current, String(filename)) : null;
+    if (!changed || [...targets].some((value) => changed === value || changed === value + "-wal" || changed === value + "-shm" || changed.startsWith(value + import_node_path4.default.sep) || value.startsWith(changed + import_node_path4.default.sep))) send({ event: "session-source-change" });
+  });
+  watcher.on("error", (error62) => send({ event: "session-source-watch-error", error: String(error62.message || error62) }));
+  groups.set(current, { targets, close: () => watcher.close() });
+  return true;
+}
+
+// build/references/orca/src/main/native-chat/transcript-filesystem/process/wsl-transcript-fs-process-operations.ts
+var import_promises4 = require("node:fs/promises");
 function serializeDirent(entry) {
   return {
     name: entry.name,
@@ -25547,20 +25632,23 @@ var WslTranscriptFsProcessOperations = class {
   handles = /* @__PURE__ */ new Map();
   nextHandleId = 1;
   async execute(request) {
+    if ("path" in request) checkSessionPath(request.path);
     switch (request.operation) {
+      case "watch":
+        return watchSessionPath(request.path);
       case "access":
-        await (0, import_promises3.access)(request.path);
+        await (0, import_promises4.access)(request.path);
         return true;
       case "stat":
-        return (0, import_promises3.stat)(request.path);
+        return (0, import_promises4.stat)(request.path);
       case "lstat":
-        return (0, import_promises3.lstat)(request.path);
+        return (0, import_promises4.lstat)(request.path);
       case "readdir":
-        return (await (0, import_promises3.readdir)(request.path, { withFileTypes: true })).map(serializeDirent);
+        return (await (0, import_promises4.readdir)(request.path, { withFileTypes: true })).map(serializeDirent);
       case "readfile":
-        return (0, import_promises3.readFile)(request.path, request.encoding);
+        return (0, import_promises4.readFile)(request.path, request.encoding);
       case "open": {
-        const handle = await (0, import_promises3.open)(request.path, "r");
+        const handle = await (0, import_promises4.open)(request.path, "r");
         const handleId = this.nextHandleId++;
         this.handles.set(handleId, handle);
         return handleId;
@@ -25585,9 +25673,10 @@ var WslTranscriptFsProcessOperations = class {
 };
 
 // build/references/orca/src/main/native-chat/transcript-filesystem/process/wsl-transcript-fs-process-spawn.ts
+var import_node_worker_threads2 = require("node:worker_threads");
 var import_node_child_process = require("node:child_process");
-var import_node_fs6 = require("node:fs");
-var import_node_path4 = require("node:path");
+var import_node_fs7 = require("node:fs");
+var import_node_path5 = require("node:path");
 
 // build/references/orca/src/main/ai-vault/scan-service/session-scanner-service-env.ts
 var RUNTIME_ENV_ALLOWLIST = [
@@ -25643,28 +25732,28 @@ function wslTranscriptFsProcessForkEnv(baseEnv = process.env, platform = process
   env.ELECTRON_RUN_AS_NODE = "1";
   return env;
 }
-function resolveWslTranscriptFsProcessEntryPath(moduleDir, resourcesPath = process.resourcesPath, pathExists = import_node_fs6.existsSync) {
+function resolveWslTranscriptFsProcessEntryPath(moduleDir, resourcesPath = process.resourcesPath, pathExists = import_node_fs7.existsSync) {
   const toUnpackedDir = (dir) => dir.replace(/([\\/])app\.asar(?=([\\/]|$))/, "$1app.asar.unpacked");
-  for (const baseDir of [moduleDir, (0, import_node_path4.join)(moduleDir, "..")].map(toUnpackedDir)) {
-    const candidate = (0, import_node_path4.join)(baseDir, PROCESS_ENTRY_FILENAME);
+  for (const baseDir of [moduleDir, (0, import_node_path5.join)(moduleDir, "..")].map(toUnpackedDir)) {
+    const candidate = (0, import_node_path5.join)(baseDir, PROCESS_ENTRY_FILENAME);
     if (pathExists(candidate)) {
       return candidate;
     }
   }
   if (resourcesPath) {
-    const packaged = (0, import_node_path4.join)(resourcesPath, "app.asar.unpacked", "out", "main", PROCESS_ENTRY_FILENAME);
+    const packaged = (0, import_node_path5.join)(resourcesPath, "app.asar.unpacked", "out", "main", PROCESS_ENTRY_FILENAME);
     if (pathExists(packaged)) {
       return packaged;
     }
   }
-  return (0, import_node_path4.join)(process.cwd(), "out", "main", PROCESS_ENTRY_FILENAME);
+  return (0, import_node_path5.join)(process.cwd(), "out", "main", PROCESS_ENTRY_FILENAME);
 }
 function forkWslTranscriptFsProcess() {
-  const entryPath = resolveWslTranscriptFsProcessEntryPath(__dirname);
-  if (!(0, import_node_fs6.existsSync)(entryPath)) {
+  const entryPath = (0, import_node_worker_threads2.getEnvironmentData)("constellation-session-wsl-fs-helper") || resolveWslTranscriptFsProcessEntryPath(__dirname);
+  if (!(0, import_node_fs7.existsSync)(entryPath)) {
     throw new Error(`WSL transcript filesystem process entry not found: ${entryPath}`);
   }
-  return (0, import_node_child_process.fork)(entryPath, [], {
+  return (0, import_node_child_process.fork)(entryPath, [JSON.stringify((0, import_node_worker_threads2.getEnvironmentData)("constellation-session-allowed-roots") || [])], {
     env: wslTranscriptFsProcessForkEnv(),
     execArgv: [],
     serialization: "advanced",
@@ -25698,11 +25787,11 @@ function runWslTranscriptFsProcess(request, signal, laneKey) {
   }
   return getLaneClient(laneKey).run(request, signal);
 }
-function openWslTranscriptFsProcess(path2, signal, laneKey) {
+function openWslTranscriptFsProcess(path3, signal, laneKey) {
   if (inVitestWorker()) {
-    return (0, import_promises4.open)(path2, "r");
+    return (0, import_promises5.open)(path3, "r");
   }
-  return getLaneClient(laneKey).open(path2, signal);
+  return getLaneClient(laneKey).open(path3, signal);
 }
 function readWslTranscriptFsProcess(handle, position, length, signal) {
   const owner = wslTranscriptFsHandleOwners.get(handle);
@@ -25811,8 +25900,8 @@ function isCmdInterpretedProgram(program) {
 }
 
 // build/references/orca/src/packages/process-host/src/windows-cmd-shim-resolution.ts
-var import_node_fs7 = require("node:fs");
-var import_node_path5 = require("node:path");
+var import_node_fs8 = require("node:fs");
+var import_node_path6 = require("node:path");
 var DISABLE_FLAG = "ORCA_DISABLE_CMD_SHIM_RESOLUTION";
 var MAX_SHIM_BYTES = 64 * 1024;
 var DP0 = String.raw`(?:%~dp0|%dp0%)\\?`;
@@ -25838,7 +25927,7 @@ var PNPM_DIRECT_SHIM = new RegExp(String.raw`^(?:@SETLOCAL\n)?@?${dp0Path("targe
 var UNSAFE_SHIM_PATH = /[%^&|<>":\r\n]/;
 var DIRECT_TARGET_EXTENSIONS = [".exe", ".com"];
 function isPlainRelativePath(spelled) {
-  return !UNSAFE_SHIM_PATH.test(spelled) && !import_node_path5.win32.isAbsolute(spelled);
+  return !UNSAFE_SHIM_PATH.test(spelled) && !import_node_path6.win32.isAbsolute(spelled);
 }
 function canonicalize(contents) {
   return contents.replace(/^\uFEFF/, "").split(/\r?\n/).map((line) => line.trim()).filter((line) => line.length > 0).join("\n");
@@ -25875,9 +25964,9 @@ var parseCache = /* @__PURE__ */ new Map();
 var PARSE_CACHE_LIMIT = 256;
 var nodeCache = /* @__PURE__ */ new Map();
 var NODE_CACHE_LIMIT = 256;
-function statFile(path2) {
+function statFile(path3) {
   try {
-    const stats = (0, import_node_fs7.statSync)(path2);
+    const stats = (0, import_node_fs8.statSync)(path3);
     return stats.isFile() ? stats : null;
   } catch {
     return null;
@@ -25894,7 +25983,7 @@ function readParsedShim(program) {
   }
   let contents;
   try {
-    contents = (0, import_node_fs7.readFileSync)(program, "utf8");
+    contents = (0, import_node_fs8.readFileSync)(program, "utf8");
   } catch {
     return null;
   }
@@ -25930,18 +26019,18 @@ ${pathExtValue}`;
   return resolved;
 }
 function probeShimNode(directory, pathValue, pathExtValue) {
-  const sibling = import_node_path5.win32.join(directory, "node.exe");
+  const sibling = import_node_path6.win32.join(directory, "node.exe");
   if (statFile(sibling)) {
     return sibling;
   }
   const extensions = pathExtValue.split(";").map((extension) => extension.trim().toLowerCase()).filter((extension) => extension.startsWith("."));
   for (const entry of pathValue.split(";")) {
     const trimmed = entry.trim().replace(/^"(.*)"$/, "$1");
-    if (!trimmed || !import_node_path5.win32.isAbsolute(trimmed)) {
+    if (!trimmed || !import_node_path6.win32.isAbsolute(trimmed)) {
       continue;
     }
     for (const extension of extensions) {
-      const candidate = import_node_path5.win32.join(trimmed, `node${extension}`);
+      const candidate = import_node_path6.win32.join(trimmed, `node${extension}`);
       if (!statFile(candidate)) {
         continue;
       }
@@ -25960,23 +26049,23 @@ function resolveWindowsCmdShim(program, env) {
   if (disableKey && env[disableKey]) {
     return null;
   }
-  if (!import_node_path5.win32.isAbsolute(program)) {
+  if (!import_node_path6.win32.isAbsolute(program)) {
     return null;
   }
   const parsed = readParsedShim(program);
   if (!parsed) {
     return null;
   }
-  const directory = import_node_path5.win32.dirname(program);
+  const directory = import_node_path6.win32.dirname(program);
   if (parsed.kind === "direct") {
-    const target = import_node_path5.win32.resolve(directory, parsed.target);
+    const target = import_node_path6.win32.resolve(directory, parsed.target);
     const lower = target.toLowerCase();
     if (!DIRECT_TARGET_EXTENSIONS.some((extension) => lower.endsWith(extension))) {
       return null;
     }
     return statFile(target) ? { program: target, prefixArgs: [] } : null;
   }
-  const script = import_node_path5.win32.resolve(directory, parsed.script);
+  const script = import_node_path6.win32.resolve(directory, parsed.script);
   if (!statFile(script)) {
     return null;
   }
@@ -26165,7 +26254,7 @@ function resolveSpawn(spec, platform) {
 }
 
 // build/references/orca/src/packages/process-host/src/spawn-observer.ts
-var import_node_fs8 = require("node:fs");
+var import_node_fs9 = require("node:fs");
 var observer = null;
 var E2E_SPAWN_LOG_ENV = "ORCA_E2E_SPAWN_LOG";
 var E2E_USER_DATA_DIR_ENV = "ORCA_E2E_USER_DATA_DIR";
@@ -26182,7 +26271,7 @@ function notifySpawnObserver(command, args, blockMs) {
       const raw = new Error("spawn-log caller").stack ?? "";
       Error.stackTraceLimit = limit;
       const stack = raw.split("\n").slice(2).map((line) => line.trim()).filter((line) => !/\((node:|<anonymous>)|^at (new Promise|process\.)/.test(line)).slice(0, 30);
-      (0, import_node_fs8.appendFileSync)(log, `${JSON.stringify({ file: command, args, at: Date.now(), stack })}
+      (0, import_node_fs9.appendFileSync)(log, `${JSON.stringify({ file: command, args, at: Date.now(), stack })}
 `);
     } catch {
     }
@@ -26197,9 +26286,9 @@ var import_node_child_process2 = require("node:child_process");
 var import_node_os = require("node:os");
 
 // build/references/orca/src/packages/process-host/src/native-executable-resolution.ts
-var import_node_fs9 = require("node:fs");
-var import_promises5 = require("node:fs/promises");
-var import_node_path6 = require("node:path");
+var import_node_fs10 = require("node:fs");
+var import_promises6 = require("node:fs/promises");
+var import_node_path7 = require("node:path");
 var NATIVE_LOOKUP = /* @__PURE__ */ Symbol("native lookup required");
 function stamp(stats) {
   return [stats.dev, stats.ino, stats.size, stats.mtimeMs, stats.ctimeMs, stats.mode].join(":");
@@ -26210,7 +26299,7 @@ function statFailure(error62) {
 function probeSync(file2) {
   let stats;
   try {
-    stats = (0, import_node_fs9.statSync)(file2);
+    stats = (0, import_node_fs10.statSync)(file2);
   } catch (error62) {
     return statFailure(error62);
   }
@@ -26218,7 +26307,7 @@ function probeSync(file2) {
     return NATIVE_LOOKUP;
   }
   try {
-    (0, import_node_fs9.accessSync)(file2, import_node_fs9.constants.X_OK);
+    (0, import_node_fs10.accessSync)(file2, import_node_fs10.constants.X_OK);
     return stamp(stats);
   } catch {
     return NATIVE_LOOKUP;
@@ -26227,7 +26316,7 @@ function probeSync(file2) {
 async function probeAsync(file2) {
   let stats;
   try {
-    stats = await (0, import_promises5.stat)(file2);
+    stats = await (0, import_promises6.stat)(file2);
   } catch (error62) {
     return statFailure(error62);
   }
@@ -26235,7 +26324,7 @@ async function probeAsync(file2) {
     return NATIVE_LOOKUP;
   }
   try {
-    await (0, import_promises5.access)(file2, import_node_fs9.constants.X_OK);
+    await (0, import_promises6.access)(file2, import_node_fs10.constants.X_OK);
     return stamp(stats);
   } catch {
     return NATIVE_LOOKUP;
@@ -26251,8 +26340,8 @@ var NativeExecutableResolver = class {
   entries = /* @__PURE__ */ new Map();
   pending = /* @__PURE__ */ new Map();
   key(program, env) {
-    const path2 = env.PATH;
-    return this.platform === "darwin" && program.length > 0 && !program.includes("/") && !program.includes("\0") && typeof path2 === "string" && path2.length > 0 && path2.split(":").every((entry) => import_node_path6.posix.isAbsolute(entry)) ? JSON.stringify([program, path2]) : null;
+    const path3 = env.PATH;
+    return this.platform === "darwin" && program.length > 0 && !program.includes("/") && !program.includes("\0") && typeof path3 === "string" && path3.length > 0 && path3.split(":").every((entry) => import_node_path7.posix.isAbsolute(entry)) ? JSON.stringify([program, path3]) : null;
   }
   store(key, entry) {
     if (!this.entries.has(key) && this.entries.size >= 512) {
@@ -26263,7 +26352,7 @@ var NativeExecutableResolver = class {
     }
     this.entries.set(key, entry);
   }
-  *lookup(program, path2, key) {
+  *lookup(program, path3, key) {
     const native = { program, file: program };
     if (key === null) {
       return native;
@@ -26287,7 +26376,7 @@ var NativeExecutableResolver = class {
       this.entries.delete(key);
       previous = void 0;
     }
-    for (const directory of path2.split(":")) {
+    for (const directory of path3.split(":")) {
       const file2 = `${directory}/${program}`;
       const found = yield file2;
       if (found === NATIVE_LOOKUP) {
@@ -26317,7 +26406,7 @@ var NativeExecutableResolver = class {
   }
   resolveAsync(program, env = process.env) {
     const key = this.key(program, env);
-    const path2 = env.PATH;
+    const path3 = env.PATH;
     if (key !== null) {
       const pending2 = this.pending.get(key);
       if (pending2) {
@@ -26325,7 +26414,7 @@ var NativeExecutableResolver = class {
       }
     }
     const lookup = async () => {
-      const walk = this.lookup(program, path2, key);
+      const walk = this.lookup(program, path3, key);
       let step = walk.next();
       while (!step.done) {
         step = walk.next(await probeAsync(step.value));
@@ -26449,7 +26538,7 @@ function terminateChild(child, signal) {
 }
 
 // build/references/orca/src/packages/process-host/src/posix-group-termination.ts
-var import_promises6 = require("node:timers/promises");
+var import_promises7 = require("node:timers/promises");
 
 // build/references/orca/src/packages/process-host/src/process-tree-termination.ts
 var import_node_child_process4 = require("node:child_process");
@@ -26469,12 +26558,12 @@ var import_node_child_process3 = require("node:child_process");
 var import_node_os2 = require("node:os");
 
 // build/references/orca/src/packages/process-host/src/windows-system-binary.ts
-var import_node_path7 = require("node:path");
+var import_node_path8 = require("node:path");
 function systemRoot(env = process.env) {
   return env.SystemRoot ?? env.SYSTEMROOT ?? env.windir ?? "C:\\Windows";
 }
 function windowsSystem32Binary(fileName, env = process.env) {
-  return import_node_path7.win32.join(systemRoot(env), "System32", fileName);
+  return import_node_path8.win32.join(systemRoot(env), "System32", fileName);
 }
 
 // build/references/orca/src/packages/process-host/src/windows-tree-kill.ts
@@ -26661,20 +26750,20 @@ function indexGroupStates(output2) {
   if (output2 === null) {
     return null;
   }
-  const groups = /* @__PURE__ */ new Map();
+  const groups2 = /* @__PURE__ */ new Map();
   for (const line of output2.split("\n")) {
     const match = line.trim().match(/^(\d+)\s+(\S+)/);
     if (match) {
       const id = Number(match[1]);
-      const states = groups.get(id);
+      const states = groups2.get(id);
       if (states) {
         states.push(match[2]);
       } else {
-        groups.set(id, [match[2]]);
+        groups2.set(id, [match[2]]);
       }
     }
   }
-  return groups;
+  return groups2;
 }
 function startTableRead() {
   runningTableRead = readPosixProcessTable().then(indexGroupStates).finally(() => {
@@ -26693,7 +26782,7 @@ function readTableAfterNow() {
   return queuedTableRead;
 }
 function readPosixProcessGroupStates(processGroupId) {
-  return readTableAfterNow().then((groups) => groups ? groups.get(processGroupId) ?? [] : null);
+  return readTableAfterNow().then((groups2) => groups2 ? groups2.get(processGroupId) ?? [] : null);
 }
 function readPosixProcessTable() {
   return new Promise((resolve6) => {
@@ -26807,7 +26896,7 @@ function createPosixGroupTermination(child, onTerminated, waitForGroup = false) 
             }
             if (waitForGroup && child.pid) {
               while (!reported && !await posixProcessGroupQuiet(child.pid)) {
-                await (0, import_promises6.setTimeout)(1e3);
+                await (0, import_promises7.setTimeout)(1e3);
               }
               report();
             }
@@ -27289,7 +27378,7 @@ function wslDistroListRetryDelayMs(emptyStreak) {
 }
 
 // build/references/orca/src/main/wsl/execution/wsl-interop-spawn-directory.ts
-var import_node_fs10 = require("node:fs");
+var import_node_fs11 = require("node:fs");
 var import_node_os3 = require("node:os");
 var cachedSpawnCwd = null;
 function candidateDirectories() {
@@ -27302,12 +27391,12 @@ function candidateDirectories() {
     (0, import_node_os3.tmpdir)()
   ];
 }
-function isExistingDirectory(path2) {
-  if (!path2) {
+function isExistingDirectory(path3) {
+  if (!path3) {
     return false;
   }
   try {
-    return (0, import_node_fs10.statSync)(path2).isDirectory();
+    return (0, import_node_fs11.statSync)(path3).isDirectory();
   } catch {
     return false;
   }
@@ -28086,14 +28175,14 @@ async function readWslDistroRunningState(distro, options = {}) {
 
 // build/references/orca/src/main/wsl/filesystem/wsl-unc-access-gate.ts
 var WSL_UNC_RUNNING_LEASE_MS = 15e3;
-function wslDistroForPath(path2, wslDistro) {
+function wslDistroForPath(path3, wslDistro) {
   if (process.platform !== "win32") {
     return null;
   }
-  return parseWslUncPath(path2)?.distro ?? wslDistro ?? null;
+  return parseWslUncPath(path3)?.distro ?? wslDistro ?? null;
 }
-async function blockedWslDistroForPath(path2, wslDistro, options = {}) {
-  const distro = wslDistroForPath(path2, wslDistro);
+async function blockedWslDistroForPath(path3, wslDistro, options = {}) {
+  const distro = wslDistroForPath(path3, wslDistro);
   if (!distro || isWslUserActFor(distro)) {
     return null;
   }
@@ -28106,8 +28195,8 @@ async function blockedWslDistroForPath(path2, wslDistro, options = {}) {
 
 // build/references/orca/src/main/native-chat/transcript-filesystem/wsl-transcript-running-admission.ts
 var WSL_TRANSCRIPT_RUNNING_LEASE_MS = 5e3;
-async function admitWslTranscriptPath(path2) {
-  const blocked = await blockedWslDistroForPath(path2, null, {
+async function admitWslTranscriptPath(path3) {
+  const blocked = await blockedWslDistroForPath(path3, null, {
     leaseMs: WSL_TRANSCRIPT_RUNNING_LEASE_MS
   });
   if (blocked) {
@@ -28133,11 +28222,11 @@ async function readSshTranscript(handle) {
 
 // build/references/orca/src/main/native-chat/transcript-filesystem/ssh-transcript-path.ts
 var SSH_TRANSCRIPT_PATH_PREFIX = "orca-ssh-transcript:";
-function parseSshTranscriptPath(path2) {
-  if (!path2.startsWith(SSH_TRANSCRIPT_PATH_PREFIX)) {
+function parseSshTranscriptPath(path3) {
+  if (!path3.startsWith(SSH_TRANSCRIPT_PATH_PREFIX)) {
     return null;
   }
-  const rest = path2.slice(SSH_TRANSCRIPT_PATH_PREFIX.length);
+  const rest = path3.slice(SSH_TRANSCRIPT_PATH_PREFIX.length);
   const separator = rest.indexOf(":");
   if (separator <= 0) {
     return null;
@@ -28154,7 +28243,7 @@ function isSshTranscriptHandle(handle) {
   return "sshTranscript" in handle;
 }
 function runReusableFsOperation(request, priority, signal, localTask) {
-  checkSessionPath(request.path);
+  checkSessionPathBeforeAdmission(request.path);
   throwIfSignalAborted(signal);
   const pending2 = isWslUncPath(request.path) ? admitWslTranscriptPath(request.path).then(
     () => runWslTranscriptFsTask(
@@ -28171,43 +28260,43 @@ function runReusableFsOperation(request, priority, signal, localTask) {
   ) : localTask();
   return waitForPromiseWithSignal(pending2, signal);
 }
-function wslGatedAccess(path2, priority, signal) {
-  return runReusableFsOperation({ operation: "access", path: path2 }, priority, signal, async () => {
-    await (0, import_promises7.access)(path2);
+function wslGatedAccess(path3, priority, signal) {
+  return runReusableFsOperation({ operation: "access", path: path3 }, priority, signal, async () => {
+    await (0, import_promises8.access)(path3);
     return true;
   });
 }
-function wslGatedStat(path2, priority, signal) {
-  return runReusableFsOperation({ operation: "stat", path: path2 }, priority, signal, () => (0, import_promises7.stat)(path2));
+function wslGatedStat(path3, priority, signal) {
+  return runReusableFsOperation({ operation: "stat", path: path3 }, priority, signal, () => (0, import_promises8.stat)(path3));
 }
-function wslGatedLstat(path2, priority, signal) {
-  return runReusableFsOperation({ operation: "lstat", path: path2 }, priority, signal, () => (0, import_promises7.lstat)(path2));
+function wslGatedLstat(path3, priority, signal) {
+  return runReusableFsOperation({ operation: "lstat", path: path3 }, priority, signal, () => (0, import_promises8.lstat)(path3));
 }
-function wslGatedReaddir(path2, priority, signal) {
+function wslGatedReaddir(path3, priority, signal) {
   return runReusableFsOperation(
-    { operation: "readdir", path: path2 },
+    { operation: "readdir", path: path3 },
     priority,
     signal,
-    () => (0, import_promises7.readdir)(path2, { withFileTypes: true })
+    () => (0, import_promises8.readdir)(path3, { withFileTypes: true })
   );
 }
-function wslGatedReadFile(path2, encoding, priority, signal) {
+function wslGatedReadFile(path3, encoding, priority, signal) {
   return runReusableFsOperation(
-    { operation: "readfile", path: path2, encoding },
+    { operation: "readfile", path: path3, encoding },
     priority,
     signal,
-    () => (0, import_promises7.readFile)(path2, encoding)
+    () => (0, import_promises8.readFile)(path3, encoding)
   );
 }
-function openTranscriptFile(path2, priority, signal) {
-  checkSessionPath(path2);
-  const ssh = parseSshTranscriptPath(path2);
+function openTranscriptFile(path3, priority, signal) {
+  checkSessionPathBeforeAdmission(path3);
+  const ssh = parseSshTranscriptPath(path3);
   if (ssh) {
     return Promise.resolve({ sshTranscript: ssh });
   }
-  if (!isWslUncPath(path2)) {
+  if (!isWslUncPath(path3)) {
     throwIfSignalAborted(signal);
-    const pending2 = (0, import_promises7.open)(path2, "r");
+    const pending2 = (0, import_promises8.open)(path3, "r");
     return waitForPromiseWithSignal(pending2, signal).catch((error62) => {
       void pending2.then(
         (handle) => handle.close(),
@@ -28216,39 +28305,39 @@ function openTranscriptFile(path2, priority, signal) {
       throw error62;
     });
   }
-  return openAdmittedWslTranscriptFile(path2, priority, signal);
+  return openAdmittedWslTranscriptFile(path3, priority, signal);
 }
-async function openAdmittedWslTranscriptFile(path2, priority, signal) {
-  await waitForPromiseWithSignal(admitWslTranscriptPath(path2), signal);
+async function openAdmittedWslTranscriptFile(path3, priority, signal) {
+  await waitForPromiseWithSignal(admitWslTranscriptPath(path3), signal);
   return runWslTranscriptFsTask(
     {
       operation: "open",
-      path: path2,
+      path: path3,
       priority,
       signal,
       dedupe: false,
-      onAbandonedResult: (handle) => void closeTranscriptHandle(handle, path2)
+      onAbandonedResult: (handle) => void closeTranscriptHandle(handle, path3)
     },
     async (taskSignal) => {
-      await waitForPromiseWithSignal(admitWslTranscriptPath(path2), taskSignal);
-      return openWslTranscriptFsProcess(path2, taskSignal, wslTranscriptFsLaneKey(path2, priority));
+      await waitForPromiseWithSignal(admitWslTranscriptPath(path3), taskSignal);
+      return openWslTranscriptFsProcess(path3, taskSignal, wslTranscriptFsLaneKey(path3, priority));
     }
   );
 }
-function readTranscriptFile(handle, path2, buffer, offset, length, position, priority, signal) {
+function readTranscriptFile(handle, path3, buffer, offset, length, position, priority, signal) {
   if (isSshTranscriptHandle(handle)) {
     return waitForPromiseWithSignal(readSshTranscript(handle), signal);
   }
-  if (!isWslUncPath(path2) && !isWslTranscriptFsProcessHandle(handle)) {
+  if (!isWslUncPath(path3) && !isWslTranscriptFsProcessHandle(handle)) {
     return waitForPromiseWithSignal(
       handle.read(buffer, offset, length, position),
       signal
     );
   }
   return runWslTranscriptFsTask(
-    { operation: "read", path: path2, priority, signal, dedupe: false },
+    { operation: "read", path: path3, priority, signal, dedupe: false },
     async (taskSignal) => {
-      await waitForPromiseWithSignal(admitWslTranscriptPath(path2), taskSignal);
+      await waitForPromiseWithSignal(admitWslTranscriptPath(path3), taskSignal);
       if (!isWslTranscriptFsProcessHandle(handle)) {
         return handle.read(buffer, offset, length, position);
       }
@@ -28258,10 +28347,10 @@ function readTranscriptFile(handle, path2, buffer, offset, length, position, pri
     }
   );
 }
-function closeTranscriptHandleWithSignal(handle, path2, signal) {
-  return waitForPromiseWithSignal(closeTranscriptHandle(handle, path2), signal).catch((error62) => signal?.aborted ? void 0 : Promise.reject(error62));
+function closeTranscriptHandleWithSignal(handle, path3, signal) {
+  return waitForPromiseWithSignal(closeTranscriptHandle(handle, path3), signal).catch((error62) => signal?.aborted ? void 0 : Promise.reject(error62));
 }
-function closeTranscriptHandle(handle, path2) {
+function closeTranscriptHandle(handle, path3) {
   if (isSshTranscriptHandle(handle)) {
     return Promise.resolve();
   }
@@ -28270,20 +28359,20 @@ function closeTranscriptHandle(handle, path2) {
     });
     return Promise.resolve();
   }
-  if (!isWslUncPath(path2)) {
+  if (!isWslUncPath(path3)) {
     return handle.close();
   }
   void handle.close().catch(() => {
   });
   return Promise.resolve();
 }
-async function readTranscriptSlice(path2, position, length, priority, signal) {
-  const handle = await openTranscriptFile(path2, priority, signal);
+async function readTranscriptSlice(path3, position, length, priority, signal) {
+  const handle = await openTranscriptFile(path3, priority, signal);
   try {
     const buffer = Buffer.allocUnsafe(length);
     const { bytesRead } = await readTranscriptFile(
       handle,
-      path2,
+      path3,
       buffer,
       0,
       length,
@@ -28293,11 +28382,11 @@ async function readTranscriptSlice(path2, position, length, priority, signal) {
     );
     return buffer.subarray(0, bytesRead);
   } finally {
-    await closeTranscriptHandleWithSignal(handle, path2, signal);
+    await closeTranscriptHandleWithSignal(handle, path3, signal);
   }
 }
-async function* gatedChunks(path2, options, priority, signal) {
-  const handle = await openTranscriptFile(path2, priority, signal);
+async function* gatedChunks(path3, options, priority, signal) {
+  const handle = await openTranscriptFile(path3, priority, signal);
   const decoder = options.encoding ? new import_node_string_decoder.StringDecoder(options.encoding) : null;
   try {
     let position = options.start ?? 0;
@@ -28309,7 +28398,7 @@ async function* gatedChunks(path2, options, priority, signal) {
       const buffer = Buffer.allocUnsafe(length);
       const { bytesRead } = await readTranscriptFile(
         handle,
-        path2,
+        path3,
         buffer,
         0,
         length,
@@ -28336,19 +28425,19 @@ async function* gatedChunks(path2, options, priority, signal) {
       yield trailing;
     }
   } finally {
-    await closeTranscriptHandleWithSignal(handle, path2, signal);
+    await closeTranscriptHandleWithSignal(handle, path3, signal);
   }
 }
-function openTranscriptReadStream(path2, options, priority, signal) {
-  checkSessionPath(path2);
-  if (!isWslUncPath(path2) && !parseSshTranscriptPath(path2)) {
-    return (0, import_node_fs11.createReadStream)(path2, { ...options, signal });
+function openTranscriptReadStream(path3, options, priority, signal) {
+  checkSessionPathBeforeAdmission(path3);
+  if (!isWslUncPath(path3) && !parseSshTranscriptPath(path3)) {
+    return (0, import_node_fs12.createReadStream)(path3, { ...options, signal });
   }
-  return import_node_stream.Readable.from(gatedChunks(path2, options, priority, signal));
+  return import_node_stream.Readable.from(gatedChunks(path3, options, priority, signal));
 }
 
 // build/references/orca/src/main/ai-vault/parsing/session-scanner-accumulator.ts
-var import_node_path8 = require("node:path");
+var import_node_path9 = require("node:path");
 
 // build/references/orca/src/shared/agent-session/lifecycle/provider-handles/antigravity-session-origin.ts
 var ANTIGRAVITY_HISTORY_ROOTS = [
@@ -29245,7 +29334,7 @@ function sessionSortTime2(session) {
   return Date.parse(session.updatedAt ?? session.modifiedAt);
 }
 function sessionIdFromFileName(filePath) {
-  const fileName = (0, import_node_path8.basename)(filePath, (0, import_node_path8.extname)(filePath));
+  const fileName = (0, import_node_path9.basename)(filePath, (0, import_node_path9.extname)(filePath));
   const match = fileName.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
   return match?.[0] ?? fileName;
 }
@@ -29397,16 +29486,16 @@ async function readCursorChatMeta(transcriptPath, signal) {
   };
 }
 function cursorChatIdFromTranscriptPath(transcriptPath) {
-  const chatDir = (0, import_node_path9.dirname)(transcriptPath);
-  return (0, import_node_path9.basename)((0, import_node_path9.dirname)(chatDir)) === CURSOR_TRANSCRIPTS_DIR ? (0, import_node_path9.basename)(chatDir) : null;
+  const chatDir = (0, import_node_path10.dirname)(transcriptPath);
+  return (0, import_node_path10.basename)((0, import_node_path10.dirname)(chatDir)) === CURSOR_TRANSCRIPTS_DIR ? (0, import_node_path10.basename)(chatDir) : null;
 }
 function cursorChatsRootFromTranscriptPath(transcriptPath) {
-  let currentDir = (0, import_node_path9.dirname)(transcriptPath);
-  while (currentDir && (0, import_node_path9.dirname)(currentDir) !== currentDir) {
-    if ((0, import_node_path9.basename)(currentDir) === CURSOR_PROJECTS_DIR) {
-      return (0, import_node_path9.join)((0, import_node_path9.dirname)(currentDir), CURSOR_CHATS_DIR);
+  let currentDir = (0, import_node_path10.dirname)(transcriptPath);
+  while (currentDir && (0, import_node_path10.dirname)(currentDir) !== currentDir) {
+    if ((0, import_node_path10.basename)(currentDir) === CURSOR_PROJECTS_DIR) {
+      return (0, import_node_path10.join)((0, import_node_path10.dirname)(currentDir), CURSOR_CHATS_DIR);
     }
-    currentDir = (0, import_node_path9.dirname)(currentDir);
+    currentDir = (0, import_node_path10.dirname)(currentDir);
   }
   return null;
 }
@@ -29441,7 +29530,7 @@ async function readCursorChatsSignature(chatsRoot, workspaceDirs) {
   const parts = await Promise.all(
     workspaceDirs.map(async (name) => {
       try {
-        const dirStat = await wslGatedStat((0, import_node_path9.join)(chatsRoot, name), "scan");
+        const dirStat = await wslGatedStat((0, import_node_path10.join)(chatsRoot, name), "scan");
         return `${name}:${dirStat.mtimeMs}`;
       } catch {
         return `${name}:?`;
@@ -29455,7 +29544,7 @@ async function buildCursorChatMetaIndex(chatsRoot, workspaceDirs) {
   for (const workspaceDir of workspaceDirs) {
     let chatDirs;
     try {
-      chatDirs = await wslGatedReaddir((0, import_node_path9.join)(chatsRoot, workspaceDir), "scan");
+      chatDirs = await wslGatedReaddir((0, import_node_path10.join)(chatsRoot, workspaceDir), "scan");
     } catch (error62) {
       if (error62 instanceof WslTranscriptFsError) {
         throw error62;
@@ -29466,7 +29555,7 @@ async function buildCursorChatMetaIndex(chatsRoot, workspaceDirs) {
       if (chatDir.isDirectory() && !metaPathByChatId.has(chatDir.name)) {
         metaPathByChatId.set(
           chatDir.name,
-          (0, import_node_path9.join)(chatsRoot, workspaceDir, chatDir.name, CURSOR_CHAT_META_FILE)
+          (0, import_node_path10.join)(chatsRoot, workspaceDir, chatDir.name, CURSOR_CHAT_META_FILE)
         );
       }
     }
@@ -29509,9 +29598,9 @@ function scanIssueDegradedRoots(roots, issues) {
   }
   return [...degraded].map(([root, reason]) => ({ root, reason }));
 }
-function mergeDegradedRoots(...groups) {
+function mergeDegradedRoots(...groups2) {
   const merged = /* @__PURE__ */ new Map();
-  for (const group of groups) {
+  for (const group of groups2) {
     for (const degraded of group) {
       if (!merged.has(degraded.root)) {
         merged.set(degraded.root, degraded.reason);
@@ -29536,11 +29625,11 @@ async function unreadableRoots(roots, listings, signal) {
 }
 
 // build/references/orca/src/main/ai-vault-search/discovery/session-search-deleted-sources.ts
-var import_node_path47 = require("node:path");
+var import_node_path48 = require("node:path");
 
 // build/references/orca/src/main/ai-vault/discovery/session-scanner-agent-sources.ts
 var import_node_os12 = require("node:os");
-var import_node_path26 = require("node:path");
+var import_node_path27 = require("node:path");
 
 // build/references/orca/src/main/ai-vault/discovery/session-file-discovery.ts
 function pathSegments(filePath) {
@@ -29548,10 +29637,10 @@ function pathSegments(filePath) {
 }
 
 // build/references/orca/src/shared/file-access/absolute-dir-override.ts
-var import_node_path10 = require("node:path");
+var import_node_path11 = require("node:path");
 function resolveAbsoluteDirOverride(value, fallback, platform = process.platform) {
   const trimmed = value?.trim() ?? "";
-  const isAbsolutePath = platform === "win32" ? import_node_path10.win32.isAbsolute : import_node_path10.posix.isAbsolute;
+  const isAbsolutePath = platform === "win32" ? import_node_path11.win32.isAbsolute : import_node_path11.posix.isAbsolute;
   return trimmed && isAbsolutePath(trimmed) ? trimmed : fallback;
 }
 
@@ -29567,45 +29656,45 @@ __export(scoped_fs_exports, {
   readdirSync: () => readdirSync,
   statSync: () => statSync4
 });
-var import_node_fs12 = __toESM(require("node:fs"));
-var import_node_url = require("node:url");
+var import_node_fs13 = __toESM(require("node:fs"));
+var import_node_url2 = require("node:url");
 __reExport(scoped_fs_exports, require("node:fs"));
 function guard(value) {
   if (typeof value === "number") return;
-  checkSessionPath(value instanceof URL ? (0, import_node_url.fileURLToPath)(value) : Buffer.isBuffer(value) ? value.toString() : value);
+  checkSessionPath(value instanceof URL ? (0, import_node_url2.fileURLToPath)(value) : Buffer.isBuffer(value) ? value.toString() : value);
 }
 var readFileSync2 = (value, ...args) => {
   guard(value);
-  return import_node_fs12.default.readFileSync(value, ...args);
+  return import_node_fs13.default.readFileSync(value, ...args);
 };
 var openSync = (value, ...args) => {
   guard(value);
-  return import_node_fs12.default.openSync(value, ...args);
+  return import_node_fs13.default.openSync(value, ...args);
 };
 var readdirSync = (value, ...args) => {
   guard(value);
-  return import_node_fs12.default.readdirSync(value, ...args);
+  return import_node_fs13.default.readdirSync(value, ...args);
 };
 var opendirSync = (value, ...args) => {
   guard(value);
-  return import_node_fs12.default.opendirSync(value, ...args);
+  return import_node_fs13.default.opendirSync(value, ...args);
 };
 var statSync4 = (value, ...args) => {
   guard(value);
-  return import_node_fs12.default.statSync(value, ...args);
+  return import_node_fs13.default.statSync(value, ...args);
 };
 var lstatSync = (value, ...args) => {
   guard(value);
-  return import_node_fs12.default.lstatSync(value, ...args);
+  return import_node_fs13.default.lstatSync(value, ...args);
 };
 var createReadStream2 = (value, ...args) => {
   guard(value);
-  return import_node_fs12.default.createReadStream(value, ...args);
+  return import_node_fs13.default.createReadStream(value, ...args);
 };
 var existsSync3 = (value) => {
   try {
     guard(value);
-    return import_node_fs12.default.existsSync(value);
+    return import_node_fs13.default.existsSync(value);
   } catch {
     return false;
   }
@@ -29619,45 +29708,45 @@ __export(scoped_fs_promises_exports, {
   opendir: () => opendir,
   readFile: () => readFile3,
   readdir: () => readdir3,
-  stat: () => stat4
+  stat: () => stat5
 });
-var import_promises8 = __toESM(require("node:fs/promises"));
-var import_node_url2 = require("node:url");
+var import_promises9 = __toESM(require("node:fs/promises"));
+var import_node_url3 = require("node:url");
 __reExport(scoped_fs_promises_exports, require("node:fs/promises"));
 function guard2(value) {
-  checkSessionPath(value instanceof URL ? (0, import_node_url2.fileURLToPath)(value) : Buffer.isBuffer(value) ? value.toString() : value);
+  checkSessionPath(value instanceof URL ? (0, import_node_url3.fileURLToPath)(value) : Buffer.isBuffer(value) ? value.toString() : value);
 }
 var readFile3 = async (value, ...args) => {
   guard2(value);
-  return import_promises8.default.readFile(value, ...args);
+  return import_promises9.default.readFile(value, ...args);
 };
 var open5 = async (value, ...args) => {
   guard2(value);
-  return import_promises8.default.open(value, ...args);
+  return import_promises9.default.open(value, ...args);
 };
 var readdir3 = async (value, ...args) => {
   guard2(value);
-  return import_promises8.default.readdir(value, ...args);
+  return import_promises9.default.readdir(value, ...args);
 };
 var opendir = async (value, ...args) => {
   guard2(value);
-  return import_promises8.default.opendir(value, ...args);
+  return import_promises9.default.opendir(value, ...args);
 };
-var stat4 = async (value, ...args) => {
+var stat5 = async (value, ...args) => {
   guard2(value);
-  return import_promises8.default.stat(value, ...args);
+  return import_promises9.default.stat(value, ...args);
 };
 var lstat3 = async (value, ...args) => {
   guard2(value);
-  return import_promises8.default.lstat(value, ...args);
+  return import_promises9.default.lstat(value, ...args);
 };
 
 // build/references/orca/src/shared/agent-hook-listener/providers/grok/grok-session-paths.ts
 var import_node_os4 = require("node:os");
-var import_node_path12 = require("node:path");
+var import_node_path13 = require("node:path");
 
 // build/references/orca/src/shared/agent-hook-listener/providers/grok/grok-session-path-lookup-queue.ts
-var import_node_path11 = require("node:path");
+var import_node_path12 = require("node:path");
 var GROK_SESSION_PATH_CACHE_MAX_ENTRIES = 64;
 var GROK_SESSION_SCAN_ACTIVE_ROOT_MAX = 4;
 var GROK_SESSION_SCAN_QUEUE_MAX_ENTRIES = 64;
@@ -29731,7 +29820,7 @@ var GrokSessionPathLookupQueue = class {
     this.scanner = scanner;
   }
   rootKey(sessionsDir) {
-    const root = (0, import_node_path11.resolve)(sessionsDir);
+    const root = (0, import_node_path12.resolve)(sessionsDir);
     return process.platform === "win32" ? root.toLowerCase() : root;
   }
   lookupKey(sessionsDir, sessionId) {
@@ -29740,9 +29829,9 @@ var GrokSessionPathLookupQueue = class {
   mustQueue(rootKey) {
     return this.pending.length > 0 || this.activeRoots.has(rootKey) || this.activeRoots.size >= GROK_SESSION_SCAN_ACTIVE_ROOT_MAX;
   }
-  cache(key, path2) {
+  cache(key, path3) {
     this.successfulPaths.delete(key);
-    this.successfulPaths.set(key, path2);
+    this.successfulPaths.set(key, path3);
     while (this.successfulPaths.size > GROK_SESSION_PATH_CACHE_MAX_ENTRIES) {
       const oldest = this.successfulPaths.keys().next().value;
       if (typeof oldest !== "string") {
@@ -29755,15 +29844,15 @@ var GrokSessionPathLookupQueue = class {
     this.activeRoots.add(pending2.rootKey);
     void (async () => {
       try {
-        const path2 = await this.scanner(
+        const path3 = await this.scanner(
           pending2.sessionsDir,
           pending2.sessionId,
           pending2.maxGroupEntries
         );
-        if (path2) {
-          this.cache(pending2.key, path2);
+        if (path3) {
+          this.cache(pending2.key, path3);
         }
-        pending2.resolve(path2);
+        pending2.resolve(path3);
       } catch {
         pending2.resolve(null);
       } finally {
@@ -29786,16 +29875,16 @@ var GrokSessionPathLookupQueue = class {
 };
 
 // build/references/orca/src/shared/open-directory.ts
-async function openDirectory(path2, options) {
+async function openDirectory(path3, options) {
   if (process.platform === "win32") {
-    return new ListedDirectory(path2, await readdir3(path2, { withFileTypes: true }));
+    return new ListedDirectory(path3, await readdir3(path3, { withFileTypes: true }));
   }
-  return opendir(path2, options);
+  return opendir(path3, options);
 }
 var LISTED_BATCH_SIZE = 32;
 var ListedDirectory = class {
-  constructor(path2, entries2) {
-    this.path = path2;
+  constructor(path3, entries2) {
+    this.path = path3;
     this.entries = entries2;
   }
   path;
@@ -29831,10 +29920,10 @@ var ListedDirectory = class {
 var GROK_CHAT_HISTORY_FILE = "chat_history.jsonl";
 var GROK_SESSION_GROUP_SCAN_MAX_ENTRIES = 2048;
 function resolveGrokHomeDir(env = process.env, homeDir = (0, import_node_os4.homedir)()) {
-  return resolveAbsoluteDirOverride(env.GROK_HOME, (0, import_node_path12.join)(homeDir, ".grok"));
+  return resolveAbsoluteDirOverride(env.GROK_HOME, (0, import_node_path13.join)(homeDir, ".grok"));
 }
 function resolveGrokSessionsDir(env = process.env, homeDir = (0, import_node_os4.homedir)()) {
-  return (0, import_node_path12.join)(resolveGrokHomeDir(env, homeDir), "sessions");
+  return (0, import_node_path13.join)(resolveGrokHomeDir(env, homeDir), "sessions");
 }
 var defaultSessionDirectoryOpener = (sessionsDir) => openDirectory(sessionsDir);
 var sessionDirectoryOpener = defaultSessionDirectoryOpener;
@@ -29853,7 +29942,7 @@ async function scanGrokChatHistoryBySessionId(sessionsDir, sessionId, maxGroupEn
         continue;
       }
       eligibleEntries += 1;
-      const history = (0, import_node_path12.join)(sessionsDir, entry.name, sessionId, GROK_CHAT_HISTORY_FILE);
+      const history = (0, import_node_path13.join)(sessionsDir, entry.name, sessionId, GROK_CHAT_HISTORY_FILE);
       if (await isSafeChatHistoryFile(sessionsDir, history)) {
         return history;
       }
@@ -29880,11 +29969,11 @@ function normalizeGroupEntryLimit(requestedMax) {
   );
 }
 function isPathWithin(root, candidate) {
-  const rel = (0, import_node_path12.relative)((0, import_node_path12.resolve)(root), (0, import_node_path12.resolve)(candidate));
-  return rel.length > 0 && rel !== ".." && !rel.startsWith(`..${import_node_path12.sep}`) && !(0, import_node_path12.isAbsolute)(rel);
+  const rel = (0, import_node_path13.relative)((0, import_node_path13.resolve)(root), (0, import_node_path13.resolve)(candidate));
+  return rel.length > 0 && rel !== ".." && !rel.startsWith(`..${import_node_path13.sep}`) && !(0, import_node_path13.isAbsolute)(rel);
 }
 function candidateSessionDir(candidate) {
-  return (0, import_node_path12.dirname)(candidate);
+  return (0, import_node_path13.dirname)(candidate);
 }
 async function isSafeChatHistoryFile(sessionsDir, candidate) {
   if (!isPathWithin(sessionsDir, candidate)) {
@@ -29893,7 +29982,7 @@ async function isSafeChatHistoryFile(sessionsDir, candidate) {
   try {
     const sessionDir = candidateSessionDir(candidate);
     const [groupStat, sessionStat, fileStat] = await Promise.all([
-      lstat3((0, import_node_path12.dirname)(sessionDir)),
+      lstat3((0, import_node_path13.dirname)(sessionDir)),
       lstat3(sessionDir),
       lstat3(candidate)
     ]);
@@ -29905,26 +29994,26 @@ async function isSafeChatHistoryFile(sessionsDir, candidate) {
 
 // build/references/orca/src/shared/agent-launch/environment/kiro-home.ts
 var import_node_os5 = require("node:os");
-var import_node_path13 = require("node:path");
+var import_node_path14 = require("node:path");
 function resolveKiroHomeDir(env = process.env) {
-  return resolveAbsoluteDirOverride(env.KIRO_HOME, (0, import_node_path13.join)((0, import_node_os5.homedir)(), ".kiro"));
+  return resolveAbsoluteDirOverride(env.KIRO_HOME, (0, import_node_path14.join)((0, import_node_os5.homedir)(), ".kiro"));
 }
 
 // build/references/orca/src/main/ai-vault/scanners/codex/session-scanner-codex-paths.ts
-var import_node_path14 = require("node:path");
+var import_node_path15 = require("node:path");
 function codexHomeForSessionsDir(sessionsDir, defaultCodexHomeDir) {
-  const codexHome = (0, import_node_path14.dirname)(sessionsDir);
+  const codexHome = (0, import_node_path15.dirname)(sessionsDir);
   return codexHome === defaultCodexHomeDir ? null : codexHome;
 }
 function uniqueCodexSessionsDirs(paths) {
   const seen = /* @__PURE__ */ new Set();
   const unique2 = [];
-  for (const path2 of paths) {
-    const trimmed = path2.trim();
+  for (const path3 of paths) {
+    const trimmed = path3.trim();
     if (!trimmed) {
       continue;
     }
-    const key = (0, import_node_path14.resolve)(trimmed);
+    const key = (0, import_node_path15.resolve)(trimmed);
     if (seen.has(key)) {
       continue;
     }
@@ -30022,7 +30111,7 @@ var BinarySessionTranscriptError = class extends Error {
 // build/references/orca/src/main/ai-vault/transcripts/session-document-stream.ts
 var import_node_string_decoder2 = require("node:string_decoder");
 
-// build/tools/orca-vendor/node_modules/stream-chain/src/defs.js
+// tools/session-history/node_modules/stream-chain/src/defs.js
 var none = /* @__PURE__ */ Symbol.for("object-stream.none");
 var stop = /* @__PURE__ */ Symbol.for("object-stream.stop");
 var finalSymbol = /* @__PURE__ */ Symbol.for("object-stream.final");
@@ -30095,7 +30184,7 @@ var combineManyMut = (a, ...args) => {
 };
 var final = finalValue;
 
-// build/tools/orca-vendor/node_modules/stream-chain/src/exec.js
+// tools/session-history/node_modules/stream-chain/src/exec.js
 var next = (value, fns, index, push) => {
   for (let i = index; ; ) {
     if (value && typeof value.then == "function") {
@@ -30209,7 +30298,7 @@ var exec = (...fns) => {
 };
 var exec_default = exec;
 
-// build/tools/orca-vendor/node_modules/stream-chain/src/gen.js
+// tools/session-history/node_modules/stream-chain/src/gen.js
 var gen = (...fns) => {
   fns = fns.filter((fn) => fn).flat(Infinity).map((fn) => isFunctionList(fn) ? getFunctionList(fn) : fn).flat(Infinity);
   if (!fns.length) {
@@ -30283,7 +30372,7 @@ var gen = (...fns) => {
 };
 var gen_default = gen;
 
-// build/tools/orca-vendor/node_modules/stream-chain/src/fun.js
+// tools/session-history/node_modules/stream-chain/src/fun.js
 var asArray = (...fns) => {
   fns = fns.filter((fn) => fn).flat(Infinity).map((fn) => isFunctionList(fn) ? getFunctionList(fn) : fn).flat(Infinity);
   if (!fns.length) {
@@ -30325,7 +30414,7 @@ var fun = (...fns) => {
 };
 var fun_default = fun;
 
-// build/tools/orca-vendor/node_modules/stream-chain/src/dataSource.js
+// tools/session-history/node_modules/stream-chain/src/dataSource.js
 var dataSource = (fn) => {
   if (typeof fn == "function") return fn;
   if (fn) {
@@ -30336,7 +30425,7 @@ var dataSource = (fn) => {
 };
 var dataSource_default = dataSource;
 
-// build/tools/orca-vendor/node_modules/stream-chain/src/core/index.js
+// tools/session-history/node_modules/stream-chain/src/core/index.js
 var chain = (fns, _options) => {
   const flat = (Array.isArray(fns) ? fns : []).flat(Infinity).filter(Boolean).map((fn) => isFunctionList(fn) ? getFunctionList(fn) : fn).flat(Infinity);
   const g = gen_default(...flat);
@@ -30383,7 +30472,7 @@ chain.gen = gen_default;
 chain.fun = fun_default;
 chain.dataSource = dataSource_default;
 
-// build/tools/orca-vendor/node_modules/stream-json/src/core/utils/path-matcher.js
+// tools/session-history/node_modules/stream-json/src/core/utils/path-matcher.js
 var DIVERGED = -1;
 var MATCHED = -2;
 var defaultFilter = () => true;
@@ -30454,7 +30543,7 @@ var PathMatcher = class {
 };
 var path_matcher_default = PathMatcher;
 
-// build/tools/orca-vendor/node_modules/stream-json/src/core/utils/flex-assembler.js
+// tools/session-history/node_modules/stream-json/src/core/utils/flex-assembler.js
 var defaultFilter2 = () => true;
 var normalizeFilter = (filter) => typeof filter == "function" || typeof filter == "string" || filter instanceof RegExp ? filter : defaultFilter2;
 var compileRules = (rules) => rules?.length ? rules.map((rule) => ({ ...rule, filter: normalizeFilter(rule.filter) })) : null;
@@ -30721,9 +30810,9 @@ FlexAssembler.objectRule = objectRule;
 FlexAssembler.arrayRule = arrayRule;
 
 // build/references/orca/src/main/ai-vault/transcripts/session-document-stream.ts
-var import_promises11 = require("node:timers/promises");
+var import_promises12 = require("node:timers/promises");
 
-// build/tools/orca-vendor/node_modules/stream-chain/src/utils/fixUtf8Stream.js
+// tools/session-history/node_modules/stream-chain/src/utils/fixUtf8Stream.js
 var makeTextDecoderImpl = () => {
   const textDecoder = new TextDecoder();
   return flushable((chunk) => {
@@ -30757,7 +30846,7 @@ var readyPromise = isNode ? import("node:string_decoder").then(
 var fixUtf8Stream = () => impl();
 var fixUtf8Stream_default = fixUtf8Stream;
 
-// build/tools/orca-vendor/node_modules/stream-json/src/core/parser.js
+// tools/session-history/node_modules/stream-json/src/core/parser.js
 var patterns = {
   value1: /[\"\{\[\]\-\d]|true\b|false\b|null\b|\s{1,256}/y,
   string: /[^\x00-\x1f\"\\]{1,256}|\\[bfnrt\"\\\/]|\\u[\da-fA-F]{4}|\"/y,
@@ -31473,12 +31562,12 @@ async function readStreamedSessionDocument(args) {
     state = args.create();
     consumeFailure = void 0;
   };
-  const retain = (path2) => {
-    const [root, child] = path2;
-    return typeof root === "string" && (root !== args.arrayKey && fields.has(root) || inFoldedArray && root === args.arrayKey && path2.length >= 2 || typeof child === "string" && objectFields.get(root)?.has(child) === true);
+  const retain = (path3) => {
+    const [root, child] = path3;
+    return typeof root === "string" && (root !== args.arrayKey && fields.has(root) || inFoldedArray && root === args.arrayKey && path3.length >= 2 || typeof child === "string" && objectFields.get(root)?.has(child) === true);
   };
   const discard = {
-    filter: (path2) => !retain(path2),
+    filter: (path3) => !retain(path3),
     create: () => null,
     add: () => {
     }
@@ -31487,7 +31576,7 @@ async function readStreamedSessionDocument(args) {
     maxDepth: Infinity,
     objectRules: [
       objectRule({
-        filter: (path2) => path2.length === 0,
+        filter: (path3) => path3.length === 0,
         create: () => record4,
         add: (target, key, value) => {
           if (key === args.arrayKey) {
@@ -31500,10 +31589,10 @@ async function readStreamedSessionDocument(args) {
         }
       }),
       objectRule({
-        filter: (path2) => path2.length === 1 && typeof path2[0] === "string" && objectFields.has(path2[0]) && (!fields.has(path2[0]) || path2[0] === args.arrayKey),
-        create: (path2) => {
+        filter: (path3) => path3.length === 1 && typeof path3[0] === "string" && objectFields.has(path3[0]) && (!fields.has(path3[0]) || path3[0] === args.arrayKey),
+        create: (path3) => {
           const projected = /* @__PURE__ */ Object.create(null);
-          record4[String(path2[0])] = projected;
+          record4[String(path3[0])] = projected;
           return projected;
         },
         add: (target, key, value) => {
@@ -31517,7 +31606,7 @@ async function readStreamedSessionDocument(args) {
     ],
     arrayRules: [
       arrayRule({
-        filter: (path2) => Boolean(args.arrayKey) && path2.length === 1 && path2[0] === args.arrayKey,
+        filter: (path3) => Boolean(args.arrayKey) && path3.length === 1 && path3[0] === args.arrayKey,
         create: () => {
           reset();
           inFoldedArray = true;
@@ -31561,7 +31650,7 @@ async function readStreamedSessionDocument(args) {
       throwIfAiVaultScanCancelled(args.signal);
       parser2.write(decoder.write(chunk));
       await waitForAiVaultScan(args.drain?.() ?? Promise.resolve(), args.signal);
-      await waitForAiVaultScan((0, import_promises11.setImmediate)(void 0, { signal: args.signal }), args.signal);
+      await waitForAiVaultScan((0, import_promises12.setImmediate)(void 0, { signal: args.signal }), args.signal);
     }
   } catch (error62) {
     throwIfAiVaultScanCancelled(args.signal);
@@ -32187,7 +32276,7 @@ async function parseClineSessionDocuments(file2, metadataBytes, readMessages, pl
 
 // build/references/orca/src/main/ai-vault/scanners/devin/session-scanner-devin-db.ts
 var import_node_async_hooks6 = require("node:async_hooks");
-var import_node_path15 = require("node:path");
+var import_node_path16 = require("node:path");
 
 // build/references/orca/src/main/opencode-usage/schema-helpers.ts
 function tableExists(db, tableName) {
@@ -32338,7 +32427,7 @@ function withDevinSessionsDbScan(fn) {
   return scanDbFailures.run(/* @__PURE__ */ new Set(), fn);
 }
 function devinSessionsDbPath(transcriptFilePath) {
-  return (0, import_node_path15.join)((0, import_node_path15.dirname)((0, import_node_path15.dirname)(transcriptFilePath)), "sessions.db");
+  return (0, import_node_path16.join)((0, import_node_path16.dirname)((0, import_node_path16.dirname)(transcriptFilePath)), "sessions.db");
 }
 async function devinSessionsDbDependencyPath(transcriptFilePath) {
   const dbPath = devinSessionsDbPath(transcriptFilePath);
@@ -32480,7 +32569,7 @@ function droidOwnTokens(value) {
 
 // build/references/orca/src/main/ai-vault/scanners/kimi/session-scanner-kimi-paths.ts
 var import_node_os6 = require("node:os");
-var import_node_path16 = require("node:path");
+var import_node_path17 = require("node:path");
 var import_node_readline = require("node:readline");
 
 // build/references/orca/src/main/ai-vault/scanners/kimi/session-scanner-kimi-index-cache.ts
@@ -32578,18 +32667,18 @@ function resolveKimiSessionsDir(override) {
   if (override?.trim()) {
     return override.trim();
   }
-  const home = resolveAbsoluteDirOverride(process.env.KIMI_CODE_HOME, (0, import_node_path16.join)((0, import_node_os6.homedir)(), ".kimi-code"));
-  return (0, import_node_path16.join)(home, "sessions");
+  const home = resolveAbsoluteDirOverride(process.env.KIMI_CODE_HOME, (0, import_node_path17.join)((0, import_node_os6.homedir)(), ".kimi-code"));
+  return (0, import_node_path17.join)(home, "sessions");
 }
 function kimiSessionIdFromStatePath(statePath) {
-  return (0, import_node_path16.basename)((0, import_node_path16.dirname)(statePath));
+  return (0, import_node_path17.basename)((0, import_node_path17.dirname)(statePath));
 }
 function kimiSessionIndexPathFromStatePath(statePath) {
-  const sessionDir = (0, import_node_path16.dirname)(statePath);
-  const workspaceDir = (0, import_node_path16.dirname)(sessionDir);
-  const sessionsDir = (0, import_node_path16.dirname)(workspaceDir);
-  const home = (0, import_node_path16.dirname)(sessionsDir);
-  return (0, import_node_path16.join)(home, "session_index.jsonl");
+  const sessionDir = (0, import_node_path17.dirname)(statePath);
+  const workspaceDir = (0, import_node_path17.dirname)(sessionDir);
+  const sessionsDir = (0, import_node_path17.dirname)(workspaceDir);
+  const home = (0, import_node_path17.dirname)(sessionsDir);
+  return (0, import_node_path17.join)(home, "session_index.jsonl");
 }
 function kimiPrimaryAgentWirePath(statePath, stateRecord) {
   const agents = asRecord(stateRecord?.agents);
@@ -32603,7 +32692,7 @@ function kimiPrimaryAgentWirePath(statePath, stateRecord) {
       }
     }
   }
-  return (0, import_node_path16.join)((0, import_node_path16.dirname)(statePath), "agents", primaryId, "wire.jsonl");
+  return (0, import_node_path17.join)((0, import_node_path17.dirname)(statePath), "agents", primaryId, "wire.jsonl");
 }
 var workDirCacheByIndexPath = new KimiSessionIndexCache();
 async function readKimiWorkDirBySessionId(indexPath, signal) {
@@ -32666,7 +32755,7 @@ async function parseKimiSessionIndex(indexPath) {
 
 // build/references/orca/src/shared/agent-hook-listener/providers/muse/muse-session-log.ts
 var import_node_os7 = require("node:os");
-var import_node_path17 = require("node:path");
+var import_node_path18 = require("node:path");
 
 // build/references/orca/src/shared/agent-hook-listener/providers/codex/codex-rollout-jsonl-format.ts
 var TRANSCRIPT_READ_MAX_BYTES = 1024 * 1024;
@@ -32686,8 +32775,8 @@ function resolveMuseSessionsDir(override) {
   if (override?.trim()) {
     return override.trim();
   }
-  const dataHome = process.env.XDG_DATA_HOME?.trim() || (0, import_node_path17.join)((0, import_node_os7.homedir)(), ".local", "share");
-  return (0, import_node_path17.join)(dataHome, "muse", "sessions");
+  const dataHome = process.env.XDG_DATA_HOME?.trim() || (0, import_node_path18.join)((0, import_node_os7.homedir)(), ".local", "share");
+  return (0, import_node_path18.join)(dataHome, "muse", "sessions");
 }
 var DAY_MS = 24 * 60 * 60 * 1e3;
 function unwrapMuseLogRecords(line) {
@@ -32712,13 +32801,13 @@ function unwrapMuseLogRecords(line) {
 }
 
 // build/references/orca/src/main/ai-vault/scanners/kiro/session-scanner-kiro-parser.ts
-var import_node_path18 = require("node:path");
+var import_node_path19 = require("node:path");
 
 // build/references/orca/src/main/native-chat/transcript-streaming/transcript-zstd-decompression.ts
 var import_node_stream2 = require("node:stream");
 var import_node_zlib = require("node:zlib");
-function isZstdTranscriptPath(path2) {
-  return path2.endsWith(".zst");
+function isZstdTranscriptPath(path3) {
+  return path3.endsWith(".zst");
 }
 function zstdTranscriptStream(raw) {
   const decoder = (0, import_node_zlib.createZstdDecompress)();
@@ -33044,7 +33133,7 @@ function onlyJsonWhitespaceFrom(line, index) {
 // build/references/orca/src/main/ai-vault/scanners/kiro/session-scanner-kiro-parser.ts
 var KIRO_SESSION_FILE_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.json$/i;
 function isKiroSessionMetadataPath(filePath) {
-  return KIRO_SESSION_FILE_PATTERN.test((0, import_node_path18.basename)(filePath));
+  return KIRO_SESSION_FILE_PATTERN.test((0, import_node_path19.basename)(filePath));
 }
 function toPreviewBlocks(content) {
   const blocks = [];
@@ -33113,7 +33202,7 @@ function createKiroAccumulator(file2, metadataContent, messages) {
     agent: "kiro",
     file: file2,
     // The scanner only admits UUID file names, so the basename is the safe resume id.
-    sessionId: (0, import_node_path18.basename)(file2.path, ".json"),
+    sessionId: (0, import_node_path19.basename)(file2.path, ".json"),
     messages
   });
   accumulator.cwd = extractString(metadata.cwd);
@@ -33161,22 +33250,22 @@ function isMissingPathError(error62) {
 
 // build/references/orca/src/main/ai-vault/scanners/openclaw/openclaw-session-layout.ts
 var import_node_os8 = require("node:os");
-var import_node_path19 = require("node:path");
+var import_node_path20 = require("node:path");
 function openClawSessionDirectoryPredicate(name, depth2) {
   return depth2 !== 1 || name === "sessions";
 }
 var OPENCLAW_STATE_DIR = resolveAbsoluteDirOverride(
   process.env.OPENCLAW_STATE_DIR,
-  (0, import_node_path19.join)((0, import_node_os8.homedir)(), ".openclaw")
+  (0, import_node_path20.join)((0, import_node_os8.homedir)(), ".openclaw")
 );
 var OPENCLAW_AGENT_SOURCE = {
   // Current and legacy roots belong to one install; merge their discovered sessions.
   rootDirs: (options, wslHomeDirs) => [
     options.openclawStateDir ?? OPENCLAW_STATE_DIR,
-    options.openclawLegacyStateDir ?? (0, import_node_path19.join)((0, import_node_os8.homedir)(), ".clawdbot"),
-    ...wslHomeDirs.map((homeDir) => (0, import_node_path19.join)(homeDir, ".openclaw")),
-    ...wslHomeDirs.map((homeDir) => (0, import_node_path19.join)(homeDir, ".clawdbot"))
-  ].map((stateDir) => (0, import_node_path19.basename)(stateDir) === "agents" ? stateDir : (0, import_node_path19.join)(stateDir, "agents")),
+    options.openclawLegacyStateDir ?? (0, import_node_path20.join)((0, import_node_os8.homedir)(), ".clawdbot"),
+    ...wslHomeDirs.map((homeDir) => (0, import_node_path20.join)(homeDir, ".openclaw")),
+    ...wslHomeDirs.map((homeDir) => (0, import_node_path20.join)(homeDir, ".clawdbot"))
+  ].map((stateDir) => (0, import_node_path20.basename)(stateDir) === "agents" ? stateDir : (0, import_node_path20.join)(stateDir, "agents")),
   extensions: [".jsonl"],
   filePredicate: (filePath) => pathSegments(filePath).includes("sessions"),
   directoryPredicate: openClawSessionDirectoryPredicate,
@@ -33184,7 +33273,7 @@ var OPENCLAW_AGENT_SOURCE = {
 };
 
 // build/references/orca/src/main/ai-vault/scanners/omp/session-scanner-omp-subagent-transcripts.ts
-var import_node_path20 = require("node:path");
+var import_node_path21 = require("node:path");
 var OMP_SESSION_DIR_NAME = String.raw`\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}`;
 var OMP_SESSION_ARTIFACT_DIR_PATTERN = new RegExp(`^${OMP_SESSION_DIR_NAME}$`, "i");
 function isOmpConversationDirectory(name, depth2) {
@@ -33196,11 +33285,11 @@ var OMP_SUBAGENT_DIRECT_CHILD_PATTERN = new RegExp(
   "i"
 );
 function ompArtifactDirFor(transcriptFilePath) {
-  const stem = (0, import_node_path20.basename)(transcriptFilePath, (0, import_node_path20.extname)(transcriptFilePath));
-  return (0, import_node_path20.join)((0, import_node_path20.dirname)(transcriptFilePath), stem);
+  const stem = (0, import_node_path21.basename)(transcriptFilePath, (0, import_node_path21.extname)(transcriptFilePath));
+  return (0, import_node_path21.join)((0, import_node_path21.dirname)(transcriptFilePath), stem);
 }
 function isOmpSubagentTranscriptFileName(name, isFile) {
-  return isFile && (0, import_node_path20.extname)(name).toLowerCase() === ".jsonl";
+  return isFile && (0, import_node_path21.extname)(name).toLowerCase() === ".jsonl";
 }
 async function countOmpSubagentTranscripts(transcriptFilePath, signal) {
   let entries2;
@@ -33239,12 +33328,12 @@ function withOmpSubagentTranscriptCount(state, transcriptFilePath) {
 }
 
 // build/references/orca/src/main/claude-accounts/profiles/routing/claude-profile-installed-router.ts
-var import_node_path21 = require("node:path");
+var import_node_path22 = require("node:path");
 
 // build/references/orca/src/main/claude-accounts/profiles/claude-profile-homes.ts
-function isDirectory(path2) {
+function isDirectory(path3) {
   try {
-    return lstatSync(path2).isDirectory();
+    return lstatSync(path3).isDirectory();
   } catch {
     return false;
   }
@@ -33259,14 +33348,14 @@ function claudeProfileHistoryDirs(surface) {
     ...installedObserved?.list() ?? [],
     ...installed?.accountHomes() ?? []
   ].filter((home) => Boolean(home));
-  const dirs = homes.map((home) => (0, import_node_path21.join)(home, surface)).filter(isDirectory);
+  const dirs = homes.map((home) => (0, import_node_path22.join)(home, surface)).filter(isDirectory);
   return dirs.filter((dir, index) => dirs.indexOf(dir) === index);
 }
 
 // build/references/orca/src/main/ai-vault/discovery/session-scanner-roots.ts
-var import_promises14 = require("node:fs/promises");
+var import_promises15 = require("node:fs/promises");
 var import_node_os11 = require("node:os");
-var import_node_path24 = require("node:path");
+var import_node_path25 = require("node:path");
 
 // build/references/orca/src/main/pty/shell-startup/codex-home-wsl-env.ts
 var WSL_CODEX_RUNTIME_HOME_SEGMENTS = [
@@ -33279,31 +33368,31 @@ var WSL_CODEX_RUNTIME_HOME_SEGMENTS = [
 
 // build/references/orca/src/main/ai-vault/scanners/omp/omp-session-root.ts
 var import_node_os10 = require("node:os");
-var import_node_path23 = require("node:path");
+var import_node_path24 = require("node:path");
 
 // build/references/orca/src/main/ai-vault/discovery/agent-session-directories.ts
 var import_node_os9 = require("node:os");
-var import_node_path22 = require("node:path");
+var import_node_path23 = require("node:path");
 function normalizeAgentSessionsDir(rawValue, agentHomeDirName) {
   const trimmed = rawValue.trim();
   if (!trimmed) {
-    return (0, import_node_path22.join)((0, import_node_os9.homedir)(), agentHomeDirName, "agent", "sessions");
+    return (0, import_node_path23.join)((0, import_node_os9.homedir)(), agentHomeDirName, "agent", "sessions");
   }
   const normalized = trimmed.replace(/[\\/]+$/, "");
-  const leaf = (0, import_node_path22.basename)(normalized);
+  const leaf = (0, import_node_path23.basename)(normalized);
   if (leaf === "sessions") {
     return normalized;
   }
   if (leaf === "agent") {
-    return (0, import_node_path22.join)(normalized, "sessions");
+    return (0, import_node_path23.join)(normalized, "sessions");
   }
   if (leaf === agentHomeDirName) {
-    return (0, import_node_path22.join)(normalized, "agent", "sessions");
+    return (0, import_node_path23.join)(normalized, "agent", "sessions");
   }
   return normalized;
 }
 function defaultPrimeAgentSessionsDir() {
-  return (0, import_node_path22.join)((0, import_node_os9.homedir)(), ".prime", "agent", "sessions");
+  return (0, import_node_path23.join)((0, import_node_os9.homedir)(), ".prime", "agent", "sessions");
 }
 function absoluteConfiguredDir(rawValue) {
   const expanded = rawValue === "~" ? (0, import_node_os9.homedir)() : rawValue.replace(/^~(?=[\\/])/, (0, import_node_os9.homedir)());
@@ -33312,7 +33401,7 @@ function absoluteConfiguredDir(rawValue) {
 }
 function normalizePrimeAgentSessionsDir(rawAgentDir) {
   const agentDir = absoluteConfiguredDir(rawAgentDir.trim());
-  return agentDir ? (0, import_node_path22.join)(agentDir, "sessions") : defaultPrimeAgentSessionsDir();
+  return agentDir ? (0, import_node_path23.join)(agentDir, "sessions") : defaultPrimeAgentSessionsDir();
 }
 function primeAgentSessionsDirFromEnv(env = process.env) {
   const sessionDir = env.PRIME_AGENT_SESSION_DIR?.trim() || env.PRIME_AGENT_CODING_AGENT_SESSION_DIR?.trim();
@@ -33326,8 +33415,8 @@ function primeAgentSessionsDirFromEnv(env = process.env) {
 // build/references/orca/src/main/ai-vault/scanners/omp/omp-session-root.ts
 function safeRoot(value) {
   const trimmed = value.trim();
-  const normalized = (0, import_node_path23.normalize)(trimmed);
-  return !trimmed || normalized === "." || normalized === (0, import_node_path23.parse)(normalized).root || normalized === import_node_path23.win32.parse(normalized).root || /^[a-z]:(?:\.)?$/i.test(normalized) ? "" : trimmed;
+  const normalized = (0, import_node_path24.normalize)(trimmed);
+  return !trimmed || normalized === "." || normalized === (0, import_node_path24.parse)(normalized).root || normalized === import_node_path24.win32.parse(normalized).root || /^[a-z]:(?:\.)?$/i.test(normalized) ? "" : trimmed;
 }
 function resolveOmpSessionsDir(options = {}) {
   if (options.sessionsDir !== void 0) {
@@ -33345,24 +33434,24 @@ function resolveOmpSessionsDir(options = {}) {
   if (profile === null) {
     return "";
   }
-  const baseConfig = (0, import_node_path23.join)(home, env.PI_CONFIG_DIR || ".omp");
-  const configRoot = profile ? (0, import_node_path23.join)(baseConfig, "profiles", profile) : baseConfig;
-  const defaultAgent = (0, import_node_path23.join)(configRoot, "agent");
+  const baseConfig = (0, import_node_path24.join)(home, env.PI_CONFIG_DIR || ".omp");
+  const configRoot = profile ? (0, import_node_path24.join)(baseConfig, "profiles", profile) : baseConfig;
+  const defaultAgent = (0, import_node_path24.join)(configRoot, "agent");
   const inheritedProfile = normalizedOmpProfile(env.PI_PROFILE);
-  const inheritedAgent = inheritedProfile ? (0, import_node_path23.join)(baseConfig, "profiles", inheritedProfile, "agent") : void 0;
+  const inheritedAgent = inheritedProfile ? (0, import_node_path24.join)(baseConfig, "profiles", inheritedProfile, "agent") : void 0;
   const override = !profile && env.PI_CODING_AGENT_DIR !== inheritedAgent ? env.PI_CODING_AGENT_DIR : void 0;
-  const agentDir = override ? (0, import_node_path23.resolve)(override) : defaultAgent;
+  const agentDir = override ? (0, import_node_path24.resolve)(override) : defaultAgent;
   if (!safeRoot(agentDir)) {
     return "";
   }
   if ((platform === "linux" || platform === "darwin") && agentDir === defaultAgent && env.XDG_DATA_HOME) {
-    const appRoot = (0, import_node_path23.join)(env.XDG_DATA_HOME, "omp");
-    const dataRoot = profile ? (0, import_node_path23.join)(appRoot, "profiles", profile) : appRoot;
+    const appRoot = (0, import_node_path24.join)(env.XDG_DATA_HOME, "omp");
+    const dataRoot = profile ? (0, import_node_path24.join)(appRoot, "profiles", profile) : appRoot;
     if (existsSync3(dataRoot)) {
-      return safeRoot((0, import_node_path23.join)(dataRoot, "sessions"));
+      return safeRoot((0, import_node_path24.join)(dataRoot, "sessions"));
     }
   }
-  return safeRoot((0, import_node_path23.join)(agentDir, "sessions"));
+  return safeRoot((0, import_node_path24.join)(agentDir, "sessions"));
 }
 function ompProfileSessionsDirs(options = {}) {
   const env = options.env ?? process.env;
@@ -33371,15 +33460,15 @@ function ompProfileSessionsDirs(options = {}) {
   if (env.OMP_CODING_AGENT_DIR?.trim()) {
     return [];
   }
-  const profilesDir = (0, import_node_path23.join)(home, env.PI_CONFIG_DIR || ".omp", "profiles");
-  const xdgProfilesDir = (platform === "linux" || platform === "darwin") && env.XDG_DATA_HOME ? (0, import_node_path23.join)(env.XDG_DATA_HOME, "omp", "profiles") : void 0;
+  const profilesDir = (0, import_node_path24.join)(home, env.PI_CONFIG_DIR || ".omp", "profiles");
+  const xdgProfilesDir = (platform === "linux" || platform === "darwin") && env.XDG_DATA_HOME ? (0, import_node_path24.join)(env.XDG_DATA_HOME, "omp", "profiles") : void 0;
   const names = new Set(
     [profilesDir, xdgProfilesDir].flatMap((dir) => dir ? profileDirNames(dir) : [])
   );
   return [...names].sort().flatMap((name) => [
     // OMP writes here once the profile's XDG dir exists, so ID lookup must find it before older copies.
-    ...xdgProfilesDir ? [(0, import_node_path23.join)(xdgProfilesDir, name, "sessions")] : [],
-    (0, import_node_path23.join)(profilesDir, name, "agent", "sessions")
+    ...xdgProfilesDir ? [(0, import_node_path24.join)(xdgProfilesDir, name, "sessions")] : [],
+    (0, import_node_path24.join)(profilesDir, name, "agent", "sessions")
   ]).filter((dir) => existsSync3(dir));
 }
 function profileDirNames(profilesDir) {
@@ -33402,15 +33491,15 @@ var AGENT_SESSION_HOME_SEGMENTS = {
   omp: [[".omp", "agent", "sessions"]]
 };
 function claudeProjectsHostDirs() {
-  const defaultHome = (0, import_node_path24.join)((0, import_node_os11.homedir)(), ".claude");
+  const defaultHome = (0, import_node_path25.join)((0, import_node_os11.homedir)(), ".claude");
   return uniqueDirs([
-    (0, import_node_path24.join)(resolveAbsoluteDirOverride(process.env.CLAUDE_CONFIG_DIR, defaultHome), "projects"),
-    (0, import_node_path24.join)(defaultHome, "projects")
+    (0, import_node_path25.join)(resolveAbsoluteDirOverride(process.env.CLAUDE_CONFIG_DIR, defaultHome), "projects"),
+    (0, import_node_path25.join)(defaultHome, "projects")
   ]);
 }
 function codexHomeSessionsDir() {
-  return (0, import_node_path24.join)(
-    resolveAbsoluteDirOverride(process.env.CODEX_HOME, (0, import_node_path24.join)((0, import_node_os11.homedir)(), ".codex")),
+  return (0, import_node_path25.join)(
+    resolveAbsoluteDirOverride(process.env.CODEX_HOME, (0, import_node_path25.join)((0, import_node_os11.homedir)(), ".codex")),
     "sessions"
   );
 }
@@ -33421,7 +33510,7 @@ function claudeProjectsRootDirs(args) {
     ...args.claudeProfileProjectsDirs ?? claudeProfileHistoryDirs("projects")
   ]);
 }
-function wslHomeSessionDirs(agent, wslHomeDirs, joinUnderHome = import_node_path24.join) {
+function wslHomeSessionDirs(agent, wslHomeDirs, joinUnderHome = import_node_path25.join) {
   return wslHomeDirs.flatMap(
     (homeDir) => AGENT_SESSION_HOME_SEGMENTS[agent].map((segments) => joinUnderHome(homeDir, ...segments))
   );
@@ -33431,7 +33520,7 @@ function uniqueDirs(dirs) {
 }
 async function realDirAliases(dirs) {
   const keys = await Promise.all(
-    dirs.map(async (dir) => isWslUncPath(dir) ? dir : (0, import_promises14.realpath)(dir).catch(() => dir))
+    dirs.map(async (dir) => isWslUncPath(dir) ? dir : (0, import_promises15.realpath)(dir).catch(() => dir))
   );
   const aliases = /* @__PURE__ */ new Map();
   for (const [index, dir] of dirs.entries()) {
@@ -33468,7 +33557,7 @@ function normalizedWslHomeDirs(homeDirs) {
   return unique2;
 }
 function sessionRootDirs(hostRootDir, wslHomeDirs, segments) {
-  return [hostRootDir, ...wslHomeDirs.map((homeDir) => (0, import_node_path24.join)(homeDir, ...segments))];
+  return [hostRootDir, ...wslHomeDirs.map((homeDir) => (0, import_node_path25.join)(homeDir, ...segments))];
 }
 
 // build/references/orca/src/main/ai-vault/scanners/claude/claude-project-dir-encoding.ts
@@ -33509,15 +33598,15 @@ function isClaudeProjectBucketDirectory(_name, depth2) {
 }
 
 // build/references/orca/src/main/ai-vault/scanners/claude/session-scanner-subagent-transcripts.ts
-var import_node_path25 = require("node:path");
+var import_node_path26 = require("node:path");
 var SUBAGENT_DIR_NAME = "subagents";
 var SUBAGENT_TRANSCRIPT_PREFIX = "agent-";
 function isSubagentTranscriptFileName(name, isFile) {
-  return isFile && name.startsWith(SUBAGENT_TRANSCRIPT_PREFIX) && (0, import_node_path25.extname)(name).toLowerCase() === ".jsonl";
+  return isFile && name.startsWith(SUBAGENT_TRANSCRIPT_PREFIX) && (0, import_node_path26.extname)(name).toLowerCase() === ".jsonl";
 }
 function subagentTranscriptsDirFor(transcriptFilePath) {
-  const stem = (0, import_node_path25.basename)(transcriptFilePath, (0, import_node_path25.extname)(transcriptFilePath));
-  return (0, import_node_path25.join)((0, import_node_path25.dirname)(transcriptFilePath), stem, SUBAGENT_DIR_NAME);
+  const stem = (0, import_node_path26.basename)(transcriptFilePath, (0, import_node_path26.extname)(transcriptFilePath));
+  return (0, import_node_path26.join)((0, import_node_path26.dirname)(transcriptFilePath), stem, SUBAGENT_DIR_NAME);
 }
 async function countSubagentTranscripts(transcriptFilePath, signal) {
   let entries2;
@@ -33534,36 +33623,36 @@ async function countSubagentTranscripts(transcriptFilePath, signal) {
 }
 
 // build/references/orca/src/main/ai-vault/discovery/session-scanner-agent-sources.ts
-var DEFAULT_CODEX_HOME_DIR = (0, import_node_path26.join)((0, import_node_os12.homedir)(), ".codex");
-var COPILOT_SESSIONS_DIR = (0, import_node_path26.join)(
-  resolveAbsoluteDirOverride(process.env.COPILOT_HOME, (0, import_node_path26.join)((0, import_node_os12.homedir)(), ".copilot")),
+var DEFAULT_CODEX_HOME_DIR = (0, import_node_path27.join)((0, import_node_os12.homedir)(), ".codex");
+var COPILOT_SESSIONS_DIR = (0, import_node_path27.join)(
+  resolveAbsoluteDirOverride(process.env.COPILOT_HOME, (0, import_node_path27.join)((0, import_node_os12.homedir)(), ".copilot")),
   "session-state"
 );
-var CURSOR_PROJECTS_DIR2 = (0, import_node_path26.join)((0, import_node_os12.homedir)(), ".cursor", "projects");
-var CODEBUDDY_PROJECTS_DIR = (0, import_node_path26.join)((0, import_node_os12.homedir)(), ".codebuddy", "projects");
-var ROVO_SESSIONS_DIR = (0, import_node_path26.join)((0, import_node_os12.homedir)(), ".rovodev", "sessions");
+var CURSOR_PROJECTS_DIR2 = (0, import_node_path27.join)((0, import_node_os12.homedir)(), ".cursor", "projects");
+var CODEBUDDY_PROJECTS_DIR = (0, import_node_path27.join)((0, import_node_os12.homedir)(), ".codebuddy", "projects");
+var ROVO_SESSIONS_DIR = (0, import_node_path27.join)((0, import_node_os12.homedir)(), ".rovodev", "sessions");
 function piSessionHistorySessionsDir() {
   return normalizeAgentSessionsDir(
-    process.env.PI_CODING_AGENT_DIR?.trim() || (0, import_node_path26.join)((0, import_node_os12.homedir)(), ".pi", "agent", "sessions"),
+    process.env.PI_CODING_AGENT_DIR?.trim() || (0, import_node_path27.join)((0, import_node_os12.homedir)(), ".pi", "agent", "sessions"),
     ".pi"
   );
 }
 var PRIME_AGENT_SESSIONS_DIR = primeAgentSessionsDirFromEnv();
-var DEVIN_TRANSCRIPTS_DIR = (0, import_node_path26.join)(
+var DEVIN_TRANSCRIPTS_DIR = (0, import_node_path27.join)(
   resolveAbsoluteDirOverride(
     process.env.DEVIN_HOME,
-    process.platform === "win32" ? (0, import_node_path26.join)(process.env.APPDATA?.trim() || (0, import_node_path26.join)((0, import_node_os12.homedir)(), "AppData", "Roaming"), "devin", "cli") : (0, import_node_path26.join)(
-      process.env.XDG_DATA_HOME?.trim() || (0, import_node_path26.join)((0, import_node_os12.homedir)(), ".local", "share"),
+    process.platform === "win32" ? (0, import_node_path27.join)(process.env.APPDATA?.trim() || (0, import_node_path27.join)((0, import_node_os12.homedir)(), "AppData", "Roaming"), "devin", "cli") : (0, import_node_path27.join)(
+      process.env.XDG_DATA_HOME?.trim() || (0, import_node_path27.join)((0, import_node_os12.homedir)(), ".local", "share"),
       "devin",
       "cli"
     )
   ),
   "transcripts"
 );
-var KIRO_SESSIONS_DIR = (0, import_node_path26.join)(resolveKiroHomeDir(), "sessions", "cli");
-var DROID_SESSIONS_DIR = (0, import_node_path26.join)((0, import_node_os12.homedir)(), ".factory", "sessions");
-var DROID_PROJECTS_DIR = (0, import_node_path26.join)((0, import_node_os12.homedir)(), ".factory", "projects");
-var CLINE_SESSIONS_DIR = process.env.CLINE_SESSION_DATA_DIR?.trim() || (0, import_node_path26.join)((0, import_node_os12.homedir)(), ".cline", "data", "sessions");
+var KIRO_SESSIONS_DIR = (0, import_node_path27.join)(resolveKiroHomeDir(), "sessions", "cli");
+var DROID_SESSIONS_DIR = (0, import_node_path27.join)((0, import_node_os12.homedir)(), ".factory", "sessions");
+var DROID_PROJECTS_DIR = (0, import_node_path27.join)((0, import_node_os12.homedir)(), ".factory", "projects");
+var CLINE_SESSIONS_DIR = process.env.CLINE_SESSION_DATA_DIR?.trim() || (0, import_node_path27.join)((0, import_node_os12.homedir)(), ".cline", "data", "sessions");
 var AI_VAULT_AGENT_SOURCES = {
   claude: {
     rootDirs: (options, wslHomeDirs) => claudeProjectsRootDirs({
@@ -33579,7 +33668,7 @@ var AI_VAULT_AGENT_SOURCES = {
   },
   qoder: {
     rootDirs: (options, wslHomeDirs) => sessionRootDirs(
-      options.qoderProjectsDir ?? (0, import_node_path26.join)((0, import_node_os12.homedir)(), ".qoder", "projects"),
+      options.qoderProjectsDir ?? (0, import_node_path27.join)((0, import_node_os12.homedir)(), ".qoder", "projects"),
       wslHomeDirs,
       [".qoder", "projects"]
     ),
@@ -33589,7 +33678,7 @@ var AI_VAULT_AGENT_SOURCES = {
   codebuddy: {
     rootDirs: (options, wslHomeDirs) => [
       options.codebuddyProjectsDir ?? CODEBUDDY_PROJECTS_DIR,
-      ...wslHomeDirs.map((homeDir) => (0, import_node_path26.join)(homeDir, ".codebuddy", "projects"))
+      ...wslHomeDirs.map((homeDir) => (0, import_node_path27.join)(homeDir, ".codebuddy", "projects"))
     ],
     extensions: [".jsonl"],
     // Nested subagent transcripts are not independent top-level conversations.
@@ -33603,7 +33692,7 @@ var AI_VAULT_AGENT_SOURCES = {
     ]),
     // Codex archives rollouts idle 7+ days as .jsonl.zst (#40312); only rollout-named archives.
     extensions: [".jsonl", ".zst"],
-    filePredicate: (filePath) => !filePath.toLowerCase().endsWith(".zst") || /^rollout-.+\.jsonl\.zst$/.test((0, import_node_path26.basename)(filePath))
+    filePredicate: (filePath) => !filePath.toLowerCase().endsWith(".zst") || /^rollout-.+\.jsonl\.zst$/.test((0, import_node_path27.basename)(filePath))
   },
   copilot: {
     rootDirs: (options, wslHomeDirs) => sessionRootDirs(options.copilotSessionsDir ?? COPILOT_SESSIONS_DIR, wslHomeDirs, [
@@ -33627,7 +33716,7 @@ var AI_VAULT_AGENT_SOURCES = {
       ...wslHomeSessionDirs("grok", wslHomeDirs)
     ],
     extensions: [".json"],
-    filePredicate: (filePath) => (0, import_node_path26.basename)(filePath) === "summary.json"
+    filePredicate: (filePath) => (0, import_node_path27.basename)(filePath) === "summary.json"
   },
   devin: {
     rootDirs: (options, wslHomeDirs) => [
@@ -33639,9 +33728,9 @@ var AI_VAULT_AGENT_SOURCES = {
         "transcripts"
       ]),
       // Devin 3000.10.31 exports ATIF to agent_logs by default.
-      ...options.devinTranscriptsDir ? [] : [(0, import_node_path26.join)((0, import_node_path26.dirname)(DEVIN_TRANSCRIPTS_DIR), "agent_logs")],
+      ...options.devinTranscriptsDir ? [] : [(0, import_node_path27.join)((0, import_node_path27.dirname)(DEVIN_TRANSCRIPTS_DIR), "agent_logs")],
       ...wslHomeDirs.map(
-        (homeDir) => (0, import_node_path26.join)(homeDir, ".local", "share", "devin", "cli", "agent_logs")
+        (homeDir) => (0, import_node_path27.join)(homeDir, ".local", "share", "devin", "cli", "agent_logs")
       )
     ],
     mergeRootDiscoveries: true,
@@ -33651,13 +33740,13 @@ var AI_VAULT_AGENT_SOURCES = {
   },
   jcode: {
     rootDirs: (options, wslHomeDirs) => sessionRootDirs(
-      options.jcodeSessionsDir ?? (0, import_node_path26.join)(process.env.JCODE_HOME?.trim() || (0, import_node_path26.join)((0, import_node_os12.homedir)(), ".jcode"), "sessions"),
+      options.jcodeSessionsDir ?? (0, import_node_path27.join)(process.env.JCODE_HOME?.trim() || (0, import_node_path27.join)((0, import_node_os12.homedir)(), ".jcode"), "sessions"),
       wslHomeDirs,
       [".jcode", "sessions"]
     ),
     extensions: [".json"],
     // Exclude live journals and consolidated backups.
-    filePredicate: (filePath) => (0, import_node_path26.basename)(filePath).startsWith("session_")
+    filePredicate: (filePath) => (0, import_node_path27.basename)(filePath).startsWith("session_")
   },
   kiro: {
     rootDirs: (options, wslHomeDirs) => sessionRootDirs(options.kiroSessionsDir ?? KIRO_SESSIONS_DIR, wslHomeDirs, [
@@ -33678,7 +33767,7 @@ var AI_VAULT_AGENT_SOURCES = {
       "sessions"
     ]),
     extensions: [".json"],
-    filePredicate: (filePath) => (0, import_node_path26.basename)(filePath) === "metadata.json"
+    filePredicate: (filePath) => (0, import_node_path27.basename)(filePath) === "metadata.json"
   },
   pi: {
     rootDirs: (options, wslHomeDirs) => sessionRootDirs(options.piSessionsDir ?? piSessionHistorySessionsDir(), wslHomeDirs, [
@@ -33738,7 +33827,7 @@ var AI_VAULT_AGENT_SOURCES = {
     ]),
     extensions: [".json"],
     // Match session state files rather than sibling agent wire transcripts.
-    filePredicate: (filePath) => (0, import_node_path26.basename)(filePath) === "state.json" && (0, import_node_path26.basename)((0, import_node_path26.dirname)(filePath)).startsWith("session_")
+    filePredicate: (filePath) => (0, import_node_path27.basename)(filePath) === "state.json" && (0, import_node_path27.basename)((0, import_node_path27.dirname)(filePath)).startsWith("session_")
   },
   muse: {
     rootDirs: (options, wslHomeDirs) => sessionRootDirs(resolveMuseSessionsDir(options.museSessionsDir), wslHomeDirs, [
@@ -33749,12 +33838,12 @@ var AI_VAULT_AGENT_SOURCES = {
     ]),
     extensions: [".jsonl"],
     // Exclude log, SQLite and materialized-projection sidecars.
-    filePredicate: (filePath) => (0, import_node_path26.basename)(filePath) === "session.jsonl"
+    filePredicate: (filePath) => (0, import_node_path27.basename)(filePath) === "session.jsonl"
   }
 };
 
 // build/references/orca/src/main/ai-vault/scanners/antigravity/antigravity-transcript-candidates.ts
-var import_node_path27 = require("node:path");
+var import_node_path28 = require("node:path");
 function transcriptDirectory(file2) {
   return file2.path.split(/[\\/]+/).slice(0, -1).join("/");
 }
@@ -33791,8 +33880,8 @@ function candidateFileTime(file2) {
 async function completeAntigravityTranscriptPairs(discovery, issues) {
   const files = new Map(discovery.files.map((file2) => [file2.path, file2]));
   for (const file2 of discovery.files) {
-    const sibling = (0, import_node_path27.join)(
-      (0, import_node_path27.dirname)(file2.path),
+    const sibling = (0, import_node_path28.join)(
+      (0, import_node_path28.dirname)(file2.path),
       file2.path.endsWith("transcript_full.jsonl") ? "transcript.jsonl" : "transcript_full.jsonl"
     );
     if (files.has(sibling)) {
@@ -33977,7 +34066,7 @@ function dedupeCodexRolloutFileAliases(candidates, accessors) {
 }
 var COPY_PROOF_READ_CONCURRENCY = 8;
 async function groupCodexRolloutCopyAliases(candidates, accessors, readSessionMetaId, signal) {
-  const groups = /* @__PURE__ */ new Map();
+  const groups2 = /* @__PURE__ */ new Map();
   for (const candidate of candidates) {
     if (!accessors.isCodex(candidate)) {
       continue;
@@ -33988,16 +34077,16 @@ async function groupCodexRolloutCopyAliases(candidates, accessors, readSessionMe
       continue;
     }
     const key = `${sessionFileExecutionNamespace(filePath)}\0${codexRolloutAliasName(fileName)}`;
-    const group = groups.get(key);
+    const group = groups2.get(key);
     if (group) {
       group.push(candidate);
     } else {
-      groups.set(key, [candidate]);
+      groups2.set(key, [candidate]);
     }
   }
   const outrankedBy = /* @__PURE__ */ new Map();
   const contested = [];
-  for (const [key, group] of groups) {
+  for (const [key, group] of groups2) {
     if (group.length < 2) {
       continue;
     }
@@ -34011,7 +34100,7 @@ async function groupCodexRolloutCopyAliases(candidates, accessors, readSessionMe
           outrankedBy.set(candidate, twin);
         }
       }
-      groups.set(key, physical);
+      groups2.set(key, physical);
     }
     if (physical.length > 1) {
       contested.push(...physical);
@@ -34028,7 +34117,7 @@ async function groupCodexRolloutCopyAliases(candidates, accessors, readSessionMe
   const idByCandidate = new Map(
     contested.map((candidate, index) => [candidate, identifiedIds[index]])
   );
-  for (const group of groups.values()) {
+  for (const group of groups2.values()) {
     if (group.length < 2) {
       continue;
     }
@@ -34104,7 +34193,7 @@ function codexSessionAliasBeats(candidate, best) {
 }
 
 // build/references/orca/src/main/ai-vault/scanners/antigravity/session-scanner-antigravity-paths.ts
-var import_node_path28 = require("node:path");
+var import_node_path29 = require("node:path");
 var ANTIGRAVITY_TRANSCRIPT_FILE = "transcript.jsonl";
 var ANTIGRAVITY_SYSTEM_DIR = ".system_generated";
 var ANTIGRAVITY_LOGS_DIR = "logs";
@@ -34131,10 +34220,10 @@ function shouldDescendAntigravityBrainDirectory(name, depth2) {
   return depth2 === 2 && name === ANTIGRAVITY_LOGS_DIR;
 }
 function antigravityHistoryPathForBrainDir(brainDir) {
-  return (0, import_node_path28.join)((0, import_node_path28.dirname)(brainDir), "history.jsonl");
+  return (0, import_node_path29.join)((0, import_node_path29.dirname)(brainDir), "history.jsonl");
 }
 function antigravityAcpSessionMetadataPath(historyPath, sessionId) {
-  return (0, import_node_path28.join)((0, import_node_path28.dirname)(historyPath), "conversations", `${sessionId}.meta`);
+  return (0, import_node_path29.join)((0, import_node_path29.dirname)(historyPath), "conversations", `${sessionId}.meta`);
 }
 function pathSegments2(filePath) {
   return filePath.split(/[\\/]+/).filter(Boolean);
@@ -34221,10 +34310,10 @@ async function sessionCandidatesFromDiscoveries(discoveries, options) {
 }
 
 // build/references/orca/src/main/ai-vault/discovery/session-scanner-source-discovery.ts
-var import_node_path46 = require("node:path");
+var import_node_path47 = require("node:path");
 
 // build/references/orca/src/main/ai-vault/discovery/session-scanner-discovery.ts
-var import_node_path29 = require("node:path");
+var import_node_path30 = require("node:path");
 
 // build/references/orca/src/shared/concurrency/priority-semaphore.ts
 var PrioritySemaphore = class {
@@ -34390,22 +34479,22 @@ function isMissingTranscriptPathError(error62) {
 }
 
 // build/references/orca/src/main/ai-vault/discovery/session-file-observation.ts
-async function directoryMtime(path2, signal) {
+async function directoryMtime(path3, signal) {
   try {
-    return (await wslGatedStat(path2, "scan", signal)).mtimeMs;
+    return (await wslGatedStat(path3, "scan", signal)).mtimeMs;
   } catch {
     throwIfAiVaultScanCancelled(signal);
     return null;
   }
 }
-async function observeSessionFile(path2, contentDependencyPath, signal) {
+async function observeSessionFile(path3, contentDependencyPath, signal) {
   try {
-    const fileStat = await wslGatedStat(path2, "scan", signal);
-    const sidecarPath = contentDependencyPath ? await contentDependencyPath(path2) : void 0;
+    const fileStat = await wslGatedStat(path3, "scan", signal);
+    const sidecarPath = contentDependencyPath ? await contentDependencyPath(path3) : void 0;
     const sidecar = sidecarPath ? await observeSessionSidecar(sidecarPath, signal) : "none";
     return {
       file: {
-        path: path2,
+        path: path3,
         mtimeMs: fileStat.mtimeMs,
         sizeBytes: fileStat.size,
         sidecar,
@@ -34416,7 +34505,7 @@ async function observeSessionFile(path2, contentDependencyPath, signal) {
       sidecarPath
     };
   } catch (err) {
-    return { issue: { path: path2, ...scanIssueTextFromError(err) } };
+    return { issue: { path: path3, ...scanIssueTextFromError(err) } };
   }
 }
 async function observeSessionSidecar(filePath, signal) {
@@ -34501,8 +34590,8 @@ async function discoverFiles(args) {
       pending2 = null;
     }
   }
-  function queueNativeFile(path2) {
-    paths.push(path2);
+  function queueNativeFile(path3) {
+    paths.push(path3);
     if (paths.length < NATIVE_DISCOVERY_BATCH_SIZE) {
       return;
     }
@@ -34512,21 +34601,21 @@ async function discoverFiles(args) {
     });
   }
   async function readBatch(batch) {
-    const groups = [];
+    const groups2 = [];
     const groupSize = Math.ceil(batch.length / NATIVE_DISCOVERY_CONCURRENCY);
     for (let index = 0; index < batch.length; index += groupSize) {
-      groups.push(batch.slice(index, index + groupSize));
+      groups2.push(batch.slice(index, index + groupSize));
     }
     const observations = await mapWithConcurrency(
-      groups,
+      groups2,
       NATIVE_DISCOVERY_CONCURRENCY,
       (group) => withNativeDiscoverySlot(async () => {
         const files2 = [];
-        for (const path2 of group) {
+        for (const path3 of group) {
           if (args.signal?.aborted) {
             break;
           }
-          files2.push(await observe(path2));
+          files2.push(await observe(path3));
         }
         return files2;
       })
@@ -34534,27 +34623,27 @@ async function discoverFiles(args) {
     return observations.flat();
   }
   const statCache = args.contentDependencyPath ? void 0 : args.statCache;
-  async function observe(path2) {
-    const reused = statCache?.reusable(path2);
+  async function observe(path3) {
+    const reused = statCache?.reusable(path3);
     if (reused) {
       return reused;
     }
-    const observation = await observeSessionFile(path2, args.contentDependencyPath, args.signal);
-    statCache?.observed(path2, "file" in observation ? observation : null);
+    const observation = await observeSessionFile(path3, args.contentDependencyPath, args.signal);
+    statCache?.observed(path3, "file" in observation ? observation : null);
     return observation;
   }
-  async function readDirectory2(path2) {
-    const entries2 = native ? await withNativeDiscoverySlot(() => wslGatedReaddir(path2, "scan", args.signal)) : await wslGatedReaddir(path2, "scan", args.signal);
-    if (statCache?.wantsDirectoryMtime(path2, entries2)) {
-      const mtimeMs = native ? await withNativeDiscoverySlot(() => directoryMtime(path2, args.signal)) : await directoryMtime(path2, args.signal);
-      statCache.observeDirectory(path2, mtimeMs);
+  async function readDirectory2(path3) {
+    const entries2 = native ? await withNativeDiscoverySlot(() => wslGatedReaddir(path3, "scan", args.signal)) : await wslGatedReaddir(path3, "scan", args.signal);
+    if (statCache?.wantsDirectoryMtime(path3, entries2)) {
+      const mtimeMs = native ? await withNativeDiscoverySlot(() => directoryMtime(path3, args.signal)) : await directoryMtime(path3, args.signal);
+      statCache.observeDirectory(path3, mtimeMs);
     } else {
-      statCache?.observeDirectory(path2, null);
+      statCache?.observeDirectory(path3, null);
     }
-    if (path2 === args.rootDir) {
+    if (path3 === args.rootDir) {
       source.close = openAiVaultScanSource(args.signal, args.agent);
     }
-    args.onDirectoryEntries?.(path2, entries2);
+    args.onDirectoryEntries?.(path3, entries2);
     return entries2;
   }
   try {
@@ -34570,7 +34659,7 @@ async function discoverFiles(args) {
           signal: args.signal,
           readDirectory: readDirectory2
         },
-        native ? queueNativeFile : async (path2) => consume([await observe(path2)])
+        native ? queueNativeFile : async (path3) => consume([await observe(path3)])
       );
     } finally {
       await finishPending();
@@ -34608,14 +34697,14 @@ async function forEachSessionFile(dirPath, agent, issues, options, onFile, depth
   }
   for (const entry of entries2) {
     options.signal?.throwIfAborted();
-    const fullPath = (0, import_node_path29.join)(dirPath, entry.name);
+    const fullPath = (0, import_node_path30.join)(dirPath, entry.name);
     if (entry.isDirectory()) {
       if (options.directoryPredicate?.(entry.name, depth2) ?? true) {
         await forEachSessionFile(fullPath, agent, issues, options, onFile, depth2 + 1);
       }
       continue;
     }
-    if (entry.isFile() && options.extensions.has((0, import_node_path29.extname)(entry.name).toLowerCase()) && (options.filePredicate?.(fullPath) ?? true)) {
+    if (entry.isFile() && options.extensions.has((0, import_node_path30.extname)(entry.name).toLowerCase()) && (options.filePredicate?.(fullPath) ?? true)) {
       const observation = onFile(fullPath);
       if (observation) {
         await observation;
@@ -34625,17 +34714,17 @@ async function forEachSessionFile(dirPath, agent, issues, options, onFile, depth
 }
 
 // build/references/orca/src/main/ai-vault/scanners/opencode/session-scanner-opencode-sources.ts
-var import_node_path39 = require("node:path");
+var import_node_path40 = require("node:path");
 
 // build/references/orca/src/main/opencode/accounts/opencode-data-directory.ts
 var import_node_os13 = require("node:os");
-var import_node_path30 = require("node:path");
+var import_node_path31 = require("node:path");
 function resolveOpenCodeDataDirectory(environment = process.env, homeDirectory = (0, import_node_os13.homedir)()) {
   const xdgDataHome = environment.XDG_DATA_HOME?.trim();
-  return (0, import_node_path30.join)(xdgDataHome || (0, import_node_path30.join)(homeDirectory, ".local", "share"), "opencode");
+  return (0, import_node_path31.join)(xdgDataHome || (0, import_node_path31.join)(homeDirectory, ".local", "share"), "opencode");
 }
 function resolveOpenCodeStorageDirectory(environment = process.env, homeDirectory = (0, import_node_os13.homedir)()) {
-  return (0, import_node_path30.join)(resolveOpenCodeDataDirectory(environment, homeDirectory), "storage");
+  return (0, import_node_path31.join)(resolveOpenCodeDataDirectory(environment, homeDirectory), "storage");
 }
 function resolveOpenCodeDatabasePath(environment = process.env, homeDirectory = (0, import_node_os13.homedir)()) {
   const selection = environment.OPENCODE_DB?.trim();
@@ -34643,11 +34732,11 @@ function resolveOpenCodeDatabasePath(environment = process.env, homeDirectory = 
     return null;
   }
   const dataDirectory = resolveOpenCodeDataDirectory(environment, homeDirectory);
-  return selection && (0, import_node_path30.isAbsolute)(selection) ? selection : (0, import_node_path30.join)(dataDirectory, selection || "opencode.db");
+  return selection && (0, import_node_path31.isAbsolute)(selection) ? selection : (0, import_node_path31.join)(dataDirectory, selection || "opencode.db");
 }
 
 // build/references/orca/src/main/opencode-usage/opencode-database-discovery.ts
-var import_node_path31 = require("node:path");
+var import_node_path32 = require("node:path");
 function getOpenCodeDatabaseOverride(environment) {
   const raw = environment.OPENCODE_DB?.trim();
   if (!raw) {
@@ -34678,23 +34767,23 @@ async function listOpenCodeDatabases(onRefusal, onFsError, signal, environment =
 async function listOpenCodeDatabasesInDirectory(dataDirectory, onRefusal, signal, onFsError) {
   try {
     const entries2 = await wslGatedReaddir(dataDirectory, "scan", signal);
-    return entries2.filter((entry) => entry.isFile() && /^opencode(?:-[A-Za-z0-9_.-]+)?\.db$/.test(entry.name)).map((entry) => (0, import_node_path31.join)(dataDirectory, entry.name)).sort();
+    return entries2.filter((entry) => entry.isFile() && /^opencode(?:-[A-Za-z0-9_.-]+)?\.db$/.test(entry.name)).map((entry) => (0, import_node_path32.join)(dataDirectory, entry.name)).sort();
   } catch (error62) {
     signal?.throwIfAborted();
     reportFailure(dataDirectory, error62, onRefusal, onFsError);
     return [];
   }
 }
-function reportFailure(path2, error62, onRefusal, onFsError) {
+function reportFailure(path3, error62, onRefusal, onFsError) {
   if (error62 instanceof WslTranscriptFsError) {
-    onRefusal?.(path2, error62);
+    onRefusal?.(path3, error62);
   } else {
-    onFsError?.(path2, error62);
+    onFsError?.(path3, error62);
   }
 }
 
 // build/references/orca/src/main/ai-vault/scanners/opencode/sqlite/session-scanner-opencode-sqlite-discovery.ts
-var import_node_path38 = require("node:path");
+var import_node_path39 = require("node:path");
 
 // build/references/orca/src/shared/agent-session/lifecycle/provider-handles/opencode-sqlite-session-path.ts
 var OPENCODE_SQLITE_PATH_SEPARATOR = "#";
@@ -34714,10 +34803,10 @@ function splitOpenCodeSqliteCandidate(candidatePath, agent = "opencode") {
 }
 
 // build/references/orca/src/main/worker-threads/worker-thread-spawn.ts
-var import_node_worker_threads3 = require("node:worker_threads");
+var import_node_worker_threads4 = require("node:worker_threads");
 
 // build/references/orca/src/main/worker-threads/worker-send-ledger.ts
-var import_node_worker_threads2 = require("node:worker_threads");
+var import_node_worker_threads3 = require("node:worker_threads");
 
 // build/references/orca/src/main/worker-threads/worker-large-send-log.ts
 var LOG_MAX_BYTES = 256 * 1024;
@@ -34748,15 +34837,15 @@ var MAX_KIND = LAST_KIND + TEXT_BYTES;
 var PRODUCED_BYTES = MAX_KIND + TEXT_BYTES;
 var UNDER_BUN = process.versions.bun !== void 0;
 function sharedLedger() {
-  const ledger = (0, import_node_worker_threads2.getEnvironmentData)(LEDGER_KEY);
+  const ledger = (0, import_node_worker_threads3.getEnvironmentData)(LEDGER_KEY);
   return ledger instanceof SharedArrayBuffer ? ledger : void 0;
 }
 function ownerIndex(slot2) {
   return (slot2 * SLOT_BYTES2 + OWNER) / 4;
 }
 function ensureWorkerSendLedger() {
-  if (import_node_worker_threads2.isMainThread && !sharedLedger()) {
-    (0, import_node_worker_threads2.setEnvironmentData)(LEDGER_KEY, new SharedArrayBuffer(SLOTS * SLOT_BYTES2));
+  if (import_node_worker_threads3.isMainThread && !sharedLedger()) {
+    (0, import_node_worker_threads3.setEnvironmentData)(LEDGER_KEY, new SharedArrayBuffer(SLOTS * SLOT_BYTES2));
   }
 }
 function releaseWorkerSendLedgerSlot(owner) {
@@ -34804,7 +34893,7 @@ function spawnWorkerThread(filename, options) {
     observer2?.beforeSpawn();
   } catch {
   }
-  const worker = new import_node_worker_threads3.Worker(filename, {
+  const worker = new import_node_worker_threads4.Worker(filename, {
     ...options,
     resourceLimits: {
       codeRangeSizeMb: WORKER_CODE_RANGE_MB,
@@ -34823,9 +34912,9 @@ function spawnWorkerThread(filename, options) {
 }
 
 // build/references/orca/src/main/foreign-sqlite-readers/foreign-sqlite-reader-entry-path.ts
-var import_node_path32 = require("node:path");
+var import_node_path33 = require("node:path");
 async function locateForeignSqliteReaderEntry() {
-  return (0, import_node_path32.join)(__dirname, "foreign-sqlite-reader-entry.cjs");
+  return (0, import_node_path33.join)(__dirname, "foreign-sqlite-reader-entry.cjs");
 }
 
 // build/references/orca/src/shared/timers/unref-timer.ts
@@ -35465,16 +35554,16 @@ function reportMissingBundleOnce(message) {
 }
 
 // build/references/orca/src/main/wsl/execution/wsl-executable-path.ts
-var import_node_fs20 = require("node:fs");
-var import_node_path33 = require("node:path");
+var import_node_fs21 = require("node:fs");
+var import_node_path34 = require("node:path");
 var cached2;
 function resolveWslExecutablePath() {
   if (cached2 !== void 0) {
     return cached2;
   }
   const systemRoot2 = process.env.SystemRoot || "C:\\Windows";
-  const absolute = import_node_path33.win32.join(systemRoot2, "System32", "wsl.exe");
-  cached2 = (0, import_node_fs20.existsSync)(absolute) ? absolute : "wsl.exe";
+  const absolute = import_node_path34.win32.join(systemRoot2, "System32", "wsl.exe");
+  cached2 = (0, import_node_fs21.existsSync)(absolute) ? absolute : "wsl.exe";
   return cached2;
 }
 
@@ -35743,8 +35832,8 @@ function configureOpenCodeWslReaders(entries2) {
     }
   }
 }
-function openCodeWslPath(path2) {
-  return process.platform === "win32" ? parseWslUncPath(path2) : null;
+function openCodeWslPath(path3) {
+  return process.platform === "win32" ? parseWslUncPath(path3) : null;
 }
 async function openCodeWslClient(distro, dbPath, signal) {
   throwIfSignalAborted(signal);
@@ -35760,7 +35849,7 @@ async function openCodeWslClient(distro, dbPath, signal) {
   if (!client) {
     client = createOpenCodeSqliteProcessClient({
       executable: resolveWslExecutablePath(),
-      args: buildWslExecArgs(distro, [runtime.executable, runtime.readerPath]),
+      args: buildWslExecArgs(distro, [runtime.executable, runtime.readerPath, JSON.stringify(sessionWslAllowedRoots(distro))]),
       cwd: resolveWslInteropSpawnCwd(),
       env: { ...buildRelayAiVaultServiceEnv(), WSL_UTF8: "1" },
       async beforeSpawn(spawnSignal) {
@@ -35821,24 +35910,24 @@ async function listForHost(args) {
 async function listCandidatesForHost(args) {
   throwIfSignalAborted(args.signal);
   const native = [];
-  const groups = /* @__PURE__ */ new Map();
-  for (const path2 of args.dbPaths) {
-    const wsl = openCodeWslPath(path2);
+  const groups2 = /* @__PURE__ */ new Map();
+  for (const path3 of args.dbPaths) {
+    const wsl = openCodeWslPath(path3);
     if (!wsl) {
-      native.push(path2);
+      native.push(path3);
       continue;
     }
     const key = wsl.distro.toLowerCase();
-    const group = groups.get(key) ?? {
+    const group = groups2.get(key) ?? {
       distro: wsl.distro,
       paths: /* @__PURE__ */ new Map()
     };
-    group.paths.set(wsl.linuxPath, path2);
-    groups.set(key, group);
+    group.paths.set(wsl.linuxPath, path3);
+    groups2.set(key, group);
   }
   const candidates = await Promise.all([
     native.length ? getNativeOpenCodeSqliteClient().then((client) => client.list({ ...args, dbPaths: native })) : Promise.resolve([]),
-    ...[...groups.values()].map(async ({ distro, paths }) => {
+    ...[...groups2.values()].map(async ({ distro, paths }) => {
       const scopePaths = args.scopePaths?.length ? aiVaultScopePathsForWslDistro(args.scopePaths, distro) : args.scopePaths;
       if (args.scopePaths?.length && scopePaths?.length === 0 && args.agent !== "hermes") {
         return [];
@@ -35940,7 +36029,7 @@ async function captureForHost(args) {
 }
 
 // build/references/orca/src/main/ai-vault/scope/session-cwd-bucket-layouts.ts
-var import_node_path34 = require("node:path");
+var import_node_path35 = require("node:path");
 var CLAUDE_CWD_BUCKET_LAYOUT = {
   agent: "claude",
   encodeScopePrefixes: claudeProjectBucketScopePrefixes,
@@ -35953,7 +36042,7 @@ function encodePiSessionDirPrefix(pathValue) {
 var PI_CWD_BUCKET_LAYOUT = {
   agent: "pi",
   // PI_CODING_AGENT_DIR=<dir> makes Pi's root the agent folder, whose buckets sit under sessions/.
-  bucketDirs: (rootDir) => (0, import_node_path34.basename)(rootDir) === "sessions" ? [rootDir] : [rootDir, (0, import_node_path34.join)(rootDir, "sessions")],
+  bucketDirs: (rootDir) => (0, import_node_path35.basename)(rootDir) === "sessions" ? [rootDir] : [rootDir, (0, import_node_path35.join)(rootDir, "sessions")],
   encodeScopePrefixes: (pathValue) => {
     const raw = encodePiSessionDirPrefix(pathValue);
     const composed = encodePiSessionDirPrefix(pathValue.normalize("NFC"));
@@ -35971,8 +36060,8 @@ var PI_CWD_BUCKET_LAYOUT = {
     return false;
   }
 };
-function codebuddyScopePrefix(path2) {
-  const encoded = path2.replace(/[/\\:]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
+function codebuddyScopePrefix(path3) {
+  const encoded = path3.replace(/[/\\:]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
   let prefix = "";
   for (const character of encoded) {
     if (Buffer.byteLength(prefix + character, "utf8") > 180) {
@@ -35984,22 +36073,22 @@ function codebuddyScopePrefix(path2) {
 }
 var CODEBUDDY_CWD_BUCKET_LAYOUT = {
   agent: "codebuddy",
-  encodeScopePrefixes: (path2) => [
-    ...new Set([path2, path2.normalize("NFC")].map(codebuddyScopePrefix))
+  encodeScopePrefixes: (path3) => [
+    ...new Set([path3, path3.normalize("NFC")].map(codebuddyScopePrefix))
   ],
   // Lossy bucket names only prefilter; the transcript cwd decides membership.
   isDirInScope: (name, prefixes) => [...prefixes].some((prefix) => name.startsWith(prefix))
 };
 
 // build/references/orca/src/main/ai-vault/scanners/cursor/session-scanner-cursor-acp-meta.ts
-var import_node_path35 = require("node:path");
+var import_node_path36 = require("node:path");
 function cursorAcpSessionMetaPath(storePath) {
-  return (0, import_node_path35.join)((0, import_node_path35.dirname)(storePath), "meta.json");
+  return (0, import_node_path36.join)((0, import_node_path36.dirname)(storePath), "meta.json");
 }
 async function readCursorAcpSessionMeta(storePath, signal) {
   const record4 = await readJsonObjectIfExists(cursorAcpSessionMetaPath(storePath), signal);
   const cwd = extractString(record4?.cwd);
-  if (!cwd || !(import_node_path35.posix.isAbsolute(cwd) || import_node_path35.win32.isAbsolute(cwd))) {
+  if (!cwd || !(import_node_path36.posix.isAbsolute(cwd) || import_node_path36.win32.isAbsolute(cwd))) {
     return null;
   }
   return { cwd, title: normalizeTitleText(extractString(record4?.title) ?? "") };
@@ -36038,7 +36127,7 @@ function rovoRoleFromKind(value) {
 }
 
 // build/references/orca/src/main/ai-vault/scanners/grok/session-scanner-grok-parser.ts
-var import_node_path36 = require("node:path");
+var import_node_path37 = require("node:path");
 var import_node_readline2 = require("node:readline");
 var GROK_PREVIEW_SCAN_LIMIT = 4096;
 async function parseGrokSessionFile(file2, platform = process.platform, messages, signal) {
@@ -36050,7 +36139,7 @@ async function parseGrokSessionFile(file2, platform = process.platform, messages
     return null;
   }
   const info = asRecord(record4.info);
-  const sessionId = extractString(info?.id) ?? sessionIdFromFileName((0, import_node_path36.dirname)(file2.path));
+  const sessionId = extractString(info?.id) ?? sessionIdFromFileName((0, import_node_path37.dirname)(file2.path));
   const accumulator = createAccumulator({ agent: "grok", file: file2, sessionId, messages });
   accumulator.cwd = grokSessionCwd(record4);
   accumulator.title = normalizeTitleText(extractString(record4.generated_title) ?? "") ?? normalizeTitleText(extractString(record4.session_summary) ?? "");
@@ -36124,7 +36213,7 @@ async function consumeGrokChatHistory(accumulator, transcriptPath, signal) {
 }
 
 // build/references/orca/src/main/ai-vault/scanners/opencode/session-scanner-opencode-parser.ts
-var import_node_path37 = require("node:path");
+var import_node_path38 = require("node:path");
 
 // build/references/orca/src/main/ai-vault/scanners/opencode/session-scanner-opencode-tool-state.ts
 function openCodeToolInput(input2) {
@@ -36185,7 +36274,7 @@ async function readOpenCodeJsonDirectory(directory, signal) {
     try {
       const parsed = JSON.parse(
         await waitForAiVaultScan(
-          wslGatedReadFile((0, import_node_path37.join)(directory, entry.name), "utf-8", "scan", signal),
+          wslGatedReadFile((0, import_node_path38.join)(directory, entry.name), "utf-8", "scan", signal),
           signal
         )
       );
@@ -36215,7 +36304,7 @@ async function readOpenCodeMessagesInOrder(messageDir, signal) {
 }
 async function readOpenCodeMessageParts(storageRoot, messageFileName, signal) {
   const parts = await readOpenCodeJsonDirectory(
-    (0, import_node_path37.join)(storageRoot, "part", (0, import_node_path37.basename)(messageFileName, ".json")),
+    (0, import_node_path38.join)(storageRoot, "part", (0, import_node_path38.basename)(messageFileName, ".json")),
     signal
   );
   parts.sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
@@ -36253,7 +36342,7 @@ async function consumeOpenCodeMessages(accumulator, storageRoot, sessionId, sign
     return;
   }
   const messages = await readOpenCodeMessagesInOrder(
-    (0, import_node_path37.join)(storageRoot, "message", sessionId),
+    (0, import_node_path38.join)(storageRoot, "message", sessionId),
     signal
   );
   const listing = !accumulator.messages.active;
@@ -36286,12 +36375,12 @@ async function consumeOpenCodeMessages(accumulator, storageRoot, sessionId, sign
   }
 }
 function findOpenCodeStorageRoot(filePath) {
-  const sessionDir = (0, import_node_path37.dirname)(filePath);
-  const sessionRoot = (0, import_node_path37.dirname)(sessionDir);
-  if ((0, import_node_path37.basename)(sessionRoot) !== "session") {
+  const sessionDir = (0, import_node_path38.dirname)(filePath);
+  const sessionRoot = (0, import_node_path38.dirname)(sessionDir);
+  if ((0, import_node_path38.basename)(sessionRoot) !== "session") {
     return null;
   }
-  return (0, import_node_path37.dirname)(sessionRoot);
+  return (0, import_node_path38.dirname)(sessionRoot);
 }
 
 // build/references/orca/src/main/ai-vault/scope/session-scope-cwd.ts
@@ -36451,7 +36540,7 @@ async function settledRead(read, signal) {
 
 // build/references/orca/src/main/ai-vault/scanners/opencode/sqlite/session-scanner-opencode-sqlite-discovery.ts
 function sessionIdFromLegacyFilePath(filePath) {
-  return (0, import_node_path38.basename)(filePath, (0, import_node_path38.extname)(filePath));
+  return (0, import_node_path39.basename)(filePath, (0, import_node_path39.extname)(filePath));
 }
 async function discoverOpenCodeSessions(args) {
   const walksScope = scopeWalksAgentFiles("opencode", args.scopePaths);
@@ -36464,7 +36553,7 @@ async function discoverOpenCodeSessions(args) {
   });
   const [fileDiscovery, sqliteCandidates, sqliteScopeCandidates] = await Promise.all([
     discoverFiles({
-      rootDir: (0, import_node_path38.join)(args.storageDir, "session"),
+      rootDir: (0, import_node_path39.join)(args.storageDir, "session"),
       limit: args.limitPerAgent,
       agent: "opencode",
       issues: args.issues,
@@ -36510,7 +36599,7 @@ function opencodeDiscoveries(options, wslHomeDirs, limit, issues) {
       paths.then(
         (dbPaths) => discoverOpenCodeSessions({
           storageDir,
-          dbPaths: dbPaths.filter((path2) => !isOpenCodeV2DatabaseName((0, import_node_path39.basename)(path2))),
+          dbPaths: dbPaths.filter((path3) => !isOpenCodeV2DatabaseName((0, import_node_path40.basename)(path3))),
           limitPerAgent: limit,
           issues,
           scopePaths: options.scopePaths,
@@ -36526,11 +36615,11 @@ function opencodeDiscoveries(options, wslHomeDirs, limit, issues) {
   });
 }
 function opencodeSources(options, wslHomeDirs, issues) {
-  const onRefusal = (path2, error62) => {
-    recordSessionScanIssue(issues, { agent: "opencode", path: path2, ...scanIssueTextFromError(error62) });
+  const onRefusal = (path3, error62) => {
+    recordSessionScanIssue(issues, { agent: "opencode", path: path3, ...scanIssueTextFromError(error62) });
   };
   const dataDirectorySource = (dataDirectory) => ({
-    storageDir: (0, import_node_path39.join)(dataDirectory, "storage"),
+    storageDir: (0, import_node_path40.join)(dataDirectory, "storage"),
     dbPaths: async () => options.opencodeDbPaths ? [] : listOpenCodeDatabasesInDirectory(dataDirectory, onRefusal, options.signal)
   });
   const storageDir = options.opencodeStorageDir ?? resolveOpenCodeStorageDirectory();
@@ -36540,17 +36629,17 @@ function opencodeSources(options, wslHomeDirs, issues) {
       if (options.opencodeDbPaths) {
         return options.opencodeDbPaths;
       }
-      return options.opencodeStorageDir ? listOpenCodeDatabasesInDirectory((0, import_node_path39.dirname)(storageDir), onRefusal, options.signal) : listOpenCodeDatabases(onRefusal, void 0, options.signal);
+      return options.opencodeStorageDir ? listOpenCodeDatabasesInDirectory((0, import_node_path40.dirname)(storageDir), onRefusal, options.signal) : listOpenCodeDatabases(onRefusal, void 0, options.signal);
     }
   };
   const accountDataDirs = (options.opencodeAccountDataDirs ?? []).filter(
-    (dataDirectory) => dataDirectory !== (0, import_node_path39.dirname)(storageDir)
+    (dataDirectory) => dataDirectory !== (0, import_node_path40.dirname)(storageDir)
   );
   return [
     primary,
     ...[...new Set(accountDataDirs)].map(dataDirectorySource),
     ...wslHomeDirs.map(
-      (homeDir) => dataDirectorySource((0, import_node_path39.join)(homeDir, ".local", "share", "opencode"))
+      (homeDir) => dataDirectorySource((0, import_node_path40.join)(homeDir, ".local", "share", "opencode"))
     )
   ];
 }
@@ -36576,9 +36665,9 @@ async function discoverOpenCode2Sessions(storageDir, dbPaths, limit, issues, opt
 
 // build/references/orca/src/main/ai-vault/scanners/zcode/session-scanner-zcode-sources.ts
 var import_node_os14 = require("node:os");
-var import_node_path40 = require("node:path");
+var import_node_path41 = require("node:path");
 function zcodeDiscoveries(options, wslHomeDirs, limit, issues) {
-  const paths = options.zcodeDbPath ? [options.zcodeDbPath] : [(0, import_node_os14.homedir)(), ...wslHomeDirs].map((home) => (0, import_node_path40.join)(home, ".zcode", "cli", "db", "db.sqlite"));
+  const paths = options.zcodeDbPath ? [options.zcodeDbPath] : [(0, import_node_os14.homedir)(), ...wslHomeDirs].map((home) => (0, import_node_path41.join)(home, ".zcode", "cli", "db", "db.sqlite"));
   return paths.map(async (dbPath) => {
     if (!await zcodeDatabaseExists(dbPath, issues, options.signal)) {
       return { agent: "zcode", rootDir: dbPath, files: [] };
@@ -36625,25 +36714,25 @@ var parseHermesSqliteSessionViaWorker = (args) => parseForHost({ ...args, agent:
 var captureHermesSqliteSessionViaWorker = (args) => captureForHost({ ...args, agent: "hermes" });
 
 // build/references/orca/src/main/ai-vault/scanners/hermes/session-scanner-hermes-sources.ts
-var import_node_path42 = require("node:path");
+var import_node_path43 = require("node:path");
 
 // build/references/orca/src/main/hermes/hermes-default-home.ts
-var import_node_fs21 = require("node:fs");
+var import_node_fs22 = require("node:fs");
 var import_node_os15 = require("node:os");
-var import_node_path41 = require("node:path");
+var import_node_path42 = require("node:path");
 var LOCAL_APP_DATA_MAX_LENGTH = 32768;
 function usableLocalAppData(value) {
   const candidate = value?.trim();
-  if (!candidate || candidate.length > LOCAL_APP_DATA_MAX_LENGTH || candidate.includes("\0") || !(0, import_node_path41.isAbsolute)(candidate)) {
+  if (!candidate || candidate.length > LOCAL_APP_DATA_MAX_LENGTH || candidate.includes("\0") || !(0, import_node_path42.isAbsolute)(candidate)) {
     return null;
   }
-  return (0, import_node_path41.resolve)(candidate);
+  return (0, import_node_path42.resolve)(candidate);
 }
 function isExistingDirectory2(candidate) {
-  return (0, import_node_fs21.statSync)(candidate, { throwIfNoEntry: false })?.isDirectory() === true;
+  return (0, import_node_fs22.statSync)(candidate, { throwIfNoEntry: false })?.isDirectory() === true;
 }
 function resolveDefaultHermesHome(input2 = {}) {
-  const dotfolderHome = (0, import_node_path41.join)(input2.homeDir ?? (0, import_node_os15.homedir)(), ".hermes");
+  const dotfolderHome = (0, import_node_path42.join)(input2.homeDir ?? (0, import_node_os15.homedir)(), ".hermes");
   if ((input2.platform ?? process.platform) !== "win32") {
     return dotfolderHome;
   }
@@ -36651,7 +36740,7 @@ function resolveDefaultHermesHome(input2 = {}) {
   if (!localAppData) {
     return dotfolderHome;
   }
-  const localAppDataHome = (0, import_node_path41.join)(localAppData, "hermes");
+  const localAppDataHome = (0, import_node_path42.join)(localAppData, "hermes");
   const directoryExists = input2.directoryExists ?? isExistingDirectory2;
   return !directoryExists(localAppDataHome) && directoryExists(dotfolderHome) ? dotfolderHome : localAppDataHome;
 }
@@ -36662,12 +36751,12 @@ function getHermesHome(env = process.env, homeDir) {
 
 // build/references/orca/src/main/ai-vault/scanners/hermes/session-scanner-hermes-sources.ts
 async function profileHomes(home, issues, signal) {
-  const profilesDir = (0, import_node_path42.join)(home, "profiles");
+  const profilesDir = (0, import_node_path43.join)(home, "profiles");
   try {
     const entries2 = await wslGatedReaddir(profilesDir, "scan", signal);
     return entries2.filter(
       (entry) => (entry.isDirectory() || entry.isSymbolicLink()) && entry.name !== "default" && HERMES_PROFILE_NAME.test(entry.name)
-    ).map((entry) => (0, import_node_path42.join)(profilesDir, entry.name)).sort();
+    ).map((entry) => (0, import_node_path43.join)(profilesDir, entry.name)).sort();
   } catch (error62) {
     throwIfSignalAborted(signal);
     if (!isMissingTranscriptPathError(error62)) {
@@ -36691,11 +36780,11 @@ function hermesDiscoveries(options, wslHomeDirs, limit, issues) {
   const homes = [
     // HERMES_HOME may name a profile; its siblings and the root are the same install.
     hermesProfileRoot(options.hermesHome ?? getHermesHome()),
-    ...wslHomeDirs.map((home) => (0, import_node_path42.join)(home, ".hermes"))
+    ...wslHomeDirs.map((home) => (0, import_node_path43.join)(home, ".hermes"))
   ];
   return homes.map(async (home) => {
     const databases = [home, ...await profileHomes(home, issues, options.signal)].map(
-      (profile) => (0, import_node_path42.join)(profile, "state.db")
+      (profile) => (0, import_node_path43.join)(profile, "state.db")
     );
     const present = (await Promise.all(
       databases.map(
@@ -36722,9 +36811,9 @@ function hermesDiscoveries(options, wslHomeDirs, limit, issues) {
 }
 
 // build/references/orca/src/main/ai-vault/scanners/antigravity/antigravity-session-artifacts.ts
-var import_node_path43 = require("node:path");
+var import_node_path44 = require("node:path");
 function recordAntigravityArtifactPath(artifactPaths, brainDir, dirPath, entries2) {
-  if (dirPath !== (0, import_node_path43.join)(brainDir, (0, import_node_path43.basename)(dirPath))) {
+  if (dirPath !== (0, import_node_path44.join)(brainDir, (0, import_node_path44.basename)(dirPath))) {
     return;
   }
   let first = null;
@@ -36734,7 +36823,7 @@ function recordAntigravityArtifactPath(artifactPaths, brainDir, dirPath, entries
     }
   }
   if (first !== null) {
-    artifactPaths.set(dirPath, (0, import_node_path43.join)(dirPath, first));
+    artifactPaths.set(dirPath, (0, import_node_path44.join)(dirPath, first));
   }
 }
 function withAntigravityArtifactPaths(sessions, discoveries) {
@@ -36748,25 +36837,25 @@ function withAntigravityArtifactPaths(sessions, discoveries) {
     if (session.agent !== "antigravity" || !antigravityConversationIdFromTranscriptPath(session.filePath)) {
       return session;
     }
-    const conversationDir = (0, import_node_path43.dirname)((0, import_node_path43.dirname)((0, import_node_path43.dirname)(session.filePath)));
-    const artifactPath = artifactPaths.map((paths) => paths.get(conversationDir)).find((path2) => path2 !== void 0);
+    const conversationDir = (0, import_node_path44.dirname)((0, import_node_path44.dirname)((0, import_node_path44.dirname)(session.filePath)));
+    const artifactPath = artifactPaths.map((paths) => paths.get(conversationDir)).find((path3) => path3 !== void 0);
     return artifactPath ? { ...session, antigravityArtifactPath: artifactPath } : session;
   });
 }
 
 // build/references/orca/src/main/ai-vault/scanners/antigravity/session-scanner-antigravity-sources.ts
 var import_node_os16 = require("node:os");
-var import_node_path44 = require("node:path");
+var import_node_path45 = require("node:path");
 function antigravityDiscoveries(options, wslHomeDirs, limit, issues) {
   const origins = options.includeAntigravityIdeSessions === true ? ANTIGRAVITY_HISTORY_ROOTS : ["antigravity-cli"];
   const home = options.antigravityAppHome ?? (0, import_node_os16.homedir)();
   const rootDirs = [
-    options.antigravityBrainDir ?? (0, import_node_path44.join)(home, ".gemini", "antigravity-cli", "brain"),
-    ...options.includeAntigravityIdeSessions === true && (!options.antigravityBrainDir || options.antigravityAppHome) ? origins.filter((origin) => origin !== "antigravity-cli").map((origin) => (0, import_node_path44.join)(home, ".gemini", origin, "brain")) : [],
+    options.antigravityBrainDir ?? (0, import_node_path45.join)(home, ".gemini", "antigravity-cli", "brain"),
+    ...options.includeAntigravityIdeSessions === true && (!options.antigravityBrainDir || options.antigravityAppHome) ? origins.filter((origin) => origin !== "antigravity-cli").map((origin) => (0, import_node_path45.join)(home, ".gemini", origin, "brain")) : [],
     // Unowned rows resume only as references, which clients without the opt-in would launch as agy IDs.
     ...options.includeAntigravityIdeSessions === true && options.antigravityChatBrainDir ? [options.antigravityChatBrainDir] : [],
     ...wslHomeDirs.flatMap(
-      (homeDir) => origins.map((origin) => (0, import_node_path44.join)(homeDir, ".gemini", origin, "brain"))
+      (homeDir) => origins.map((origin) => (0, import_node_path45.join)(homeDir, ".gemini", origin, "brain"))
     )
   ];
   return rootDirs.map((rootDir) => {
@@ -36788,7 +36877,7 @@ function antigravityDiscoveries(options, wslHomeDirs, limit, issues) {
 }
 
 // build/references/orca/src/main/ai-vault/scanners/cursor/session-scanner-cursor-acp-sessions.ts
-var import_node_path45 = require("node:path");
+var import_node_path46 = require("node:path");
 var ACP_SESSIONS_DIR = "acp-sessions";
 var NATIVE_STAT_CONCURRENCY = 8;
 var WSL_STAT_CONCURRENCY = 4;
@@ -36800,11 +36889,11 @@ function cursorAcpDiscoveries(options, wslHomeDirs, limit, issues) {
   const idsByRoot = /* @__PURE__ */ new Map();
   for (const folder of [
     ...owned.folders.map(({ configDir, sessionIds }) => ({
-      rootDir: (0, import_node_path45.join)(configDir, ACP_SESSIONS_DIR),
+      rootDir: (0, import_node_path46.join)(configDir, ACP_SESSIONS_DIR),
       sessionIds
     })),
     ...owned.wslSessionIds.length > 0 ? wslHomeDirs.map((home) => ({
-      rootDir: (0, import_node_path45.join)(home, ".cursor", ACP_SESSIONS_DIR),
+      rootDir: (0, import_node_path46.join)(home, ".cursor", ACP_SESSIONS_DIR),
       sessionIds: owned.wslSessionIds
     })) : []
   ]) {
@@ -36834,13 +36923,13 @@ async function statOwnedSessions(args) {
         if (refused) {
           return null;
         }
-        const path2 = (0, import_node_path45.join)(rootDir, sessionId, "store.db");
+        const path3 = (0, import_node_path46.join)(rootDir, sessionId, "store.db");
         try {
-          const [stat5, sidecar] = await Promise.all([
-            wslGatedStat(path2, "scan", signal),
-            observeSessionSidecar(cursorAcpSessionMetaPath(path2), signal)
+          const [stat6, sidecar] = await Promise.all([
+            wslGatedStat(path3, "scan", signal),
+            observeSessionSidecar(cursorAcpSessionMetaPath(path3), signal)
           ]);
-          return stat5.isFile() ? { path: path2, stat: stat5, sidecar } : null;
+          return stat6.isFile() ? { path: path3, stat: stat6, sidecar } : null;
         } catch (error62) {
           throwIfAiVaultScanCancelled(signal);
           if (error62 instanceof WslTranscriptFsError) {
@@ -36850,7 +36939,7 @@ async function statOwnedSessions(args) {
           if (!isMissingTranscriptPathError(error62)) {
             recordSessionScanIssue(args.issues, {
               agent: "cursor",
-              path: path2,
+              path: path3,
               ...scanIssueTextFromError(error62)
             });
           }
@@ -36907,7 +36996,7 @@ async function parseCursorAcpSessionFile(file2, platform, signal) {
   const accumulator = createAccumulator({
     agent: "cursor",
     file: file2,
-    sessionId: (0, import_node_path45.basename)((0, import_node_path45.dirname)(file2.path))
+    sessionId: (0, import_node_path46.basename)((0, import_node_path46.dirname)(file2.path))
   });
   accumulator.cwd = meta3.cwd;
   accumulator.title = meta3.title;
@@ -36980,7 +37069,7 @@ async function mergedDiscovery(agent, rootDirs, limit, discover) {
   const aliasRootDirs = discoveries.flatMap((discovery) => discovery.aliasRootDirs ?? []);
   return {
     agent,
-    rootDir: rootDirs.join(import_node_path46.delimiter),
+    rootDir: rootDirs.join(import_node_path47.delimiter),
     files: files.slice(0, limit),
     ...scopeFiles ? { scopeFiles } : {},
     ...aliasRootDirs.length ? { aliasRootDirs } : {}
@@ -36999,8 +37088,8 @@ async function discoverSessionSearchCandidates(roots, args) {
   const candidates = await sessionCandidatesFromDiscoveries(discoveries, options);
   return { candidates, discoveries, issues };
 }
-function isUnderScanRoot(path2, root) {
-  return root.length > 0 && (path2.startsWith(`${root}/`) || path2.startsWith(`${root}\\`));
+function isUnderScanRoot(path3, root) {
+  return root.length > 0 && (path3.startsWith(`${root}/`) || path3.startsWith(`${root}\\`));
 }
 function sessionSearchRootListings(roots, discoveries) {
   const wslHomeDirs = normalizedWslHomeDirs(roots.wslHomeDirs);
@@ -37026,10 +37115,10 @@ function constituentRoots(roots, wslHomeDirs, discovery) {
   }
   return declared.length > 0 ? declared : [discovery.rootDir];
 }
-function owningRoot(constituents, path2) {
+function owningRoot(constituents, path3) {
   let owner = null;
   for (const root of constituents) {
-    if (isUnderScanRoot(path2, root) && (owner === null || root.length > owner.length)) {
+    if (isUnderScanRoot(path3, root) && (owner === null || root.length > owner.length)) {
       owner = root;
     }
   }
@@ -37040,8 +37129,8 @@ function sessionSearchEmptiedRoots(previous, current) {
 }
 
 // build/references/orca/src/main/ai-vault-search/discovery/session-search-synthetic-sources.ts
-function splitSyntheticSessionSource(path2) {
-  const sqlite = splitOpenCodeSqliteCandidate(path2) ?? splitOpenCodeSqliteCandidate(path2, "zcode") ?? splitOpenCodeSqliteCandidate(path2, "hermes");
+function splitSyntheticSessionSource(path3) {
+  const sqlite = splitOpenCodeSqliteCandidate(path3) ?? splitOpenCodeSqliteCandidate(path3, "zcode") ?? splitOpenCodeSqliteCandidate(path3, "hermes");
   return sqlite ? { container: sqlite.dbPath, id: sqlite.sessionId } : null;
 }
 function sessionSearchEnumeratedContainers(candidates, issues) {
@@ -37084,43 +37173,43 @@ async function retireDeletedSessionSearchSources(args) {
     degradedRoots: []
   };
   const degraded = /* @__PURE__ */ new Map();
-  const retire = async (path2) => {
-    store.removeFile(path2);
-    retirement.retired.push(path2);
+  const retire = async (path3) => {
+    store.removeFile(path3);
+    retirement.retired.push(path3);
     if (retirement.retired.length % REMOVALS_PER_FLUSH === 0) {
       await store.flush?.();
     }
   };
-  for (const [index, path2] of paths.entries()) {
+  for (const [index, path3] of paths.entries()) {
     if (signal?.aborted) {
       retirement.unchecked = paths.slice(index);
       break;
     }
-    const synthetic = splitSyntheticSessionSource(path2);
-    if (!synthetic && args.retiredFileRoots?.some((root2) => isUnderScanRoot(path2, root2))) {
-      await retire(path2);
+    const synthetic = splitSyntheticSessionSource(path3);
+    if (!synthetic && args.retiredFileRoots?.some((root2) => isUnderScanRoot(path3, root2))) {
+      await retire(path3);
       continue;
     }
-    const filePath = synthetic?.container ?? path2;
-    if (asked.size >= directoryLimit && !asked.has((0, import_node_path47.dirname)(filePath))) {
+    const filePath = synthetic?.container ?? path3;
+    if (asked.size >= directoryLimit && !asked.has((0, import_node_path48.dirname)(filePath))) {
       retirement.unchecked = paths.slice(index);
       break;
     }
     const root = configuredRootFor(filePath, args.roots);
-    const containerProof = await proveSource(filePath, root ?? (0, import_node_path47.dirname)(filePath), {
+    const containerProof = await proveSource(filePath, root ?? (0, import_node_path48.dirname)(filePath), {
       listings,
       emptiedRoots,
       signal
     });
     const proof = synthetic ? proveSyntheticSource(synthetic, containerProof, args.enumeratedContainers) : containerProof;
     if (proof.verdict === "gone") {
-      await retire(path2);
+      await retire(path3);
       continue;
     }
     if (proof.verdict === "present") {
       continue;
     }
-    retirement.unverifiable.push(path2);
+    retirement.unverifiable.push(path3);
     if (root !== null && !degraded.has(root)) {
       degraded.set(root, proof.reason);
     }
@@ -37128,18 +37217,18 @@ async function retireDeletedSessionSearchSources(args) {
   retirement.degradedRoots = [...degraded].map(([root, reason]) => ({ root, reason }));
   return retirement;
 }
-async function proveSource(path2, root, context) {
-  let directory = (0, import_node_path47.dirname)(path2);
-  let child = (0, import_node_path47.basename)(path2);
+async function proveSource(path3, root, context) {
+  let directory = (0, import_node_path48.dirname)(path3);
+  let child = (0, import_node_path48.basename)(path3);
   while (directory === root || isUnderScanRoot(directory, root)) {
     const listing = await context.listings.namesIn(directory, context.signal);
     if (!listing.listed) {
       if (listing.code !== null && MISSING_DIRECTORY.has(listing.code)) {
-        const parent = (0, import_node_path47.dirname)(directory);
+        const parent = (0, import_node_path48.dirname)(directory);
         if (parent === directory) {
           break;
         }
-        child = (0, import_node_path47.basename)(directory);
+        child = (0, import_node_path48.basename)(directory);
         directory = parent;
         continue;
       }
@@ -37171,10 +37260,10 @@ function proveSyntheticSource(synthetic, containerProof, enumerated) {
   }
   return ids.has(synthetic.id) ? { verdict: "present" } : { verdict: "gone" };
 }
-function configuredRootFor(path2, roots) {
+function configuredRootFor(path3, roots) {
   let owner = null;
   for (const root of roots) {
-    if (isUnderScanRoot(path2, root) && (owner === null || root.length > owner.length)) {
+    if (isUnderScanRoot(path3, root) && (owner === null || root.length > owner.length)) {
       owner = root;
     }
   }
@@ -37650,8 +37739,8 @@ async function parseLines(file2, lines, platform, options, messages) {
 
 // build/references/orca/src/main/ai-vault/parse-cache/session-parse-file-lane.ts
 var pending = /* @__PURE__ */ new Map();
-function inSessionParseFileLane(path2, parse5, signal) {
-  const previous = pending.get(path2);
+function inSessionParseFileLane(path3, parse5, signal) {
+  const previous = pending.get(path3);
   const acquired = Promise.resolve(previous).catch(() => void 0);
   const admission = abandonRemoteSessionScanOnCancel(acquired, signal);
   const run = (async () => {
@@ -37659,10 +37748,10 @@ function inSessionParseFileLane(path2, parse5, signal) {
     throwIfAiVaultScanCancelled(signal);
     return parse5();
   })();
-  pending.set(path2, run);
+  pending.set(path3, run);
   void run.finally(() => {
-    if (pending.get(path2) === run) {
-      pending.delete(path2);
+    if (pending.get(path3) === run) {
+      pending.delete(path3);
     }
   }).catch(() => void 0);
   return admission.then(() => run);
@@ -37751,14 +37840,14 @@ var import_node_readline5 = require("node:readline");
 
 // build/references/orca/src/main/ai-vault/scanners/codex/session-scanner-codex-title-index.ts
 var import_node_async_hooks8 = require("node:async_hooks");
-var import_node_path48 = require("node:path");
+var import_node_path49 = require("node:path");
 
 // build/references/orca/src/main/ai-vault/scanners/codex/session-scanner-codex-index-read.ts
 var import_node_crypto6 = require("node:crypto");
-async function firstRecordSignature(path2, end) {
+async function firstRecordSignature(path3, end) {
   const hash2 = (0, import_node_crypto6.createHash)("sha256");
   let length = 0;
-  for await (const chunk of openTranscriptReadStream(path2, { end: end - 1 }, "scan")) {
+  for await (const chunk of openTranscriptReadStream(path3, { end: end - 1 }, "scan")) {
     const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
     const newline = bytes.indexOf(10);
     const prefix = newline === -1 ? bytes : bytes.subarray(0, newline + 1);
@@ -37770,12 +37859,12 @@ async function firstRecordSignature(path2, end) {
   }
   return null;
 }
-async function readCodexIndexUpdate(path2, stat5, previous) {
+async function readCodexIndexUpdate(path3, stat6, previous) {
   let append = false;
-  if (previous?.firstRecord && previous.offset === previous.readThrough && stat5.size > previous.readThrough && stat5.dev !== 0 && stat5.ino !== 0 && previous.dev !== 0 && previous.ino !== 0 && stat5.dev === previous.dev && stat5.ino === previous.ino) {
+  if (previous?.firstRecord && previous.offset === previous.readThrough && stat6.size > previous.readThrough && stat6.dev !== 0 && stat6.ino !== 0 && previous.dev !== 0 && previous.ino !== 0 && stat6.dev === previous.dev && stat6.ino === previous.ino) {
     try {
-      const prefix = await firstRecordSignature(path2, previous.firstRecord.length);
-      const boundary = await readTranscriptSlice(path2, previous.offset - 1, 1, "scan");
+      const prefix = await firstRecordSignature(path3, previous.firstRecord.length);
+      const boundary = await readTranscriptSlice(path3, previous.offset - 1, 1, "scan");
       append = prefix?.hash === previous.firstRecord.hash && boundary[0] === 10;
     } catch {
     }
@@ -37791,7 +37880,7 @@ async function readCodexIndexUpdate(path2, stat5, previous) {
   };
   const start = append ? previous.offset : 0;
   const { consumedThrough, trailingPartialLine, bytesRead } = await consumeCompleteJsonlLines({
-    path: path2,
+    path: path3,
     start,
     onLine: applyLine
   });
@@ -37802,9 +37891,9 @@ async function readCodexIndexUpdate(path2, stat5, previous) {
     titles,
     offset: consumedThrough,
     readThrough: start + bytesRead,
-    dev: stat5.dev,
-    ino: stat5.ino,
-    firstRecord: append ? previous.firstRecord : consumedThrough > 0 ? await firstRecordSignature(path2, consumedThrough) : null
+    dev: stat6.dev,
+    ino: stat6.ino,
+    firstRecord: append ? previous.firstRecord : consumedThrough > 0 ? await firstRecordSignature(path3, consumedThrough) : null
   };
 }
 
@@ -37887,12 +37976,12 @@ async function readCodexSessionIndexTitle(sessionFilePath, codexHome, sessionId)
   return titleBySessionId.get(sessionId) ?? null;
 }
 function codexHomeFromSessionFilePath(sessionFilePath) {
-  let currentDir = (0, import_node_path48.dirname)(sessionFilePath);
-  while (currentDir && (0, import_node_path48.dirname)(currentDir) !== currentDir) {
-    if ((0, import_node_path48.basename)(currentDir) === "sessions") {
-      return (0, import_node_path48.dirname)(currentDir);
+  let currentDir = (0, import_node_path49.dirname)(sessionFilePath);
+  while (currentDir && (0, import_node_path49.dirname)(currentDir) !== currentDir) {
+    if ((0, import_node_path49.basename)(currentDir) === "sessions") {
+      return (0, import_node_path49.dirname)(currentDir);
     }
-    currentDir = (0, import_node_path48.dirname)(currentDir);
+    currentDir = (0, import_node_path49.dirname)(currentDir);
   }
   return null;
 }
@@ -37907,7 +37996,7 @@ function readCodexSessionIndexTitles(codexHome) {
   return pending2;
 }
 async function readCodexSessionIndexTitlesForHome(codexHome) {
-  const indexPath = (0, import_node_path48.join)(codexHome, CODEX_SESSION_INDEX_FILE);
+  const indexPath = (0, import_node_path49.join)(codexHome, CODEX_SESSION_INDEX_FILE);
   let signature;
   let indexStat;
   try {
@@ -37979,13 +38068,13 @@ function readString(source, key) {
 }
 
 // build/references/orca/src/main/codex/history/rollouts/codex-rollout-item-projection.ts
-var import_node_path49 = require("node:path");
+var import_node_path50 = require("node:path");
 
 // build/references/orca/src/shared/file-links/file-uri-path.ts
 var WINDOWS_DRIVE_PATH_PREFIX = /^\/[A-Za-z]:\//;
 var UNC_PATH_PREFIX = /^(?:\\\\|\/\/)([^\\/]+)[\\/]+([^\\/]+)(?:[\\/](.*))?$/;
-function encodePathSegments(path2) {
-  return path2.split("/").map((segment, index) => {
+function encodePathSegments(path3) {
+  return path3.split("/").map((segment, index) => {
     if (index === 0 && /^[A-Za-z]:$/.test(segment)) {
       return segment;
     }
@@ -38114,20 +38203,20 @@ function filesystemPath(value) {
     return value;
   }
 }
-function readPath(path2, cwd) {
+function readPath(path3, cwd) {
   if (typeof cwd !== "string") {
     return null;
   }
   try {
     const base = cwd.startsWith("file:") ? fileUriToFilesystemPath(new URL(cwd)) : cwd;
-    if (!base || path2.includes("\0")) {
+    if (!base || path3.includes("\0")) {
       return null;
     }
-    const paths = isWindowsAbsolutePathLike(base) ? import_node_path49.win32 : import_node_path49.posix;
-    if (paths === import_node_path49.win32 && /^[A-Za-z]:(?![\\/])/.test(path2) && path2.slice(0, 2).toLowerCase() !== base.slice(0, 2).toLowerCase()) {
+    const paths = isWindowsAbsolutePathLike(base) ? import_node_path50.win32 : import_node_path50.posix;
+    if (paths === import_node_path50.win32 && /^[A-Za-z]:(?![\\/])/.test(path3) && path3.slice(0, 2).toLowerCase() !== base.slice(0, 2).toLowerCase()) {
       return null;
     }
-    return fileUriToFilesystemPath(new URL(filesystemPathToFileUri(paths.resolve(base, path2))));
+    return fileUriToFilesystemPath(new URL(filesystemPathToFileUri(paths.resolve(base, path3))));
   } catch {
     return null;
   }
@@ -38137,8 +38226,8 @@ function commandActions(value, cwd) {
     const action = readRecord(raw);
     const command = typeof action.cmd === "string" ? redactCodexCommand(action.cmd) : "";
     if (action.type === "read") {
-      const path2 = typeof action.path === "string" ? readPath(action.path, cwd) : null;
-      return path2 === null ? [] : [{ type: "read", command, name: action.name, path: path2 }];
+      const path3 = typeof action.path === "string" ? readPath(action.path, cwd) : null;
+      return path3 === null ? [] : [{ type: "read", command, name: action.name, path: path3 }];
     }
     if (action.type === "search") {
       return [
@@ -38190,11 +38279,11 @@ function codexRolloutItem(value) {
     item.aggregatedOutput = raw.aggregated_output || void 0;
     delete item.parsed_cmd;
   } else if (type === "fileChange" && !Array.isArray(raw.changes)) {
-    item.changes = Object.entries(readRecord(raw.changes)).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([path2, value2]) => {
+    item.changes = Object.entries(readRecord(raw.changes)).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([path3, value2]) => {
       const change = readRecord(value2);
       const diff = change.unified_diff ?? change.content ?? "";
       return {
-        path: path2,
+        path: path3,
         kind: {
           type: change.type,
           ...change.move_path == null ? {} : { movePath: change.move_path }
@@ -38746,7 +38835,7 @@ function isOmpWrittenRecord(record4) {
 }
 
 // build/references/orca/src/main/ai-vault/scanners/session-scanner-graph-parsers.ts
-var import_node_path50 = require("node:path");
+var import_node_path51 = require("node:path");
 var import_node_readline7 = require("node:readline");
 async function parseRovoSessionFile(file2, platform = process.platform, messages, signal) {
   const parsed = JSON.parse(
@@ -38759,7 +38848,7 @@ async function parseRovoSessionFile(file2, platform = process.platform, messages
   const accumulator = createAccumulator({
     agent: "rovo",
     file: file2,
-    sessionId: (0, import_node_path50.basename)((0, import_node_path50.dirname)(file2.path)),
+    sessionId: (0, import_node_path51.basename)((0, import_node_path51.dirname)(file2.path)),
     messages
   });
   accumulator.title = firstString(metadata, ["title", "name", "summary"]);
@@ -39228,16 +39317,16 @@ function clearSessionScopeCwdKnowledge() {
   scopeKnowledge.clear();
 }
 var SHARED_TRANSCRIPT_AGENTS = /* @__PURE__ */ new Set(["pi", "omp"]);
-function sessionParseCacheKey(agent, path2) {
+function sessionParseCacheKey(agent, path3) {
   if (!SHARED_TRANSCRIPT_AGENTS.has(agent)) {
-    return path2;
+    return path3;
   }
-  const hot = cache2.get(path2);
-  const owner = hot?.agent ?? (hot ?? peekSessionParseCacheEntry(path2))?.session?.agent;
-  return owner === void 0 || owner === agent ? path2 : `${path2}#${agent}`;
+  const hot = cache2.get(path3);
+  const owner = hot?.agent ?? (hot ?? peekSessionParseCacheEntry(path3))?.session?.agent;
+  return owner === void 0 || owner === agent ? path3 : `${path3}#${agent}`;
 }
-function invalidateSessionParseCacheEntry(path2) {
-  for (const key of [path2, ...[...SHARED_TRANSCRIPT_AGENTS].map((agent) => `${path2}#${agent}`)]) {
+function invalidateSessionParseCacheEntry(path3) {
+  for (const key of [path3, ...[...SHARED_TRANSCRIPT_AGENTS].map((agent) => `${path3}#${agent}`)]) {
     unlistedPaths.delete(key);
     resumePaths.delete(key);
     cache2.delete(key);
@@ -39246,70 +39335,70 @@ function invalidateSessionParseCacheEntry(path2) {
     coldTier?.deleted(key);
   }
 }
-function noteSessionParseCacheListed(path2) {
-  listedPaths.add(path2);
-  unlistedPaths.delete(path2);
+function noteSessionParseCacheListed(path3) {
+  listedPaths.add(path3);
+  unlistedPaths.delete(path3);
 }
-function getSessionParseCacheEntry(path2) {
-  const entry = cache2.get(path2);
-  if (entry !== void 0 || coldTier === null || scopeKnowledge.get(path2) === "unresolved") {
+function getSessionParseCacheEntry(path3) {
+  const entry = cache2.get(path3);
+  if (entry !== void 0 || coldTier === null || scopeKnowledge.get(path3) === "unresolved") {
     return entry;
   }
-  const persisted = coldTier.read(path2);
+  const persisted = coldTier.read(path3);
   if (persisted === void 0) {
     return void 0;
   }
   const restored = { ...persisted, resume: null };
-  placeRow(path2, restored);
+  placeRow(path3, restored);
   return restored;
 }
-function peekSessionParseCacheEntry(path2) {
-  return cache2.get(path2) ?? (scopeKnowledge.get(path2) === "unresolved" ? void 0 : coldTier?.read(path2));
+function peekSessionParseCacheEntry(path3) {
+  return cache2.get(path3) ?? (scopeKnowledge.get(path3) === "unresolved" ? void 0 : coldTier?.read(path3));
 }
 function lookupSessionScopeCwds(paths) {
-  const cold = paths.filter((path2) => !cache2.has(path2));
+  const cold = paths.filter((path3) => !cache2.has(path3));
   const stored = coldTier === null || cold.length === 0 ? { found: /* @__PURE__ */ new Map(), parsed: true, read: true } : coldTier.readScopeCwds?.(cold);
-  for (const path2 of paths) {
-    const row = stored?.found.get(path2);
+  for (const path3 of paths) {
+    const row = stored?.found.get(path3);
     const parsed = row?.parsed ?? (stored?.parsed ? "absent" : "unresolved");
-    scopeKnowledge.set(path2, cache2.has(path2) ? "changed" : parsed);
+    scopeKnowledge.set(path3, cache2.has(path3) ? "changed" : parsed);
     const read = row?.read;
-    if (read && !readScopeCwds.has(path2)) {
-      readScopeCwds.set(path2, read);
+    if (read && !readScopeCwds.has(path3)) {
+      readScopeCwds.set(path3, read);
     }
   }
 }
-function resolveSessionScopeCwd(path2, matches) {
-  const hot = cache2.get(path2);
-  let parsed = hot ? scopeCwdStampOf(hot) : scopeKnowledge.get(path2);
+function resolveSessionScopeCwd(path3, matches) {
+  const hot = cache2.get(path3);
+  let parsed = hot ? scopeCwdStampOf(hot) : scopeKnowledge.get(path3);
   if (parsed === "changed") {
-    const stored = coldTier?.readScopeCwds?.([path2]).found.get(path2);
+    const stored = coldTier?.readScopeCwds?.([path3]).found.get(path3);
     parsed = stored?.parsed ?? "unresolved";
-    scopeKnowledge.set(path2, parsed);
-    if (stored?.read && !readScopeCwds.has(path2)) {
-      readScopeCwds.set(path2, stored.read);
+    scopeKnowledge.set(path3, parsed);
+    if (stored?.read && !readScopeCwds.has(path3)) {
+      readScopeCwds.set(path3, stored.read);
     }
   }
   if (parsed === void 0 || parsed === "unresolved") {
-    scopeKnowledge.set(path2, "unresolved");
+    scopeKnowledge.set(path3, "unresolved");
     return "parse";
   }
-  for (const stamp2 of [typeof parsed === "object" ? parsed : void 0, readScopeCwds.get(path2)]) {
+  for (const stamp2 of [typeof parsed === "object" ? parsed : void 0, readScopeCwds.get(path3)]) {
     if (stamp2 && matches(stamp2)) {
       return { cwd: stamp2.cwd };
     }
   }
   return "read";
 }
-function storeSessionScopeCwd(path2, stamp2) {
-  readScopeCwds.set(path2, stamp2);
-  coldTier?.storedScopeCwd?.(path2, stamp2);
+function storeSessionScopeCwd(path3, stamp2) {
+  readScopeCwds.set(path3, stamp2);
+  coldTier?.storedScopeCwd?.(path3, stamp2);
 }
 function pruneSessionScopeCwds(discoveredPaths) {
   for (const map2 of [readScopeCwds, scopeKnowledge]) {
-    for (const path2 of map2.keys()) {
-      if (!discoveredPaths.has(path2)) {
-        map2.delete(path2);
+    for (const path3 of map2.keys()) {
+      if (!discoveredPaths.has(path3)) {
+        map2.delete(path3);
       }
     }
   }
@@ -39323,16 +39412,16 @@ function scopeCwdStampOf(entry) {
     ...entry.sidecar === void 0 ? {} : { sidecar: entry.sidecar }
   };
 }
-function storeSessionParseCacheEntry(path2, entry) {
+function storeSessionParseCacheEntry(path3, entry) {
   entry = { ...entry, skippedRecords: entry.resume?.skippedRecords ?? entry.skippedRecords ?? [] };
-  if (scopeKnowledge.has(path2)) {
-    scopeKnowledge.set(path2, "changed");
+  if (scopeKnowledge.has(path3)) {
+    scopeKnowledge.set(path3, "changed");
   }
-  const previous = cache2.get(path2);
+  const previous = cache2.get(path3);
   const changed = previous === void 0 || previous.mtimeMs !== entry.mtimeMs || previous.sizeBytes !== entry.sizeBytes || previous.platform !== entry.platform || previous.session !== entry.session || previous.skippedRecords !== entry.skippedRecords || !sameSidecar(previous.sidecar, entry.sidecar);
-  placeRow(path2, entry);
+  placeRow(path3, entry);
   if (changed) {
-    coldTier?.stored(path2, {
+    coldTier?.stored(path3, {
       mtimeMs: entry.mtimeMs,
       sizeBytes: entry.sizeBytes,
       platform: entry.platform,
@@ -39342,16 +39431,16 @@ function storeSessionParseCacheEntry(path2, entry) {
     });
   }
 }
-function placeRow(path2, entry) {
-  cache2.delete(path2);
-  cache2.set(path2, entry);
-  resumePaths.delete(path2);
-  if (!listedPaths.has(path2)) {
-    unlistedPaths.add(path2);
+function placeRow(path3, entry) {
+  cache2.delete(path3);
+  cache2.set(path3, entry);
+  resumePaths.delete(path3);
+  if (!listedPaths.has(path3)) {
+    unlistedPaths.add(path3);
     trimOldestTranscripts(unlistedPaths, MAX_UNLISTED_ENTRIES, dropRow);
   }
-  if (entry.resume !== null && cache2.has(path2)) {
-    resumePaths.add(path2);
+  if (entry.resume !== null && cache2.has(path3)) {
+    resumePaths.add(path3);
     trimOldestTranscripts(resumePaths, MAX_RESUME_ENTRIES, dropResumePoint);
   }
 }
@@ -39360,19 +39449,19 @@ function trimOldestTranscripts(paths, max, drop) {
     return;
   }
   const oldest = [...paths].sort((left, right) => (cache2.get(left)?.mtimeMs ?? 0) - (cache2.get(right)?.mtimeMs ?? 0)).slice(0, paths.size - max + Math.floor(max / 10));
-  for (const path2 of oldest) {
-    paths.delete(path2);
-    drop(path2);
+  for (const path3 of oldest) {
+    paths.delete(path3);
+    drop(path3);
   }
 }
-function dropRow(path2) {
-  resumePaths.delete(path2);
-  cache2.delete(path2);
+function dropRow(path3) {
+  resumePaths.delete(path3);
+  cache2.delete(path3);
 }
-function dropResumePoint(path2) {
-  const entry = cache2.get(path2);
+function dropResumePoint(path3) {
+  const entry = cache2.get(path3);
   if (entry?.resume) {
-    cache2.set(path2, { ...entry, resume: null });
+    cache2.set(path3, { ...entry, resume: null });
   }
 }
 function sameSidecar(left, right) {
@@ -39729,9 +39818,9 @@ function kimiUsageTotal(value, usageScope) {
 }
 
 // build/references/orca/src/main/ai-vault/scanners/muse/session-scanner-muse-paths.ts
-var import_node_path51 = require("node:path");
+var import_node_path52 = require("node:path");
 function museSessionIdFromFilePath(filePath) {
-  return (0, import_node_path51.basename)((0, import_node_path51.dirname)(filePath));
+  return (0, import_node_path52.basename)((0, import_node_path52.dirname)(filePath));
 }
 
 // build/references/orca/src/main/ai-vault/scanners/muse/session-scanner-muse-parser.ts
@@ -40156,8 +40245,8 @@ var TranscriptMessageChannel = class {
 
 // build/references/orca/src/main/ai-vault/transcripts/session-transcript-reader.ts
 var NEWLINE_BYTE2 = 10;
-function requestWholeTranscriptRead(path2) {
-  invalidateSessionParseCacheEntry(path2);
+function requestWholeTranscriptRead(path3) {
+  invalidateSessionParseCacheEntry(path3);
 }
 async function readResumableTranscript(args) {
   const { file: file2 } = args.candidate;
@@ -40299,10 +40388,10 @@ async function readWholeTranscript(args) {
 function nonEmpty(offsets) {
   return offsets.size > 0 ? offsets : void 0;
 }
-async function endsWithNewlineAt(path2, offset, signal) {
+async function endsWithNewlineAt(path3, offset, signal) {
   try {
     const slice = await waitForAiVaultScan(
-      readTranscriptSlice(path2, offset - 1, 1, "scan", signal),
+      readTranscriptSlice(path3, offset - 1, 1, "scan", signal),
       signal
     );
     return slice.length === 1 && slice[0] === NEWLINE_BYTE2;
@@ -40545,9 +40634,9 @@ async function runSessionSearchIndexPass(store, candidates, options) {
       if (!acceptsReads()) {
         break;
       }
-      const path2 = candidate.file.path;
-      const row = options.rows.get(path2);
-      const cursor = row ? store.indexedFile(path2, fileIdentity(candidate.file)) : null;
+      const path3 = candidate.file.path;
+      const row = options.rows.get(path3);
+      const cursor = row ? store.indexedFile(path3, fileIdentity(candidate.file)) : null;
       const decision = sessionSearchReadDecision({ candidate, row, cursor, cutoffMs });
       if (decision === "skip") {
         if ((cutoffMs === null || candidate.file.mtimeMs >= cutoffMs) && row?.state === "current" && cursor !== null) {
@@ -40664,8 +40753,8 @@ async function runSessionSearchPass(args) {
       });
       outOfTime = read.outOfTime;
       left = read.left;
-      for (const path2 of read.retired) {
-        rows.delete(path2);
+      for (const path3 of read.retired) {
+        rows.delete(path3);
       }
     } catch (error62) {
       if (!signal?.aborted) {
@@ -40952,7 +41041,7 @@ function sessionAliasBeats(candidate, best) {
     if (candidate.messageCount > 0 !== best.messageCount > 0) {
       return candidate.messageCount > 0;
     }
-    const full = (path2) => path2.split(/[\\/]+/).at(-1) === "transcript_full.jsonl";
+    const full = (path3) => path3.split(/[\\/]+/).at(-1) === "transcript_full.jsonl";
     if (full(candidate.filePath) !== full(best.filePath)) {
       return full(candidate.filePath);
     }
@@ -41068,7 +41157,7 @@ var ScannedSessionCollection = class {
 };
 
 // build/references/orca/src/main/ai-vault/scanners/antigravity/session-scanner-antigravity-metadata.ts
-var import_node_url3 = require("node:url");
+var import_node_url4 = require("node:url");
 var ANTIGRAVITY_INDEX_MAX_BYTES = 4 * 1024 * 1024;
 var MAX_INDEX_ENTRIES = 1e4;
 function isRecord2(value) {
@@ -41084,14 +41173,14 @@ function entries(value) {
 function parse4(content) {
   return content && Buffer.byteLength(content) <= ANTIGRAVITY_INDEX_MAX_BYTES ? parseJsonObject(content) : null;
 }
-function unique(map2, id, path2) {
-  if (!id || id.length > 512 || path2 !== null && (!path2 || path2.length > 4096)) {
+function unique(map2, id, path3) {
+  if (!id || id.length > 512 || path3 !== null && (!path3 || path3.length > 4096)) {
     return;
   }
-  if (map2.has(id) && map2.get(id) !== path2) {
+  if (map2.has(id) && map2.get(id) !== path3) {
     map2.set(id, null);
   } else if (!map2.has(id)) {
-    map2.set(id, path2);
+    map2.set(id, path3);
   }
 }
 function antigravityCachePath(historyPath, fileName) {
@@ -41111,18 +41200,18 @@ function antigravityMetadataWorkspaces(contents) {
     }
   }
   const paths = /* @__PURE__ */ new Map();
-  for (const [path2, id] of entries(parse4(contents.lastConversations))) {
-    if (typeof id === "string" && /^(?:[/\\]|[A-Za-z]:[/\\])/.test(path2)) {
-      unique(paths, id, path2);
+  for (const [path3, id] of entries(parse4(contents.lastConversations))) {
+    if (typeof id === "string" && /^(?:[/\\]|[A-Za-z]:[/\\])/.test(path3)) {
+      unique(paths, id, path3);
     }
   }
   const workspaceUriPathById = /* @__PURE__ */ new Map();
   for (const [id, value] of entries(parse4(contents.metadata)?.conversations)) {
     const summary = record3(record3(value)?.summary);
     const projectId = summary?.ProjectID;
-    const path2 = typeof projectId === "string" ? projectPaths.get(projectId) : void 0;
-    if (path2 !== void 0) {
-      unique(paths, id, path2);
+    const path3 = typeof projectId === "string" ? projectPaths.get(projectId) : void 0;
+    if (path3 !== void 0) {
+      unique(paths, id, path3);
     }
     const uriPath = soleWorkspacePath(summary?.WorkspaceURIs);
     if (uriPath !== void 0) {
@@ -41141,7 +41230,7 @@ function soleWorkspacePath(uris) {
       return void 0;
     }
     const windows = url2.host !== "" || /^\/[A-Za-z](?::|%3[Aa])(?:\/|$)/.test(url2.pathname);
-    return (0, import_node_url3.fileURLToPath)(url2, { windows });
+    return (0, import_node_url4.fileURLToPath)(url2, { windows });
   } catch {
     return void 0;
   }
@@ -41189,7 +41278,7 @@ function validateSize(size, maxBytes) {
 }
 async function readNodeFileWithinLimit(filePath, maxBytes, options = {}) {
   options.signal?.throwIfAborted();
-  if (options.regularFileOnly && !(await stat4(filePath)).isFile()) {
+  if (options.regularFileOnly && !(await stat5(filePath)).isFile()) {
     throw new NodeFileNotRegularError();
   }
   options.signal?.throwIfAborted();
@@ -41270,22 +41359,22 @@ async function readNodeFileHandleWithinLimit(handle, maxBytes, options = {}) {
 
 // build/references/orca/src/main/ai-vault/scanners/antigravity/session-scanner-antigravity-history.ts
 var HISTORY_MATCH_WINDOW_MS = 2e3;
-async function readLocalAntigravityHistory(path2, signal) {
+async function readLocalAntigravityHistory(path3, signal) {
   try {
     throwIfAiVaultScanCancelled(signal);
-    if (!isWslUncPath(path2)) {
-      const read = await readNodeFileWithinLimit(path2, ANTIGRAVITY_INDEX_MAX_BYTES, {
+    if (!isWslUncPath(path3)) {
+      const read = await readNodeFileWithinLimit(path3, ANTIGRAVITY_INDEX_MAX_BYTES, {
         regularFileOnly: true,
         signal
       });
       return read.buffer.toString("utf8");
     }
-    const stats = await wslGatedStat(path2, "scan", signal);
+    const stats = await wslGatedStat(path3, "scan", signal);
     if (!stats.isFile() || stats.size > ANTIGRAVITY_INDEX_MAX_BYTES) {
       return null;
     }
     const input2 = openTranscriptReadStream(
-      path2,
+      path3,
       { end: ANTIGRAVITY_INDEX_MAX_BYTES },
       "scan",
       signal
@@ -41334,10 +41423,10 @@ function createAntigravityWorkspaceResolver(readHistory) {
             projects: projects ?? null,
             lastConversations: lastConversations ?? null
           });
-          for (const [id, path2] of paths) {
+          for (const [id, path3] of paths) {
             if (!index2.byId.has(id)) {
-              index2.byId.set(id, path2);
-            } else if (index2.byId.get(id) !== path2) {
+              index2.byId.set(id, path3);
+            } else if (index2.byId.get(id) !== path3) {
               index2.byId.set(id, null);
             }
           }
@@ -41594,19 +41683,19 @@ function withSessionExecutionHost(session, executionHostId) {
 }
 
 // build/references/orca/src/main/ai-vault/scope/session-scanner-scope-inventory.ts
-var import_node_path53 = require("node:path");
+var import_node_path54 = require("node:path");
 
 // build/references/orca/src/main/ai-vault/scope/session-scanner-scope-discovery.ts
 var import_node_readline12 = require("node:readline");
-var import_node_path52 = require("node:path");
+var import_node_path53 = require("node:path");
 var REPRESENTATIVE_CWD_LINE_LIMIT = 200;
 var REPRESENTATIVE_FILE_LIMIT = 3;
 var TRANSCRIPT_EXTENSIONS = /* @__PURE__ */ new Set([".jsonl"]);
 var PROJECT_DIR_CWD_CACHE_MAX = 2048;
 var projectDirCwdCache = /* @__PURE__ */ new Map();
-function recordRefusal(issues, path2, error62, agent) {
+function recordRefusal(issues, path3, error62, agent) {
   if (!isMissingTranscriptPathError(error62)) {
-    issues({ agent, path: path2, ...scanIssueTextFromError(error62) }, error62);
+    issues({ agent, path: path3, ...scanIssueTextFromError(error62) }, error62);
   }
 }
 async function cachedProjectDirCwd(projectDir, issues, agent, signal) {
@@ -41631,9 +41720,9 @@ async function cachedProjectDirCwd(projectDir, issues, agent, signal) {
 function cwdBucketScopePrefixes(layout, scopePaths) {
   const prefixes = /* @__PURE__ */ new Set();
   for (const scopePath of scopePaths) {
-    for (const candidate of scopePathCandidates(scopePath).flatMap((path2) => [
-      path2,
-      path2.normalize("NFD")
+    for (const candidate of scopePathCandidates(scopePath).flatMap((path3) => [
+      path3,
+      path3.normalize("NFD")
     ])) {
       for (const prefix of layout.encodeScopePrefixes(candidate)) {
         prefixes.add(prefix.toLowerCase());
@@ -41662,7 +41751,7 @@ async function listProjectDirs(layout, rootDir, scopeProjectPrefixes, issues, si
   }
   return entries2.filter(
     (entry) => entry.isDirectory() && layout.isDirInScope(entry.name.toLowerCase(), scopeProjectPrefixes)
-  ).map((entry) => (0, import_node_path52.join)(rootDir, entry.name));
+  ).map((entry) => (0, import_node_path53.join)(rootDir, entry.name));
 }
 async function readProjectDirCwd(projectDir, issues, agent, signal) {
   const files = await newestTranscriptsInDir(projectDir, issues, agent, signal);
@@ -41690,18 +41779,18 @@ async function newestTranscriptsInDir(projectDir, issues, agent, signal) {
       await yieldToEventLoop3();
     }
     throwIfAiVaultScanCancelled(signal);
-    if (!entry.isFile() || !TRANSCRIPT_EXTENSIONS.has((0, import_node_path52.extname)(entry.name).toLowerCase())) {
+    if (!entry.isFile() || !TRANSCRIPT_EXTENSIONS.has((0, import_node_path53.extname)(entry.name).toLowerCase())) {
       continue;
     }
-    const path2 = (0, import_node_path52.join)(projectDir, entry.name);
+    const path3 = (0, import_node_path53.join)(projectDir, entry.name);
     try {
       addBoundedPath(newest, REPRESENTATIVE_FILE_LIMIT, {
-        path: path2,
-        mtimeMs: (await wslGatedStat(path2, "scan", signal)).mtimeMs
+        path: path3,
+        mtimeMs: (await wslGatedStat(path3, "scan", signal)).mtimeMs
       });
     } catch (err) {
       throwIfAiVaultScanCancelled(signal);
-      recordRefusal(issues, path2, err, agent);
+      recordRefusal(issues, path3, err, agent);
     }
   }
   return newest.sort((left, right) => right.mtimeMs - left.mtimeMs).map((value) => value.path);
@@ -41733,40 +41822,40 @@ async function readFirstCwd(filePath, issues, agent, signal) {
   return null;
 }
 async function collectBucketFiles(args) {
-  for (const [index, path2] of args.paths.entries()) {
+  for (const [index, path3] of args.paths.entries()) {
     if (index % 256 === 0) {
       await yieldToEventLoop3();
     }
     throwIfAiVaultScanCancelled(args.signal);
-    if (args.collected.has(path2) || args.unknown?.has(path2) || args.excludedFilePaths.has(path2)) {
+    if (args.collected.has(path3) || args.unknown?.has(path3) || args.excludedFilePaths.has(path3)) {
       continue;
     }
     try {
       let collected = args.collected;
       if (args.inScope) {
-        const cwd = await readFirstCwd(path2, args.issues, args.agent, args.signal);
+        const cwd = await readFirstCwd(path3, args.issues, args.agent, args.signal);
         if (cwd === null && args.unknown) {
           collected = args.unknown;
-        } else if (!args.inScope(cwd, path2)) {
+        } else if (!args.inScope(cwd, path3)) {
           continue;
         }
       }
-      const fileStat = await wslGatedStat(path2, "scan", args.signal);
+      const fileStat = await wslGatedStat(path3, "scan", args.signal);
       throwIfAiVaultScanCancelled(args.signal);
       noteAiVaultScanFileFound(args.signal, args.agent, {
-        path: path2,
+        path: path3,
         dev: fileStat.dev,
         ino: fileStat.ino
       });
       addBoundedFile(collected, args.limit, {
-        path: path2,
+        path: path3,
         mtimeMs: fileStat.mtimeMs,
         modifiedAt: fileStat.mtime.toISOString(),
         sizeBytes: fileStat.size
       });
     } catch (err) {
       throwIfAiVaultScanCancelled(args.signal);
-      args.issues({ agent: args.agent, path: path2, ...scanIssueTextFromError(err) });
+      args.issues({ agent: args.agent, path: path3, ...scanIssueTextFromError(err) });
     }
   }
 }
@@ -41859,8 +41948,8 @@ async function inventoryCwdBucketFiles(layout, args, issueLimit = SCAN_ISSUE_LIM
           const entries2 = await wslGatedReaddir(directory, "scan", args.signal);
           for (const entry of entries2) {
             await yieldScanInventory(index++, args.signal);
-            if (entry.isFile() && TRANSCRIPT_EXTENSIONS2.has((0, import_node_path53.extname)(entry.name).toLowerCase())) {
-              paths.push((0, import_node_path53.join)(directory, entry.name));
+            if (entry.isFile() && TRANSCRIPT_EXTENSIONS2.has((0, import_node_path54.extname)(entry.name).toLowerCase())) {
+              paths.push((0, import_node_path54.join)(directory, entry.name));
             }
           }
         } catch (err) {
@@ -41931,10 +42020,10 @@ async function scanInScopeSessions(args) {
     });
     const selected = new Set(files.map((file2) => file2.path));
     let index = 0;
-    for (const path2 of workload?.bucketPaths(inventory.layout.agent) ?? []) {
+    for (const path3 of workload?.bucketPaths(inventory.layout.agent) ?? []) {
       await yieldScanInventory(index++, args.options.signal);
-      if (!selected.has(path2)) {
-        workload?.settlePath(inventory.layout.agent, path2, "bucket", false);
+      if (!selected.has(path3)) {
+        workload?.settlePath(inventory.layout.agent, path3, "bucket", false);
       }
     }
     for (const file2 of files) {
@@ -42065,9 +42154,9 @@ async function prepareScopeScan(args) {
     inventories.push(inventory);
     if (workload) {
       for (const { paths } of inventory.directories) {
-        for (const path2 of paths) {
+        for (const path3 of paths) {
           await yieldScanInventory(index++, args.options.signal);
-          workload.registerPath(source.layout.agent, path2, "bucket");
+          workload.registerPath(source.layout.agent, path3, "bucket");
         }
       }
     }
@@ -42131,7 +42220,7 @@ async function scanAiVaultSessionStores(options) {
         const issues = [];
         const parseStats = createSessionParseStats();
         const antigravityWorkspaceResolver = createAntigravityWorkspaceResolver(
-          (path2) => readLocalAntigravityHistory(path2, options.signal)
+          (path3) => readLocalAntigravityHistory(path3, options.signal)
         );
         throwIfAiVaultScanCancelled(options.signal);
         const discoveries = await discoverAiVaultSessionSources({
@@ -42315,7 +42404,7 @@ async function fileWithMtimeForPath(filePath, agent) {
 }
 
 // build/references/orca/src/main/ai-vault/scanners/claude/session-scanner-claude-subagents.ts
-var import_node_path54 = require("node:path");
+var import_node_path55 = require("node:path");
 var import_node_readline13 = require("node:readline");
 
 // build/references/orca/src/shared/agent-hook-listener/providers/claude/background-tasks/claude-task-notification-text.ts
@@ -42377,7 +42466,7 @@ async function listClaudeSubagentSessions(args) {
     const batchResults = await Promise.all(
       batch.map(
         (name) => parseSubagentTranscript({
-          filePath: (0, import_node_path54.join)(subagentsDir, name),
+          filePath: (0, import_node_path55.join)(subagentsDir, name),
           agentId: subagentIdFromFileName(name),
           parentSessionId,
           statusByAgentId,
@@ -42395,7 +42484,7 @@ async function listClaudeSubagentSessions(args) {
   };
 }
 function subagentIdFromFileName(name) {
-  return (0, import_node_path54.basename)(name, (0, import_node_path54.extname)(name)).slice(SUBAGENT_TRANSCRIPT_PREFIX.length);
+  return (0, import_node_path55.basename)(name, (0, import_node_path55.extname)(name)).slice(SUBAGENT_TRANSCRIPT_PREFIX.length);
 }
 async function parseSubagentTranscript(args) {
   try {
@@ -42507,7 +42596,7 @@ function taskNotificationBlockText(block) {
   return extractString(record4?.text) ?? extractString(record4?.content) ?? "";
 }
 async function readSubagentMeta(transcriptPath) {
-  const metaPath = `${transcriptPath.slice(0, -(0, import_node_path54.extname)(transcriptPath).length)}.meta.json`;
+  const metaPath = `${transcriptPath.slice(0, -(0, import_node_path55.extname)(transcriptPath).length)}.meta.json`;
   try {
     const raw = await wslGatedReadFile(metaPath, "utf-8", SUBAGENT_FS_PRIORITY);
     const record4 = asRecord(JSON.parse(raw));
@@ -42521,7 +42610,7 @@ async function readSubagentMeta(transcriptPath) {
 }
 
 // build/references/orca/src/main/ai-vault/scanners/omp/session-scanner-omp-subagent-listing.ts
-var import_node_path55 = require("node:path");
+var import_node_path56 = require("node:path");
 var OMP_SUBAGENT_PARSE_CONCURRENCY = 8;
 var OMP_SUBAGENT_FS_PRIORITY = "scan";
 async function listOmpSubagentSessions(args) {
@@ -42562,7 +42651,7 @@ async function listOmpSubagentSessions(args) {
   };
 }
 async function parseOmpSubagentTranscript(args) {
-  const filePath = (0, import_node_path55.join)(args.artifactDir, args.name);
+  const filePath = (0, import_node_path56.join)(args.artifactDir, args.name);
   try {
     const fileStat = await wslGatedStat(filePath, OMP_SUBAGENT_FS_PRIORITY);
     const session = await parseMessageGraphSessionFile(
@@ -42576,7 +42665,7 @@ async function parseOmpSubagentTranscript(args) {
     return {
       ...session,
       // The filename is the coordinator-assigned task label, preferable to the raw prompt fallback.
-      title: (0, import_node_path55.basename)(args.name, (0, import_node_path55.extname)(args.name)),
+      title: (0, import_node_path56.basename)(args.name, (0, import_node_path56.extname)(args.name)),
       subagent: {
         parentSessionId: args.parentSessionId,
         agentType: null,
@@ -42606,6 +42695,7 @@ function listLocalAiVaultSubagentSessions(request) {
   SessionSearchDirectoryListings,
   SessionSearchEngine,
   SessionSearchStore,
+  admitWslTranscriptPath,
   aiVaultSessionInScope,
   aiVaultSessionLogFilePath,
   buildAiVaultResumeCommand,
@@ -42626,5 +42716,6 @@ function listLocalAiVaultSubagentSessions(request) {
   runSessionSearchPass,
   scanAiVaultSessions,
   splitAiVaultSearchQuery,
-  splitOpenCodeSqliteCandidate
+  splitOpenCodeSqliteCandidate,
+  wslGatedStat
 });

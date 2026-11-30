@@ -8,9 +8,11 @@ A secure local-PC bridge for Project Constellation. It exposes a deliberately sm
 - Legacy `2025-11-25` initialization for stdio clients.
 - Stable tool IDs: `pc.status`, `fs.stat`, `fs.list`, `fs.read_text`, `pc.run_allowed`.
 - Filesystem confinement to configured roots using resolved real paths, including symlink-escape protection.
-- Bounded directory listings and file reads.
+- Configurable directory and file bounds, with explicit truncation metadata.
 - Command execution only through administrator/user-defined command IDs; arbitrary command strings are rejected.
 - HTTP mode binds to `127.0.0.1` by default and requires a >=32-character bearer token.
+- Both transports reject requests above 2 MiB of received bytes and remain available for subsequent valid requests.
+- Fixed commands have bounded deadlines and independently capped stdout/stderr; timeout cleanup captures Linux descendants, handles the Windows process tree, and has an explicit process-group fallback on other POSIX systems.
 - Structured stderr audit events; stdout remains protocol-only in stdio mode.
 - Windows installer can register persistent HTTP mode as a per-user logon Scheduled Task.
 
@@ -69,6 +71,38 @@ Edit:
 
 There is intentionally no `shell` field and no user-supplied command line in `pc.run_allowed`.
 
+An explicit `"commands": {}` disables every command, including the defaults. An
+explicit `"roots": []` disables filesystem access. Invalid permission maps or
+path lists fail startup; they do not silently restore default access. Tool calls
+reject unexpected arguments, so a caller cannot replace a configured executable,
+add shell flags, or supply a different argument list.
+
+`maxListEntries` accepts 1–10,000 (default 500), `maxReadBytes` accepts 1–1,048,576
+(default 1 MiB), and `commandTimeoutMs` accepts 100–60,000 milliseconds (default
+15 seconds). A fixed command may set its own `timeoutMs` within the same range.
+`tools/list` reports the configured file and directory limits. A file read is a
+UTF-8 prefix capped by source bytes; a partially cut character can appear as a
+replacement character. Its `bytesRead` and `truncated` fields describe the actual
+read.
+
+Command output retains at most 1 MiB per channel and reports `bytes` and
+`truncated` independently for stdout and stderr. Nonzero exit codes and terminating
+signals remain visible in the result. Timeouts return `PCX_COMMAND_TIMEOUT` with
+`cleanupScope`, `scopeCleanupConfirmed`, and `treeCleanupConfirmed`. Linux
+captures descendants before signaling (including children detached into another
+session), checks their kernel start times and ancestor identities before each
+signal, and confirms that the captured processes have stopped. Capture is capped
+at 8,192 processes with bounded scan, signal, and verification deadlines; its
+receipt includes `capturedProcessCount` and `processSnapshotComplete`. An earlier
+double-fork can have been reparented before a snapshot, so Linux never labels this
+evidence as whole-tree containment. Other POSIX systems explicitly report their
+process-group fallback. Windows uses the bounded `taskkill /T` helper while the
+original parent remains live.
+
+If cleanup cannot be confirmed, the result says so. The extra cleanup wait is
+capped at three seconds. Configured commands still run with the current account's
+permissions; this command runner is not an OS job or cgroup sandbox.
+
 ## Protocol examples
 
 Modern discovery:
@@ -95,7 +129,22 @@ Read bridge status:
 npm test
 ```
 
-The test suite spawns the real stdio server and verifies modern discovery, legacy initialization, stable tools, allowed file reads, outside-root denial, allowed command execution, and arbitrary-command denial.
+The suite starts the real stdio and HTTP servers with temporary, task-owned
+fixtures. Its 22 tests cover both protocol versions, configured tool bounds,
+allowed reads, symlink/junction and sibling-prefix escapes, malformed JSON,
+multibyte request limits, empty/prototype command permissions, fixed arguments,
+file and output byte limits, nonzero exits, invalid startup configuration,
+bearer authentication, aborted requests, and recovery after errors. The timeout
+tests launch real ordinary and detached descendants and verify that both
+processes stop and their heartbeats cease before testing the next MCP call.
+An additional identity regression proves that stale child or ancestor process
+IDs are rejected before a signal is sent.
+
+The required compatibility workflow executes this same suite on Linux and
+Windows. Windows fixtures use directory junctions and decoded filesystem URLs,
+so they do not require Developer Mode or symbolic-link privileges. Passing these
+fixtures establishes the tested local capabilities; it does not establish a
+remote ChatGPT connector or target-account installation.
 
 ## Trust model
 

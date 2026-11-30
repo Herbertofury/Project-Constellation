@@ -1,10 +1,12 @@
 # Project Constellation
 
-## 0.26.0 — Profile control and reliable long runs
+## 0.27.0 — Session search, native activity and durable recovery
 
-Pick an exact browser profile and provider in Agent Monitor, move through pending incidents with **N / Shift+N**, and keep your place while statuses update. Clear scope counts, distinct profile labels, focus retention and cancellation of undispatched batch actions make large agent fleets easier to manage.
+Search your agent history, inspect the original context, and resume a session in an interactive terminal. Session History brings the released Orca v1.4.284 parsers and query engine into Constellation with all 24 providers, local SQLite indexing, complete paginated results, saved searches, transcript previews and explicitly configured remote hosts. Open **Session history** or press **Ctrl+Shift+F** to enable it.
 
-This release also delivers configurable conversation closeout reserves, early warnings, durable local checkpoints and explicitly enabled scoped GitHub/Drive approval automation. Checkpoint concurrency and navigation races are repaired. The Rust hub shares immutable wire snapshots, while the browser bridge removes repeated Unicode allocations and fleet lookups. Source-bound performance reports retain full workload and latency evidence.
+The native Windows Activity Center keeps browser work visible from the taskbar. Durable approval and scheduled-recovery journals prevent repeated actions across lost acknowledgements, reloads and wording changes. Hidden-file capture preserves retryability; failed, cancelled, incomplete, waiting and completed runs remain distinct. The optional Task Recovery companion ships separately and starts paused.
+
+Source packaging now produces identical complete ZIPs with a measured 4.61× median speedup on the recorded corpus. [Release notes](docs/v0.27.0-release-notes.md), [session parity](docs/SESSION-HISTORY-PARITY-0.27.0.md) and [performance evidence](docs/SOURCE-PACKAGING-PERFORMANCE-0.27.0.json) describe the actual behavior and limits.
 
 The desktop runs Electron 45.5.0 with electron-builder 26.18.1. Current release jobs use Node 26.13.1, Rust 1.100.1 and Playwright 1.65.2; actual packaged Windows acceptance and published hashes remain mandatory.
 
@@ -19,7 +21,7 @@ Approval Autopilot may handle recognized GitHub/Drive conversation-scoped reques
 - [Windows installation and lifecycle](docs/WINDOWS-SETUP.md)
 - [Agent Monitor guide](docs/AGENT-MONITOR.md)
 - [Computer-Link capability and source migration](docs/COMPUTER-LINK-MIGRATION.md)
-- [0.26.0 release notes](docs/v0.26.0-release-notes.md)
+- [0.27.0 release notes](docs/v0.27.0-release-notes.md)
 - [Verification and remaining acceptance](docs/MONITOR-VERIFICATION.md)
 - [Rust companion CLI](native/constellation-monitor/README.md)
 

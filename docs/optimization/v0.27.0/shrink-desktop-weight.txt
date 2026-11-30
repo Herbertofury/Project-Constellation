@@ -1,0 +1,26 @@
+›‹ shrink-anything v0.1.1
+▸ weighed desktop: 2.8 MB in 115 files
+
+  by kind
+  .cjs           2.0 MB   70%  █████████████████████          10 files
+  .mjs         407.4 KB   14%  ████                           61 files
+  .json        204.5 KB    7%  ██                             6 files
+  .js           85.8 KB    3%  █                              7 files
+  .py           44.4 KB    2%                                 3 files
+  .html         24.5 KB    1%                                 2 files
+  .md           24.0 KB    1%                                 10 files
+  .ps1          23.9 KB    1%                                 5 files
+
+  heaviest files
+      1.5 MB   53%  desktop/src/session-history/upstream/engine.cjs
+    365.6 KB   13%  desktop/src/session-history/upstream/foreign-sqlite-reader-entry.cjs
+    126.3 KB    4%  desktop/package-lock.json
+     67.6 KB    2%  desktop/src/session-history/upstream/provenance.json
+     58.7 KB    2%  desktop/electron/main.cjs
+     33.8 KB    1%  desktop/relay/relay-server.mjs
+     30.3 KB    1%  desktop/electron/chat-preload.cjs
+     29.0 KB    1%  desktop/src/tools.mjs
+     26.1 KB    1%  desktop/electron/session-history.js
+     24.0 KB    1%  desktop/tests/fixtures/orca-upstream.cjs
+
+  next: shrink-anything cut --size desktop -- <your build and test command>

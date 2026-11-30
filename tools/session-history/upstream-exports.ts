@@ -19,3 +19,5 @@ export {getHermesHome} from 'orca-source/main/hermes/hermes-default-home';
 export {splitOpenCodeSqliteCandidate,buildOpenCodeSqliteCandidatePath} from 'orca-source/shared/agent-session/lifecycle/provider-handles/opencode-sqlite-session-path';
 export {parseAgentSessionFile} from 'orca-source/main/ai-vault/parsing/session-scanner-agent-parser';
 export {aiVaultSessionLogFilePath} from 'orca-source/shared/ai-vault/session-display/ai-vault-session-log-resource';
+export {admitWslTranscriptPath} from 'orca-source/main/native-chat/transcript-filesystem/wsl-transcript-running-admission';
+export {wslGatedStat} from 'orca-source/main/native-chat/transcript-filesystem/wsl-transcript-fs-access';

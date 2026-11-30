@@ -61,7 +61,7 @@
     const value=row.kind||row.status;
     if (/^(permission_required|error|rate_limited|context_limit|waiting_for_user|completed|failed|cancelled|incomplete|queued|idle|no_visible_progress)$/.test(value)) return value;
     if (/^(auth_required|waiting|waiting-for-input|waiting_for_input|waiting-user)$/.test(value)) return 'waiting_for_user';
-    if (/^(running|working|streaming|thinking|tool-quiet)$/.test(value)) return 'running';
+    if (/^(running|working|streaming|thinking|tool-running|quiet-working|uncertain-working|tool-quiet)$/.test(value)) return 'running';
     if (/^(stalled|dead)$/.test(value)) return 'no_visible_progress';
     if (/^(complete|finished|finished-successfully)$/.test(value)) return 'completed';
     return 'idle';

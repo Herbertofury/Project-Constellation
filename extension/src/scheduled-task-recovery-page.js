@@ -58,15 +58,20 @@
     } return out;
   }
   function recoveryDomSignature(){
-    const taskState=schedule()?cardRoots().slice(0,40).map(r=>{
-      const raw=text(r).replace(/\b\d+\s+(seconds?|minutes?|hours?|days?)\s+ago\b/gi,'AGE').slice(0,700);
+    const taskState=schedule()?cardRoots().map(r=>{
+      const raw=text(r).replace(/\b\d+\s+(seconds?|minutes?|hours?|days?)\s+ago\b/gi,'AGE');
       const id=r.getAttribute('data-task-id')||r.getAttribute('data-automation-id')||'';
       const runId=r.getAttribute('data-run-id')||r.querySelector('a[href^="/c/"]')?.getAttribute('href')||'';
-      const controlLabels=controls(r).map(label).filter(x=>recoveryControl.test(x)).slice(0,8);
+      const controlLabels=controls(r).map(label).filter(x=>recoveryControl.test(x));
       return [id,runId,/needs (your )?attention|action required|follow[ -]?up/i.test(raw)?1:0,/\bpaused\b|\bdisabled\b/i.test(raw)?1:0,controlLabels.join(','),hash(raw)].join(':');
     }):[];
-    const stateControls=[...new Set(scopes().flatMap(controls).map(label).filter(x=>recoveryControl.test(x)))].slice(0,20);
-    return hash(JSON.stringify({path:location.pathname,title:norm(document.title).slice(0,160),schedule:schedule(),auth:signedOut(),challenge:challenge(),approval:approval(),draft:draft(),running:busy(),controls:stateControls,tasks:taskState}));
+    const activeScopes=scopes();
+    const stateControls=[...new Set(activeScopes.flatMap(controls).map(label).filter(x=>recoveryControl.test(x)))];
+    // Stable chrome is not progress. Include the actual current-turn output
+    // and completion evidence so streaming under an unchanged Stop control
+    // wakes verification without treating clocks, spinners or toolbars as work.
+    const output=activeScopes.map(scope=>[progress(scope),complete(scope)]);
+    return hash(JSON.stringify({path:location.pathname,title:norm(document.title).slice(0,160),schedule:schedule(),auth:signedOut(),challenge:challenge(),approval:approval(),draft:draft(),running:busy(),controls:stateControls,tasks:taskState,output}));
   }
   function emitDomChanged(){
     const signature=recoveryDomSignature();
@@ -75,7 +80,9 @@
     chrome.runtime.sendMessage({type:'PC_SCHEDULE_RECOVERY_DOM_CHANGED',signature}).catch(()=>{});
   }
   function queueDomChanged(delay=900){
-    if(domNoticeTimer)clearTimeout(domNoticeTimer);
+    // Coalesce event bursts without postponing the first observation forever
+    // while tokens continue to stream. There is no timer without a DOM/input event.
+    if(domNoticeTimer)return;
     domNoticeTimer=setTimeout(()=>{domNoticeTimer=0;emitDomChanged()},Math.max(150,Number(delay||0)));
   }
   function inspect(active=null){tokens=new Map();const tasks=cards();const snap={url:location.href,recognized:schedule(),auth:signedOut(),challenge:challenge(),approval:approval(),draft:draft(),running:false,tasks,bound:false,completed:false,ambiguous:false,action:null,progressFingerprint:''};if(!active)return snap;
@@ -95,7 +102,9 @@
   globalThis.PCXScheduleRecoveryPage={inspect,act,recoveryDomSignature};
   chrome.runtime.onMessage.addListener((m,s,r)=>{if(s.id!==chrome.runtime.id)return;if(m?.type==='PC_SCHEDULE_RECOVERY_INSPECT')r(inspect(m.active));else if(m?.type==='PC_SCHEDULE_RECOVERY_ACT'){act(m.action,m.active).then(r);return true;}});
   const mo=new MutationObserver(()=>queueDomChanged());
-  if(document.documentElement)mo.observe(document.documentElement,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['hidden','aria-hidden','disabled','aria-disabled','data-state']});
+  if(document.documentElement)mo.observe(document.documentElement,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['hidden','aria-hidden','disabled','aria-disabled','aria-label','href','data-state','data-task-status','data-task-id','data-automation-id','data-task-title','data-run-id','data-message-id','data-message-author-role']});
+  document.addEventListener('input',()=>queueDomChanged(150),true);
+  document.addEventListener('change',()=>queueDomChanged(150),true);
   addEventListener('popstate',()=>queueDomChanged(150));
   addEventListener('hashchange',()=>queueDomChanged(150));
   addEventListener('pageshow',()=>queueDomChanged(200));

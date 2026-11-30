@@ -5,14 +5,25 @@ import path from 'node:path';
 import os from 'node:os';
 import crypto from 'node:crypto';
 import {createRequire} from 'node:module';
-import {assertAllowedPath} from '../policy.mjs';
+import {parseWslPath,validateSessionRoot,materializeWslReaders,prepareWslSqliteReaders,wrapWslResumeCommand,startWslWatchers} from './wsl-runtime.mjs';
 const require=createRequire(import.meta.url);
 let engine,settings,hostId,directory,policy,shell,store,queryEngine,unregister;
 let roots={},known=new Map(),sessions=[],issues=[],scannedAt=null,refreshing=null,previousRoots,dirty=false,watchTimer=null;
-let watchers=[],watchFailures=[],closing=false;
+let watchers=[],watchFailures=[],wslReaders,wslIssues=[],closing=false;
 let progress={phase:'idle',filesIndexed:0,filesDue:0,filesFailed:0,messagesIndexed:0,sessionsByAgent:{},degradedRoots:[],lastReconcileAt:null,lastSweepCompletedAt:null,generation:0};
 const identity=session=>'session_'+crypto.createHash('sha256').update([hostId,session.agent,session.sessionId,session.filePath].join('\0')).digest('hex').slice(0,40);
-const allowed=value=>assertAllowedPath(value,policy);
+const allowed=value=>validateSessionRoot(value,policy);
+const wsl=value=>process.platform==='win32'?parseWslPath(value):null;
+async function sourceStat(value){const target=allowed(value);return wsl(target)?engine.wslGatedStat(target,'exact'):fs.stat(target);}
+function projectPath(session){const source=wsl(physicalPath(session));return source&&session.cwd?.startsWith('/')?`\\\\wsl.localhost\\${source.distro}${session.cwd.replaceAll('/','\\')}`:session.cwd;}
+async function prepareWsl(){
+  if(process.platform!=='win32')return;
+  const configured=Object.values(settings.roots||{}).flat().some(value=>parseWslPath(value));if(!configured)return;
+  wslReaders??=await materializeWslReaders(directory);
+  setEnvironmentData('constellation-session-wsl-fs-helper',wslReaders.filesystem);
+  roots.wslOpenCodeReaders=await prepareWslSqliteReaders({roots:settings.roots||{},allowedRoots:policy.allowedRoots,directory,readers:wslReaders});
+  wslIssues=roots.wslOpenCodeReaders.filter(entry=>entry.error).map(entry=>({root:`WSL: ${entry.distro}`,reason:entry.error}));
+}
 function counts(){
   if(store){const c=store.stateCounts();progress={...progress,filesIndexed:c.current,filesDue:c.due,filesFailed:c.failed,messagesIndexed:c.messages,sessionsByAgent:c.sessionsByAgent,generation:queryEngine.generation()};}
   return {...progress,enabled:settings?.enabled===true,hostId};
@@ -43,13 +54,14 @@ async function refresh(){
   if(refreshing){dirty=true;return refreshing;}
   ensureIndex();progress.phase='indexing';publish();
   refreshing=(async()=>{
+    await prepareWsl();
     const read=await engine.runSessionSearchPass({store,roots,full:true,recentPerAgent:12,previousRootsWithFiles:previousRoots,listings:new engine.SessionSearchDirectoryListings()});
     if(!read.completed)throw new Error('Session index pass did not complete');
     previousRoots=read.rootsWithFiles;
     const listing=await engine.scanAiVaultSessions({...roots,unlimited:true});
     // A proven refresh replaces the catalog; failed root details remain visible in issues.
     sessions=listing.sessions;issues=listing.issues;scannedAt=listing.scannedAt;known=new Map(sessions.map(s=>[identity(s),s]));
-    progress={...progress,phase:read.degradedRoots.length||store.stateCounts().failed?'degraded':'current',degradedRoots:[...read.degradedRoots,...watchFailures],lastReconcileAt:Date.now(),lastSweepCompletedAt:read.outOfTime?progress.lastSweepCompletedAt:Date.now(),filesDue:read.left};
+    progress={...progress,phase:read.degradedRoots.length||wslIssues.length||store.stateCounts().failed?'degraded':'current',degradedRoots:[...read.degradedRoots,...wslIssues,...watchFailures],lastReconcileAt:Date.now(),lastSweepCompletedAt:read.outOfTime?progress.lastSweepCompletedAt:Date.now(),filesDue:read.left};
     await installWatchers();publish();return counts();
   })().catch(error=>{progress={...progress,phase:'degraded',degradedRoots:[...progress.degradedRoots,{reason:String(error.message||error)}]};publish();throw error;}).finally(()=>{
     refreshing=null;
@@ -75,14 +87,19 @@ function declaredRoots(){
 async function installWatchers(){
   for(const watcher of watchers)watcher.close();watchers=[];watchFailures=[];
   if(!settings.enabled)return;
-  const groups=new Map();
+  const groups=new Map(),wslTargets=[];
   for(const target of declaredRoots()){
     let current=target;
     try{
+      if(wsl(target)){allowed(target);wslTargets.push(target);continue;}
       allowed(target);
       for(;;){try{const stat=await fs.stat(current);if(!stat.isDirectory())current=path.dirname(current);break;}catch(error){if(!['ENOENT','ENOTDIR'].includes(error.code))throw error;const parent=path.dirname(current);if(parent===current)throw error;current=parent;}}
       allowed(current);const set=groups.get(current)||new Set();set.add(path.resolve(target));groups.set(current,set);
     }catch(error){watchFailures.push({root:target,reason:`Change notifications unavailable: ${error.code||error.message}`});}
+  }
+  if(wslTargets.length&&wslReaders){
+    const watcher=await startWslWatchers({targets:[...new Set(wslTargets)],helper:wslReaders.filesystem,allowedRoots:policy.allowedRoots,admit:engine.admitWslTranscriptPath,onChange:scheduleRefresh,onError:error=>{watchFailures.push({root:'WSL',reason:`Change notifications failed: ${error.message}`});progress.phase='degraded';progress.degradedRoots=[...progress.degradedRoots,...watchFailures];publish();}});
+    watchers.push(watcher);watchFailures.push(...watcher.failures);
   }
   for(const [root,targets]of groups){
     try{
@@ -98,19 +115,20 @@ async function installWatchers(){
 }
 async function list(args={}){
   if(args.fresh===true||scannedAt===null){
-    if(settings.enabled)await refresh();else{const listing=await engine.scanAiVaultSessions({...roots,unlimited:true});sessions=listing.sessions;issues=listing.issues;scannedAt=listing.scannedAt;known=new Map(sessions.map(s=>[identity(s),s]));}
+    if(settings.enabled)await refresh();else{await prepareWsl();const listing=await engine.scanAiVaultSessions({...roots,unlimited:true});sessions=listing.sessions;issues=[...listing.issues,...wslIssues.map(issue=>({message:issue.reason,path:issue.root}))];scannedAt=listing.scannedAt;known=new Map(sessions.map(s=>[identity(s),s]));}
   }
   let result=engine.filterAiVaultSessions(sessions,{query:args.query||'',agents:args.agents??engine.AI_VAULT_AGENTS,scope:args.scopePaths?.length?'workspace':'all',sort:args.sort==='created'?'created':'updated',activeWorktreePaths:args.scopePaths||[],hideEmptySessions:args.hideEmpty===true});
   if(args.since)result=result.filter(session=>(Date.parse(session.updatedAt||session.modifiedAt)||0)>=Date.parse(args.since));
   const offset=Math.min(result.length,args.offset||0),limit=Math.min(500,args.limit||100),page=result.slice(offset,offset+limit);
   return {sessions:page.map(s=>publicSession(s)),total:result.length,offset,nextOffset:offset+page.length,hasMore:offset+page.length<result.length,issues,scannedAt,hostId,queryTruncated:Buffer.byteLength(args.query||'')>2048};
 }
-function search(args){
+async function search(args){
   if(!ensureIndex())return {kind:'unavailable',reason:'disabled',hostId};
   try{
     if(args.agents?.length===0)return {kind:'results',hits:[],page:{hasMore:false,cursor:null},truncated:{candidates:false,query:false,snippets:0,freshness:progress.phase==='indexing'||progress.phase==='degraded'},generation:queryEngine.generation(),hostId};
     const result=queryEngine.search({query:args.query||'',scope:args.scope||'all',limit:args.limit,cursor:args.cursor,filters:{agents:args.agents,scopePaths:args.scopePaths,since:args.since,sort:args.sort==='recent'?'newest':args.sort||'relevance'}});
-    const visible=result.hits.filter(hit=>{try{allowed(physicalPath(hit));return true;}catch{return false;}});
+    const visibility=await Promise.all(result.hits.map(async hit=>{try{const source=physicalPath(hit);if(wsl(source))await sourceStat(source);else allowed(source);return true;}catch{return false;}}));
+    const visible=result.hits.filter((_hit,index)=>visibility[index]);
     return {...result,kind:'results',hostId,hits:visible.map(hit=>{
       const found=known.get(identity(hit));
       const session=found||{...hit,previewMessages:[],createdAt:null,model:null,totalTokens:0,queuedMessageCount:0,subagentTranscriptCount:0,modifiedAt:hit.updatedAt};
@@ -134,7 +152,7 @@ function physicalPath(session){
   }
   return session.filePath;
 }
-async function present(session){try{await fs.stat(allowed(physicalPath(session)));return true;}catch{return false;}}
+async function present(session){try{await sourceStat(physicalPath(session));return true;}catch{return false;}}
 async function details(args){
   const session=await findSession(args.id),exists=await present(session);
   if(!exists)return {session:publicSession(session,{presence:'missing'}),firstPrompt:null,subagents:[],issues:[{message:'The original transcript is unavailable. Resume is disabled.'}],hostId};
@@ -149,24 +167,31 @@ async function resume(args){
   // been replaced since the result was displayed; never resume its replacement.
   let session;
   try{
-    const stat=await fs.stat(allowed(physicalPath(previous)));
-    session=await engine.parseAgentSessionFile({agent:previous.agent,codexHome:previous.codexHome||null,file:{path:previous.filePath,mtimeMs:stat.mtimeMs,modifiedAt:stat.mtime.toISOString(),sizeBytes:stat.size,dev:stat.dev,ino:stat.ino,nlink:stat.nlink}},process.platform);
+    const stat=await sourceStat(physicalPath(previous));
+    session=await engine.parseAgentSessionFile({agent:previous.agent,codexHome:previous.codexHome||null,file:{path:previous.filePath,mtimeMs:stat.mtimeMs,modifiedAt:new Date(stat.mtimeMs).toISOString(),sizeBytes:stat.size,dev:stat.dev,ino:stat.ino,nlink:stat.nlink}},wsl(physicalPath(previous))?'linux':process.platform);
   }catch{return {...base,reason:'The original transcript is unavailable or cannot be verified'};}
   if(!session||session.agent!==previous.agent||session.sessionId!==previous.sessionId||session.filePath!==previous.filePath)return {...base,reason:'The original session identity changed. Refresh Session History before resuming.'};
   remember(session);base.cwd=session.cwd;
   if(!engine.isAiVaultSessionResumableContent({...session,previewMessages:session.previewMessages||[]}))return {...base,reason:'This session has no resumable conversation yet'};
-  if(session.cwd){try{const s=await fs.stat(allowed(session.cwd));if(!s.isDirectory())return {...base,reason:'The original working directory is unavailable'};}catch{return {...base,reason:'The original working directory is unavailable or outside allowed folders'};}}
+  if(session.cwd){try{const s=await sourceStat(projectPath(session));if(!s.isDirectory())return {...base,reason:'The original working directory is unavailable'};}catch{return {...base,reason:'The original working directory is unavailable or outside allowed folders'};}}
   if(!session.sessionId||session.sessionId.includes('\0'))return {...base,reason:'The session ID is invalid'};
+  const guest=wsl(physicalPath(session));
+  if(guest){
+    const guestFile=parseWslPath(session.filePath)?.linuxPath||session.filePath,guestHome=parseWslPath(session.codexHome)?.linuxPath||session.codexHome;
+    const guestCommand=engine.buildAiVaultResumeCommand({agent:session.agent,sessionId:session.agent==='pi'?guestFile:session.sessionId,cwd:session.cwd,platform:'linux',codexHome:guestHome,resumeFilePath:guestFile,shell:'posix'});
+    const command=wrapWslResumeCommand(guest.distro,guestCommand);
+    return {...base,cwd:projectPath(session),canResume:true,command,shell:'powershell',agent:session.agent,sessionId:session.sessionId,wslDistro:guest.distro,guestCwd:session.cwd,...engine.realHomeCodexResumeEnvDeletion(session)};
+  }
   const platform=process.platform,shellName=/powershell|pwsh/i.test(shell)?'powershell':/cmd/i.test(shell)?'cmd':/fish/i.test(shell)?'fish':'posix';
   const command=engine.buildAiVaultResumeCommand({agent:session.agent,sessionId:session.agent==='pi'?session.filePath:session.sessionId,cwd:session.cwd,platform,codexHome:session.codexHome,resumeFilePath:session.filePath,shell:shellName});
   return {...base,canResume:true,command,shell,agent:session.agent,sessionId:session.sessionId,...engine.realHomeCodexResumeEnvDeletion(session)};
 }
 async function openPlan(args){
   const session=await findSession(args.id),base={id:args.id,hostId,target:args.target,canOpen:false};
-  const candidate=args.target==='project'?session.cwd:args.target==='folder'?path.dirname(physicalPath(session)):engine.aiVaultSessionLogFilePath(session);
+  const candidate=args.target==='project'?projectPath(session):args.target==='folder'?path.dirname(physicalPath(session)):engine.aiVaultSessionLogFilePath(session);
   if(!candidate)return {...base,reason:args.target==='file'?'This provider stores sessions in a shared database or compound format; there is no standalone log file':'This session has no recorded project folder'};
   try{
-    const target=allowed(candidate),stat=await fs.stat(target);
+    const target=allowed(candidate),stat=await sourceStat(target);
     if(args.target==='file'?!stat.isFile():!stat.isDirectory())return {...base,reason:'The original source is not the expected file or folder'};
     return {...base,path:target,canOpen:true};
   }catch{return {...base,reason:'The original source is unavailable or outside allowed folders'};}
@@ -186,7 +211,7 @@ parentPort.on('message',async({id,method,args})=>{
     else if(method==='status')result=counts();
     else if(method==='refresh')result=await refresh();
     else if(method==='list')result=await list(args);
-    else if(method==='search'){if(args.fresh===true||scannedAt===null)await refresh();result=search(args);}
+    else if(method==='search'){if(args.fresh===true||scannedAt===null)await refresh();result=await search(args);}
     else if(method==='details')result=await details(args);
     else if(method==='resume')result=await resume(args);
     else if(method==='open')result=await openPlan(args);

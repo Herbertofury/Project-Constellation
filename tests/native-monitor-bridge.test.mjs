@@ -748,4 +748,44 @@ for(const outcome of [{ok:false,error:'Disk unavailable'},{ok:true,ignored:'out-
   assert.equal(result.unavailable,outcome?.ok?0:1,'missing or failed durable acknowledgement is not restored coverage');
 }
 
-console.log('native-monitor-bridge.test.mjs: PASS (opt-in, UI boundary, shared policy, follower mute, ownership transfer, absolute snooze deadlines, staged acknowledgements, browser identity, stale events, bounded reconnect, window-bound shutdown/reopen, cancelled setup, asynchronous focus identity, durable refresh receipts)');
+// Native protocol mappings use exact lifecycle names. Incomplete and unrelated
+// text containing "complete" cannot become completion or active work.
+{
+  const h=harness();await flush();await h.monitor().connect(true);
+  const cases=[...['failed','cancelled','incomplete','queued','completed'].map(status=>[status,status]),
+    ...['waiting','waiting-for-input','waiting_for_input','waiting-user'].map(status=>[status,'waiting_for_user']),
+    ...['running','working','tool-running','quiet-working','uncertain-working','tool-quiet','streaming','thinking'].map(status=>[status,'running']),
+    ...['complete','finished','finished-successfully'].map(status=>[status,'completed'])];
+  for(const [status,expected] of cases){
+    h.advance(1);await h.monitor().observe({sourceId:'local',tabId:60,documentId:'lifecycle-doc',runId:'lifecycle-run',url:'https://chatgpt.com/c/lifecycle',status,observedAt:h.now()});
+    const sent=h.sent.filter(message=>message.op==='observe').at(-1);
+    assert.equal(sent.event.status,expected,`${status} keeps its exact native meaning`);
+  }
+  for(const status of ['not-completed','incomplete-task','unfinished']){
+    h.advance(1);await h.monitor().observe({sourceId:'local',tabId:60,documentId:'lifecycle-doc',runId:'lifecycle-run',url:'https://chatgpt.com/c/lifecycle',status,observedAt:h.now()});
+    assert.notEqual(h.sent.filter(message=>message.op==='observe').at(-1).event.status,'completed',`${status} cannot pass a substring completion check`);
+  }
+  await h.monitor().disconnect();
+}
+
+// New Activity Center focus events carry the run and conversation URL as well
+// as the document. Reject mismatches before even looking up the browser tab.
+for(const changed of [{runId:'older-run'},{runId:''},{url:'https://chatgpt.com/c/other'}]){
+  const h=harness();await flush();await h.monitor().connect(true);
+  const row={sourceId:'local',tabId:61,documentId:'exact-doc',runId:'exact-run',url:'https://chatgpt.com/c/exact',status:'running',observedAt:h.now()};
+  await h.monitor().observe(row);const client=(await h.monitor().get()).clientId;let lookups=0;
+  h.api.tabs.get=async()=>{lookups++;return {id:61,url:row.url,windowId:1};};
+  h.ports[0].emit({v:1,kind:'focus',data:{sessionId:`${client}:61`,tabId:61,documentId:row.documentId,runId:row.runId,url:row.url,...changed}});await flush();
+  assert.equal(lookups,0,'a stale captured run/URL cannot initiate focus');
+  assert.equal(h.focused.length,0);assert.equal(h.windows.length,0);assert.equal(h.tabMessages.length,0);
+  await h.monitor().disconnect();
+}
+{
+  const h=harness();await flush();await h.monitor().connect(true);
+  const row={sourceId:'local',tabId:62,documentId:'matching-doc',runId:'matching-run',url:'https://chatgpt.com/c/matching',status:'running',observedAt:h.now()};
+  h.tabs.set(62,{id:62,url:row.url,windowId:1});await h.monitor().observe(row);const client=(await h.monitor().get()).clientId;
+  h.ports[0].emit({v:1,kind:'focus',data:{sessionId:`${client}:62`,tabId:62,documentId:row.documentId,runId:row.runId,url:row.url}});await flush();
+  assert.equal(h.focused.length,1,'matching complete identity still focuses the intended chat');
+  assert.equal(h.windows.length,1);await h.monitor().disconnect();
+}
+console.log('native-monitor-bridge.test.mjs: PASS (opt-in, UI boundary, shared policy, follower mute, ownership transfer, absolute snooze deadlines, staged acknowledgements, browser identity, stale events, bounded reconnect, window-bound shutdown/reopen, cancelled setup, asynchronous focus identity, exact lifecycle mappings and focus binding, durable refresh receipts)');
