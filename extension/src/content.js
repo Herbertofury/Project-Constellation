@@ -721,8 +721,8 @@
 
   function trustedApprovalConnector(text = '') {
     const normalized = brain.normalizeText(text, 5000);
-    const explicitGrantContext = /\\b(?:allow|grant|permission|access|connect(?:or)?)\\b.{0,140}\\b(?:github(?:\\.com)?|google drive|drive\\.google\\.com)\\b/i.test(normalized)
-      || /\\b(?:github(?:\\.com)?|google drive|drive\\.google\\.com)\\b.{0,140}\\b(?:allow|grant|permission|access|connect(?:or)?)\\b/i.test(normalized);
+    const explicitGrantContext = /\b(?:allow|grant|permission|access|connect(?:or)?)\b.{0,140}\b(?:github(?:\.com)?|google drive|drive\.google\.com)\b/i.test(normalized)
+      || /\b(?:github(?:\.com)?|google drive|drive\.google\.com)\b.{0,140}\b(?:allow|grant|permission|access|connect(?:or)?)\b/i.test(normalized);
     if (!explicitGrantContext) return null;
     return TRUSTED_APPROVAL_CONNECTORS.find((entry) => entry.pattern.test(normalized)) || null;
   }
