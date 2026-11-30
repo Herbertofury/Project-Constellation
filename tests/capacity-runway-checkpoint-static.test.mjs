@@ -14,6 +14,8 @@ assert.match(background,/case 'PC_CHECKPOINT_CHAT_RUNWAY'/,'the background route
 assert.match(background,/capacityRunwayCheckpointInFlight/,'concurrent checkpoint attempts must be coalesced per chat');
 assert.match(background,/localOnly:true/,'automatic checkpoints must not block on Drive synchronization');
 assert.match(background,/no-material-capacity-growth/,'unchanged capacity evidence must not create duplicate checkpoints');
+assert.match(home,/runwayCheckpointId/,'chat health details must surface the saved closeout checkpoint');
+assert.match(home,/Closeout checkpoint saved/,'users must see checkpoint freshness and capacity stage in chat details');
 assert.ok(content.includes('!approvalSettings.enabled || !approvalSettings.acknowledged'),'approval automation must require explicit enablement and acknowledgement');
 assert.match(content,/trustedApprovalConnector\(prompt\)/,'only recognized connectors may be auto-approved');
 assert.ok(content.includes('allow for this (?:conversation|chat)'),'persistent consent must be scoped to the current conversation');
