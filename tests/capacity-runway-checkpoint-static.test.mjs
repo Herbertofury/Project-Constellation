@@ -18,6 +18,9 @@ assert.ok(content.includes('!approvalSettings.enabled || !approvalSettings.ackno
 assert.match(content,/trustedApprovalConnector\(prompt\)/,'only recognized connectors may be auto-approved');
 assert.ok(content.includes('allow for this (?:conversation|chat)'),'persistent consent must be scoped to the current conversation');
 assert.ok(content.includes('allow once'),'one-time consent must remain a distinct fallback');
+const approvalStart=content.indexOf('function maybeRunApprovalAutopilot');
+const approvalEnd=content.indexOf('function approvalMutationHint',approvalStart);
+assert.ok(approvalStart>=0&&approvalEnd>approvalStart&&!content.slice(approvalStart,approvalEnd).includes("provider.id !== 'chatgpt'"),'approval monitoring is not hardcoded to ChatGPT alone');
 assert.match(content,/Unknown connector, broader permission or ambiguous scope/,'unknown or broader grants must remain manual');
 assert.match(homeHtml,/approvalAutoApproveAcknowledged/,'the user must explicitly acknowledge the scoped approval policy');
 assert.match(homeHtml,/liveHealthCapacityReserveTurns/,'the closeout reserve must be configurable in the dashboard');
