@@ -1,4 +1,5 @@
 use crate::{
+    activity::{self, Action, Settings},
     lifecycle::Lifecycle,
     now_ms, platform,
     state::{self, Store},
@@ -86,6 +87,9 @@ struct Hub {
     peers: BTreeMap<String, Peer>,
     persistence_error: Option<String>,
     lifecycle: Arc<Lifecycle>,
+    activity: activity::Publisher,
+    activity_settings: Settings,
+    activity_error: Option<String>,
 }
 
 type Connections = Arc<Mutex<BTreeMap<u64, TcpStream>>>;
@@ -123,7 +127,37 @@ impl Hub {
             "message":self.persistence_error,"connectedBrowsers":self.peers.len(),
             "lifecycle":self.lifecycle.snapshot(),"processLifetime":platform::process_lifetime()});
         result["capabilities"]["browserBoundLifecycle"] = json!(true);
+        result["capabilities"]["nativeActivityCenter"] = json!(cfg!(windows));
+        result["health"]["activityCenter"] =
+            json!({"settings":self.activity_settings.json(),"error":self.activity_error});
         result
+    }
+    fn publish_activity(&self) {
+        self.activity
+            .publish(self.store.snapshot(), self.activity_settings.clone());
+    }
+    fn activity_action(&mut self, action: Action, directory: &Path) -> Result<(), String> {
+        match action {
+            Action::Focus(target) => {
+                let (owner, event) = self.store.focus_exact(&target)?;
+                self.peers
+                    .get(&owner)
+                    .ok_or("owning browser is disconnected")?
+                    .sender
+                    .try_send(event)
+                    .map_err(|_| "owning browser is busy or disconnected")?;
+            }
+            Action::Settings(patch) => {
+                let settings = self.activity_settings.patch(&patch)?;
+                settings
+                    .save(directory)
+                    .map_err(|_| "activity settings could not be saved")?;
+                self.activity_settings = settings;
+            }
+        }
+        self.activity_error = None;
+        self.publish_activity();
+        Ok(())
     }
     fn persist(&mut self, directory: &Path) -> io::Result<()> {
         let saved = (|| {
@@ -146,6 +180,7 @@ impl Hub {
         }
     }
     fn broadcast(&mut self, directory: &Path) {
+        self.publish_activity();
         let event = SharedFrame::new(&json!({"v":1,"kind":"snapshot","data":self.snapshot()}));
         let mut failed = Vec::new();
         for (id, peer) in &self.peers {
@@ -169,6 +204,7 @@ impl Hub {
             // A slow or closed reader is a real disconnection. Persist it now;
             // its reader cleanup might run after a replacement has registered.
             let _ = self.persist(directory);
+            self.publish_activity();
         }
     }
 }
@@ -232,12 +268,44 @@ pub fn daemon(directory: &Path) -> io::Result<()> {
         &directory.join("endpoint.json"),
         &serde_json::to_vec(&endpoint)?,
     )?;
+    let (activity_settings, activity_error) = match Settings::load(directory) {
+        Ok(settings) => (settings, None),
+        Err(_) => (
+            Settings::default(),
+            Some("Activity settings are invalid; private defaults are active".into()),
+        ),
+    };
     let shared = Arc::new(Mutex::new(Hub {
         store,
         peers: BTreeMap::new(),
         persistence_error: None,
         lifecycle: lifecycle.clone(),
+        activity: activity::Publisher::default(),
+        activity_settings,
+        activity_error,
     }));
+    let activity_hub = Arc::downgrade(&shared);
+    let activity_directory = directory.to_owned();
+    let activity_runtime = match activity::Runtime::start(move |action| {
+        if let Some(shared) = activity_hub.upgrade() {
+            let mut hub = shared.lock().unwrap();
+            if let Err(message) = hub.activity_action(action, &activity_directory) {
+                hub.activity_error = Some(message);
+            }
+        }
+    }) {
+        Ok((runtime, publisher)) => {
+            let mut hub = shared.lock().unwrap();
+            hub.activity = publisher;
+            hub.publish_activity();
+            Some(runtime)
+        }
+        Err(error) => {
+            shared.lock().unwrap().activity_error =
+                Some(format!("Activity window unavailable: {}", error.kind()));
+            None
+        }
+    };
     let stop_signal = lifecycle.clone();
     let stop_thread = thread::spawn(move || {
         stop_signal.wait_for_stop();
@@ -316,6 +384,7 @@ pub fn daemon(directory: &Path) -> io::Result<()> {
     }
     let saved = hub.persist(directory);
     drop(hub);
+    drop(activity_runtime);
     let _ = fs::remove_file(directory.join("endpoint.json"));
     drop(lock);
     outcome.and(saved)
@@ -353,6 +422,21 @@ fn connection(
         let request =
             read_frame(&mut stream)?.ok_or_else(|| io::Error::other("admin request missing"))?;
         match request["op"].as_str() {
+            Some("taskbar") => {
+                let mut hub = shared.lock().unwrap();
+                let result = if let Some(settings) = request.get("settings") {
+                    hub.activity_action(Action::Settings(settings.clone()), directory)
+                } else {
+                    Ok(())
+                };
+                let response = match result {
+                    Ok(()) => {
+                        json!({"v":1,"ok":true,"kind":"taskbar","data":activity::inspect(&hub.store.snapshot(), &hub.activity_settings)})
+                    }
+                    Err(message) => error(None, "invalid_activity_settings", message),
+                };
+                write_frame(&mut stream, &response)?;
+            }
             Some("snapshot") => write_frame(
                 &mut stream,
                 &json!({"v":1,"ok":true,"kind":"snapshot","data":shared.lock().unwrap().snapshot()}),
@@ -579,6 +663,10 @@ fn process_request(
         .map_err(|_| "sensor output closed")?;
     if changed {
         hub.broadcast(directory);
+    } else if operation == "observe" {
+        // Repeated live evidence extends only the local display deadline;
+        // no new wire snapshot, incident or notification is manufactured.
+        hub.publish_activity();
     }
     Ok(false)
 }
@@ -709,9 +797,13 @@ pub fn native(directory: &Path) -> io::Result<()> {
 }
 
 pub fn admin_request(directory: &Path, operation: &str) -> io::Result<Value> {
+    admin_value(directory, &json!({"v":1,"op":operation}))
+}
+
+pub fn admin_value(directory: &Path, request: &Value) -> io::Result<Value> {
     let mut stream = connect(directory, true)?;
     stream.set_read_timeout(Some(Duration::from_secs(3)))?;
-    write_frame(&mut stream, &json!({"v":1,"op":operation}))?;
+    write_frame(&mut stream, request)?;
     read_frame(&mut stream)?.ok_or_else(|| io::Error::other("broker closed before reply"))
 }
 
@@ -784,6 +876,9 @@ mod tests {
         let (_other_end, _) = listener.accept().unwrap();
         let sender = Arc::new(Outbox::default());
         let mut hub = Hub {
+            activity: activity::Publisher::default(),
+            activity_settings: Settings::default(),
+            activity_error: None,
             store: Store::default(),
             peers: BTreeMap::new(),
             persistence_error: None,

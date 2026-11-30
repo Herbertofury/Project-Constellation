@@ -157,6 +157,8 @@
         "src/health-core.js",
         "src/live-sentinel.js",
         "src/tab-beacon.js",
+        "src/approval-continuity-core.js",
+        "src/hidden-download-capture.js",
         "src/content.js",
         "src/pulse-ux.js"
       ],

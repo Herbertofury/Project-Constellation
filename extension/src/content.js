@@ -19,7 +19,11 @@
   const PULSE_UX_KEY = 'projectConstellationPulseUxSettings';
   const LIVE_SENTINEL_STATE_EVENT = 'project-constellation:live-sentinel-state';
   const settings = { ...perf.DEFAULTS };
-  let approvalSettings = { enabled: false, acknowledged: false, alwaysAllow: true, fallbackAllowOnce: true, autoRecoverPaused: true };
+  const APPROVAL_DEFAULTS = Object.freeze({ enabled:false, acknowledged:false, alwaysAllow:true, fallbackAllowOnce:false, autoRecoverPaused:false });
+  let approvalSettings = { ...APPROVAL_DEFAULTS };
+  const approvalContinuity = globalThis.ProjectConstellationApprovalContinuity;
+  let hiddenFileCapture = null;
+  let captureEnabled = true;
   let liveHealthSettings = { ...health.DEFAULTS };
   let pulseUxSettings = { branchReviewBeforeSend: true };
   let approvalAutopilotBusy = false;
@@ -624,24 +628,40 @@
     catch (_) { return text || 'file'; }
   }
 
-  function scanFiles(scope = document) {
+  function fileRecordForNode(input) {
+    // Attachment wrappers and their anchor describe one file. Capture the
+    // anchor's stable metadata, not repeated wrapper text from surrounding UI.
+    const node = input.matches?.('a[href],[download]') ? input : input.querySelector?.('a[href],[download]') || input;
+    const href = node.href || '';
+    const hint = `${href} ${node.getAttribute?.('download') || ''} ${input.getAttribute?.('data-testid') || ''} ${node.getAttribute?.('aria-label') || ''} ${node.textContent || ''}`;
+    if (!/(file|attachment|download|sandbox:|\.pdf\b|\.docx\b|\.xlsx\b|\.pptx\b|\.zip\b|\.md\b|\.csv\b|\.json\b|\.png\b|\.jpe?g\b|\.webp\b|drive\.google\.com|docs\.google\.com|github\.com|dropbox\.com|1drv\.ms)/i.test(hint)) return null;
+    // Download-only controls are useful metadata; ordinary empty placeholders
+    // are left alone until their href/download/name arrives in a later mutation.
+    const name = likelyFileName(node, href);
+    if (!href && !node.hasAttribute?.('download') && !/\.[a-z0-9]{1,10}\b/i.test(name)) return null;
     const chatId = currentChatId();
-    const selector = 'a[href], [data-testid*="file"], [data-testid*="attachment"], [aria-label*="file" i], [aria-label*="download" i]';
-    for (const node of nodesWithin(scope, selector)) {
-      const href = node.href || node.querySelector?.('a[href]')?.href || '';
-      const hint = `${href} ${node.getAttribute?.('data-testid') || ''} ${node.getAttribute?.('aria-label') || ''} ${node.textContent || ''}`;
-      if (!/(file|attachment|download|sandbox:|\.pdf\b|\.docx\b|\.xlsx\b|\.pptx\b|\.zip\b|\.md\b|\.csv\b|\.json\b|\.png\b|\.jpe?g\b|\.webp\b|drive\.google\.com|docs\.google\.com|github\.com|dropbox\.com|1drv\.ms)/i.test(hint)) continue;
-      const name = likelyFileName(node, href);
-      const external = providers.classifyExternalUrl(href);
-      const id = brain.fileKey(chatId, href, name);
-      const signature = hashText(`${name}|${href}|${hint.slice(0, 700)}`);
-      if (seenFileHashes.get(id) === signature) continue;
-      seenFileHashes.set(id, signature);
-      sendBrain('FILE_UPSERT', {
-        id, providerId: provider.id, chatId, name, href,
-        kind: external.kind !== 'external' ? external.kind : /attachment/i.test(hint) ? 'attachment' : /download/i.test(hint) ? 'download-link' : 'file-link',
-        externalProvider: external.provider, externalUrl: external.external ? href : '', source: 'mounted-dom', updatedAt: Date.now()
-      });
+    const external = providers.classifyExternalUrl(href);
+    const id = brain.fileKey(chatId, href, name);
+    const kind = external.kind !== 'external' ? external.kind : node.hasAttribute?.('download') || /download/i.test(hint) ? 'download-link' : /attachment/i.test(hint) ? 'attachment' : 'file-link';
+    return { id, providerId:provider.id, chatId, name, href, kind, externalProvider:external.provider, externalUrl:external.external ? href : '', source:document.hidden ? 'hidden-dom-metadata' : 'mounted-dom', updatedAt:Date.now(), signature:hashText(`${name}|${href}|${kind}`) };
+  }
+
+  const pendingVisibleFiles = new Map();
+  function scanFiles(scope = document) {
+    const route = location.href;
+    const batch = new Map();
+    for (const node of nodesWithin(scope, globalThis.ProjectConstellationHiddenDownloads?.SELECTOR || 'a[href],[download],[data-testid*="file"],[data-testid*="attachment"]')) {
+      const row = fileRecordForNode(node);
+      if (!row || seenFileHashes.get(row.id) === row.signature || pendingVisibleFiles.get(row.id) === row.signature) continue;
+      batch.set(row.id, row);
+    }
+    const rows = [...batch.values()];
+    for (let start = 0; start < rows.length; start += 120) {
+      const chunk = rows.slice(start, start + 120);
+      for (const row of chunk) pendingVisibleFiles.set(row.id, row.signature);
+      chrome.runtime.sendMessage({ type:'PC_BRAIN_INGEST_BATCH', payload:chunk.map(({signature,...data}) => ({type:'FILE_UPSERT',data})) }).then((response) => {
+        if (response?.ok && !response.ignored && location.href === route) for (const row of chunk) seenFileHashes.set(row.id, row.signature);
+      }).catch(() => {}).finally(() => { for (const row of chunk) if (pendingVisibleFiles.get(row.id) === row.signature) pendingVisibleFiles.delete(row.id); });
     }
   }
 
@@ -706,8 +726,12 @@
 
   const APPROVAL_CONTROL_SELECTOR = 'button,[role="button"],[role="menuitem"],[role="option"],label,input[type="checkbox"]';
 
+  function approvalButtonLabel(node) {
+    return brain.normalizeText(node?.getAttribute?.('aria-label') || node?.innerText || node?.textContent || '', 160);
+  }
+
   function isMainAllowControl(node) {
-    return node instanceof Element && /^allow(?: once|(?: [a-z0-9 ._-]{1,80})? for this (?:conversation|chat))?$/i.test(elementLabel(node, 120)) && isUsableControl(node);
+    return node instanceof Element && /^allow(?: once|(?: [a-z0-9 ._-]{1,80})? for this (?:conversation|chat))?$/i.test(approvalButtonLabel(node)) && isUsableControl(node);
   }
 
   function isDenyControl(node) {
@@ -785,8 +809,8 @@
     return '';
   }
 
-  // Permission controls are observed and revealed for the user. No consent
-  // click executor is retained, including for previously saved Autopilot settings.
+  // Every automatic grant requires an acknowledged policy and durable intent.
+  // Unknown or ambiguous controls remain available for explicit user review.
 
   function findResumeControl() {
     const patterns = [/^continue generating$/i,/^resume(?: response| generation)?$/i,/^continue response$/i,/^continue$/i];
@@ -919,40 +943,45 @@
         const connector = connectorNameFromApproval(surface);
         const prompt = elementLabel(surface, 1800);
         const trusted = trustedApprovalConnector(prompt);
-        const narrowScope = !/\b(?:all repositories|every repository|all files|all data|all projects|every project|all resources|all permissions|entire account|account[- ]wide|organization[- ]wide|org[- ]wide|full access|full control|admin(?:istrator)? access|owner access|write access|read and write|manage all|manage repositories|manage your account|all of your)\b/i.test(prompt);
-        const controls=[...surface.querySelectorAll(APPROVAL_CONTROL_SELECTOR)].filter(isUsableControl);
-        const scopedAllow=controls.find((node)=>/^allow for this (?:conversation|chat)$/i.test(elementLabel(node,120)));
-        const onceAllow=controls.find((node)=>/^allow once$/i.test(elementLabel(node,120)));
-        // Auto-approval is deliberately narrow: only an explicitly enabled and
-        // acknowledged Autopilot may approve a recognized first-party connector,
-        // and only for this conversation. A one-time fallback is separately
-        // controlled. Unknown apps, broader account grants and ambiguous buttons
-        // always remain in the provider for human review.
-        if(trusted && approvalSettings.enabled===true && approvalSettings.acknowledged===true && narrowScope && options.alwaysAllow===true && scopedAllow) {
-          const label=elementLabel(scopedAllow,120);
-          scopedAllow.click();
-          approvalAutopilotLastAt=Date.now();
-          await new Promise((resolve)=>setTimeout(resolve,300));
-          if(approvalSurface()) return {ok:false,action:'manual-review',strategy:'approval-click-unconfirmed',connector:trusted.label,scope:'conversation',button:label,reason:'The provider dialog remained after the scoped click. Constellation did not retry; inspect the request manually.'};
-          sendBrain('CHAT_UPSERT',{id:currentChatId(),providerId:provider.id,url:location.href,approvalLastDecision:{connector:trusted.id,scope:'conversation',at:Date.now(),source:'acknowledged-autopilot',providerDialogClosed:true},updatedAt:Date.now()});
-          return {ok:true,action:'always-allow',strategy:'trusted-conversation-scope',connector:trusted.label,scope:'conversation',button:label,providerDialogClosed:true,reason:'The provider permission dialog closed after the explicitly acknowledged conversation-scoped approval.'};
-        }
-        if(trusted && approvalSettings.enabled===true && approvalSettings.acknowledged===true && narrowScope && options.fallbackAllowOnce===true && onceAllow) {
-          const label=elementLabel(onceAllow,120);
-          onceAllow.click();
-          approvalAutopilotLastAt=Date.now();
-          await new Promise((resolve)=>setTimeout(resolve,300));
-          if(approvalSurface()) return {ok:false,action:'manual-review',strategy:'approval-click-unconfirmed',connector:trusted.label,scope:'once',button:label,reason:'The provider dialog remained after the one-time click. Constellation did not retry; inspect the request manually.'};
-          sendBrain('CHAT_UPSERT',{id:currentChatId(),providerId:provider.id,url:location.href,approvalLastDecision:{connector:trusted.id,scope:'once',at:Date.now(),source:'acknowledged-autopilot',providerDialogClosed:true},updatedAt:Date.now()});
-          return {ok:true,action:'allow-once',strategy:'trusted-one-time-scope',connector:trusted.label,scope:'once',button:label,providerDialogClosed:true,reason:'The provider permission dialog closed after the explicitly acknowledged one-time approval.'};
+        const controls = [...surface.querySelectorAll(APPROVAL_CONTROL_SELECTOR)].filter(isUsableControl);
+        const choices = controls.map((node) => ({ node, grant:approvalContinuity?.classify({ prompt, label:approvalButtonLabel(node), connector:trusted?.id }) })).filter((row) => row.grant);
+        const choice = (options.alwaysAllow === true && choices.find((row) => row.grant.scope === 'conversation'))
+          || (options.fallbackAllowOnce === true && choices.find((row) => row.grant.scope === 'once'));
+        if (choice && approvalContinuity.permitted(approvalSettings, choice.grant)) {
+          const { node:control, grant } = choice;
+          const route = approvalContinuity.route(location.href);
+          const userTurns = turnNodes(document).filter((node) => roleForTurn(node) === 'user');
+          const latestUser = userTurns.at(-1);
+          const epoch = latestUser?.getAttribute('data-message-id') || latestUser?.querySelector('[data-message-id]')?.getAttribute('data-message-id')
+            || `user:${userTurns.length}:${hashText(latestUser?.textContent || 'unknown')}`;
+          const requestId = surface.getAttribute('data-request-id') || surface.getAttribute('data-tool-call-id') || '';
+          const intent = { type:'PC_APPROVAL_CONTINUITY', route, epoch, requestId, connector:grant.connector, prompt, label:grant.label };
+          const stillCurrent = () => {
+            const currentUsers = turnNodes(document).filter((node) => roleForTurn(node) === 'user');
+            return approvalContinuity.route(location.href) === route && currentUsers.at(-1) === latestUser && currentUsers.length === userTurns.length
+              && surface.isConnected && control.isConnected && surface.contains(control) && approvalSurface() === surface && isUsableControl(control)
+              && approvalButtonLabel(control) === grant.label && approvalContinuity.permitted(approvalSettings, grant)
+              && Boolean(approvalContinuity.classify({ prompt:elementLabel(surface, 1800), label:approvalButtonLabel(control), connector:grant.connector }));
+          };
+          const reservation = await chrome.runtime.sendMessage({ ...intent, action:'reserve' });
+          if (!reservation?.ok || !reservation.ticket || !stillCurrent()) return { ok:true, action:'manual-review', strategy:'durable-intent', connector:trusted.label, automaticRetryForbidden:true, reason:reservation?.reason || 'Approval context changed while the intent was being saved.' };
+          const authorized = await chrome.runtime.sendMessage({ ...intent, action:'authorize', ticket:reservation.ticket });
+          if (!authorized?.ok || !stillCurrent()) return { ok:true, action:'manual-review', strategy:'durable-intent', connector:trusted.label, automaticRetryForbidden:true, reason:authorized?.reason || 'Approval policy or conversation changed before execution.' };
+          // No await between the exact final DOM/policy checks and this one click.
+          control.click();
+          approvalAutopilotLastAt = Date.now();
+          await new Promise((resolve) => setTimeout(resolve, 300));
+          const sameRoute = approvalContinuity.route(location.href) === route;
+          const closed = sameRoute && !surface.isConnected && !approvalSurface();
+          await chrome.runtime.sendMessage({ ...intent, action:'outcome', ticket:reservation.ticket, closed }).catch(() => {});
+          if (!closed) return { ok:false, action:'manual-review', strategy:'approval-click-unconfirmed', connector:trusted.label, scope:grant.scope, automaticRetryForbidden:true, reason:'The provider request did not visibly close. Its durable intent prevents another automatic click.' };
+          if (sameRoute) sendBrain('CHAT_UPSERT',{id:currentChatId(),providerId:provider.id,url:location.href,approvalLastDecision:{connector:trusted.id,scope:grant.scope,at:Date.now(),source:'acknowledged-autopilot',providerDialogClosed:true},updatedAt:Date.now()});
+          return { ok:true, action:grant.scope === 'conversation' ? 'always-allow' : 'allow-once', strategy:'trusted-durable-scope', connector:trusted.label, scope:grant.scope, button:grant.label, providerDialogClosed:true, reason:'The provider dialog closed after the explicitly acknowledged scoped approval.' };
         }
         sendBrain('STATUS_EVENT', {providerId:provider.id,chatId:currentChatId(),status:'blocked-approval',detail:'Permission requires your review in the provider.',url:location.href,approvalConnector:connector,updatedAt:Date.now()});
         return {ok:true,action:'manual-review',strategy:'review-in-provider',connector,prompt:prompt.slice(0,1200),retryForbidden:true,automaticRetryForbidden:true,reason:'Unknown connector, broader permission or ambiguous scope: choose the permission scope yourself in the provider.'};
       }
-      if (options.recoverPaused !== false) {
-        const resume = findResumeControl();
-        if (resume) { const label = elementLabel(resume, 160); resume.click(); approvalAutopilotLastAt = Date.now(); return { ok: true, action: 'resume', strategy: 'resume-control', connector: '', reason: label }; }
-      }
+      // Resuming generation belongs to the separate recovery controller, never to a permission scan.
       const ready = document.readyState === 'complete' && Boolean(document.querySelector('main') || document.querySelector('textarea,[contenteditable=\"true\"],[role=\"textbox\"]') || brain.normalizeText(document.body?.innerText || '', 500).length > 80);
       if (!ready) return { ok: true, action: 'not-ready', connector: '', reason: 'Chat UI is still hydrating.' };
       return { ok: true, action: 'none', connector: '', reason: 'No approval or resumable pause was found.' };
@@ -2365,7 +2394,7 @@
     lastSemanticActivityAt = Date.now();
     routeStartedAt = Date.now();
     healthEvidence.lastTurnProgressAt = routeStartedAt; healthEvidence.lastDomProgressAt = routeStartedAt; healthEvidence.lastStatusChangeAt = routeStartedAt; healthEvidence.latestMountedTurn = null; healthEvidence.lastToolHash = ''; healthEvidence.lastToolProgressAt = 0; healthEvidence.lastToolStartedAt = 0; healthEvidence.lastToolEntryCount = 0; healthEvidence.lastToolSignature = ''; healthEvidence.lastToolLabel = ''; healthEvidence.lastHealthActivitySignature = ''; lastToolEvidence = null; lastToolScanAt = 0; toolEvidenceDirty = true; liveActivityLedger.length = 0; outputCompareSummary = null; lastOutputObservationFingerprint = ''; lastOutputObservationAt = 0; closeOutputVault();
-    seenTurnHashes.clear(); seenTurnLengths.clear(); seenTurnTextChars = 0; seenFileHashes.clear(); embeddedMediaQueued.clear();
+    seenTurnHashes.clear(); seenTurnLengths.clear(); seenTurnTextChars = 0; seenFileHashes.clear(); pendingVisibleFiles.clear(); embeddedMediaQueued.clear(); hiddenFileCapture?.reset();
     schedulePersist();
     sendBrain('ROUTE_EVENT', { providerId: provider.id, chatId: currentChatId(), url: location.href, title: document.title, updatedAt: Date.now() });
     noteLiveActivity('route', 'Conversation route changed', 'Capture and health evidence reset for this page', 'route:current', routeStartedAt);
@@ -2392,13 +2421,15 @@
     pressure.configure(settings);
     applySettingsToDom();
     if (settings.enabled) startPerformanceObserver(); else stopPerformanceObserver();
+    hiddenFileCapture?.refresh();
   }
 
   async function loadSettings() {
     try {
       const stored = await chrome.storage.local.get([STORAGE_KEY, BRAIN_SETTINGS_KEY, PULSE_UX_KEY]);
+      captureEnabled = stored?.[BRAIN_SETTINGS_KEY]?.captureEnabled !== false;
       configure(stored?.[STORAGE_KEY]);
-      approvalSettings = { ...approvalSettings, ...(stored?.[BRAIN_SETTINGS_KEY]?.approvalAutopilot || {}) };
+      approvalSettings = { ...APPROVAL_DEFAULTS, ...(stored?.[BRAIN_SETTINGS_KEY]?.approvalAutopilot || {}) };
       liveHealthSettings = health.normalizeSettings({ ...liveHealthSettings, ...(stored?.[BRAIN_SETTINGS_KEY]?.liveHealth || {}) });
       pulseUxSettings = { ...pulseUxSettings, ...(stored?.[PULSE_UX_KEY] || {}) };
     } catch (_) { configure(); }
@@ -2702,7 +2733,9 @@
     if (changes[STORAGE_KEY]) configure(changes[STORAGE_KEY].newValue);
     if (changes[PULSE_UX_KEY]) pulseUxSettings = { ...pulseUxSettings, ...(changes[PULSE_UX_KEY].newValue || {}) };
     if (changes[BRAIN_SETTINGS_KEY]) {
-      approvalSettings = { ...approvalSettings, ...(changes[BRAIN_SETTINGS_KEY].newValue?.approvalAutopilot || {}) };
+      captureEnabled = changes[BRAIN_SETTINGS_KEY].newValue?.captureEnabled !== false;
+      hiddenFileCapture?.refresh();
+      approvalSettings = { ...APPROVAL_DEFAULTS, ...(changes[BRAIN_SETTINGS_KEY].newValue?.approvalAutopilot || {}) };
       liveHealthSettings = health.normalizeSettings({ ...liveHealthSettings, ...(changes[BRAIN_SETTINGS_KEY].newValue?.liveHealth || {}) });
       if (liveHealthHost) { liveHealthHost.dataset.corner = liveHealthSettings.corner; liveHealthHost.dataset.density = liveHealthSettings.density; liveHealthHost.dataset.visible = liveHealthSettings.enabled ? '1' : '0'; }
       scheduleLiveHealthPulse(100);
@@ -2769,11 +2802,18 @@
     detectStatus();
     if (document.hidden) { void flushRescueJournal(); stopPerformanceObserver(); captureObserver?.disconnect(); cancelCapture(); }
     else { if (settings.enabled) startPerformanceObserver(); applyPressure(pressure.tick()); setupCaptureObserver(); }
+    hiddenFileCapture?.refresh();
     const activeNow = lastStatus === 'running' || ['working','tool-running','tool-quiet','quiet-working'].includes(String(liveHealthSnapshot?.state || ''));
     scheduleStatusPulse(document.hidden ? (activeNow ? 1800 : 12000) : 500);
     scheduleLiveHealthPulse(document.hidden ? (activeNow ? 3500 : 30000) : 700);
   }, { passive: true });
 
+  hiddenFileCapture = globalThis.ProjectConstellationHiddenDownloads?.create({
+    enabled:() => settings.enabled && captureEnabled, identity:() => `${currentChatId()}|${location.href}`, collect:fileRecordForNode,
+    persist:(records) => chrome.runtime.sendMessage({ type:'PC_BRAIN_INGEST_BATCH', payload:records.map((data) => ({type:'FILE_UPSERT',data})) })
+  });
+  hiddenFileCapture?.refresh();
+  window.addEventListener('pageshow', (event) => { if (event.persisted) { hiddenFileCapture?.resume(); setupNavigationTracking(); setupCaptureObserver(); approvalObserver = null; setupApprovalObserver(); scheduleStatusPulse(100); } });
   setupNavigationTracking();
   setupCaptureObserver();
   setupApprovalObserver();
@@ -2788,10 +2828,10 @@
   setTimeout(() => resolveBranchLineage().catch(() => {}), 1600);
 
   window.addEventListener('pagehide', () => {
-    stopPerformanceObserver(); captureObserver?.disconnect(); approvalObserver?.disconnect(); navCleanup?.(); closeOutputVault();
+    hiddenFileCapture?.suspend(); stopPerformanceObserver(); captureObserver?.disconnect(); approvalObserver?.disconnect(); navCleanup?.(); closeOutputVault();
     window.removeEventListener(LIVE_SENTINEL_STATE_EVENT, onLiveSentinelStateEvent);
     if (recoveryTimer) clearTimeout(recoveryTimer); if (statusTimer) clearTimeout(statusTimer); if (liveHealthTimer) clearTimeout(liveHealthTimer); if (approvalAutopilotTimer) clearTimeout(approvalAutopilotTimer); if (providerHealthTimer) clearTimeout(providerHealthTimer);
     cancelCapture(); cancelPendingPersist(); void flushRescueJournal(); flushBrainOutbox();
     chrome.storage.local.set({ [METRICS_KEY]: { ...metrics } }).catch(() => {});
-  }, { once: true });
+  });
 })();

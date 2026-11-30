@@ -49,6 +49,10 @@ const STATUSES: &[&str] = &[
     "no_visible_progress",
     "suspended",
     "closed",
+    "failed",
+    "cancelled",
+    "incomplete",
+    "queued",
 ];
 const ISSUE_STATUSES: &[&str] = &[
     "permission_required",
@@ -57,6 +61,9 @@ const ISSUE_STATUSES: &[&str] = &[
     "context_limit",
     "waiting_for_user",
     "no_visible_progress",
+    "failed",
+    "cancelled",
+    "incomplete",
 ];
 
 #[derive(Clone, Debug, PartialEq)]
@@ -822,6 +829,27 @@ impl Store {
             json!({"v":1,"kind":"focus","data":{
             "sessionId":session.id,"tabId":session.tab_id,"documentId":session.document_id}}),
         ))
+    }
+    pub fn focus_exact(
+        &self,
+        target: &crate::activity::FocusTarget,
+    ) -> Result<(String, Value), String> {
+        let session = self
+            .sessions
+            .get(&target.session_id)
+            .ok_or("selected session no longer exists")?;
+        if session.browser != target.browser
+            || session.profile_id != target.profile_id
+            || session.document_id != target.document_id
+            || session.run_id != target.run_id
+            || session.url != target.url
+        {
+            return Err("selected conversation context changed; select it again".into());
+        }
+        let (owner, mut event) = self.focus(&target.session_id)?;
+        event["data"]["runId"] = json!(session.run_id);
+        event["data"]["url"] = json!(session.url);
+        Ok((owner, event))
     }
     pub fn snapshot(&self) -> Value {
         json!({"protocolVersion":1,"revision":self.revision,"updatedAt":self.updated_at,

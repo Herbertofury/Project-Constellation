@@ -1,3 +1,4 @@
+import './src/approval-continuity-background.js';
 import './src/drive-sync-policy.js';
 import './src/drive-sync-guard.js';
 import './src/chat-vault-core.js';

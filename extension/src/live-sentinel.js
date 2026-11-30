@@ -85,6 +85,7 @@
   let scanCount = 0;
   let transitionCount = 0;
   let transcriptState = null;
+  let terminalTranscriptState = null;
   let transcriptPending = false;
   let transcriptRequestedAt = 0;
   let transcriptBackoffUntil = 0;
@@ -234,8 +235,36 @@
     return true;
   }
 
+  function reduceTranscriptLifecycle(previous, next) {
+    if (!previous?.ok) return next;
+    if (!next?.ok) return previous;
+    const epoch = (row) => `${row.conversationId || ''}|${row.latestUserMessageId || ''}`;
+    if (epoch(previous) !== epoch(next)) return next;
+    const terminal = (row) => ['failed','cancelled','incomplete','finished'].includes(row.transcriptStatus);
+    if (!terminal(previous)) return next;
+    const clock = (row) => Math.max(Number(row.latestAssistantUpdatedAt || 0), ...((row.activityTrail || []).map((item) => Number(item.observedAt || 0))));
+    const oldAt = clock(previous), nextAt = clock(next);
+    if (nextAt < oldAt || (terminal(next) && nextAt === oldAt && previous.transcriptStatus !== next.transcriptStatus)) return previous;
+    if (terminal(next)) return next;
+    // A stale Stop, spinner, new observation time or repeated old payload is not
+    // a retry. Require a newer provider node with newer provider progress.
+    const newNode = Boolean(next.currentNodeId && next.currentNodeId !== previous.currentNodeId);
+    const newAssistant = Boolean(next.latestAssistantMessageId && next.latestAssistantMessageId !== previous.latestAssistantMessageId);
+    const provenRetry = next.running === true && nextAt > oldAt && (newNode || newAssistant);
+    return provenRetry ? next : previous;
+  }
+
   function freshTranscript(frontier, at = now()) {
-    if (!transcriptAligned(frontier)) return null;
+    if (terminalTranscriptState && !transcriptAligned(frontier, terminalTranscriptState)) terminalTranscriptState = null;
+    if (!transcriptAligned(frontier)) return terminalTranscriptState;
+    if (terminalTranscriptState) {
+      const retained = reduceTranscriptLifecycle(terminalTranscriptState, transcriptState);
+      if (['failed','cancelled','incomplete','finished'].includes(retained?.transcriptStatus)) {
+        terminalTranscriptState = retained;
+        return retained;
+      }
+      terminalTranscriptState = null;
+    }
     if (at - Number(transcriptState?.observedAt || 0) > CHATGPT_TRANSCRIPT_FRESH_MS) return null;
     return transcriptState;
   }
@@ -420,6 +449,7 @@
     }
     if (userKey && userKey !== lastUserKey) {
       lastUserKey = userKey;
+      terminalTranscriptState = null;
       lastUserStartedAt = at;
       responseStartedAt = at;
       lastAssistantFingerprint = '';
@@ -816,16 +846,17 @@
     const transcript = freshTranscript(frontier, at);
     const transcriptFinal = Boolean(transcript?.final && transcript?.transcriptStatus === 'finished');
     const transcriptRunning = Boolean(transcript?.running && transcript?.transcriptStatus === 'running');
+    const transcriptHold = ['failed','cancelled','incomplete','waiting-for-input','waiting','queued'].includes(transcript?.transcriptStatus);
     const permission = permissionSurfaceEvidence(frontier);
     const failure = permission.active ? {active:false} : failureSurfaceEvidence(frontier, rows, transcript);
     const reviewHold = failure.active ? { active:false } : reviewHoldSurfaceEvidence(frontier);
     const domActive = Boolean(stopControl || streamingNode || assistantBusyEvidence || progressiveTool || toolBusyEvidence || assistantGrowing || awaitingResponse);
-    const rawActive = permission.active || failure.active || reviewHold.active ? false : transcriptFinal ? false : transcriptRunning ? true : domActive;
+    const rawActive = permission.active || failure.active || reviewHold.active || transcriptHold ? false : transcriptFinal ? false : transcriptRunning ? true : domActive;
 
     if (providerInfo().id === 'chatgpt') requestTranscript(rawActive && !transcript);
-    const inactiveStatus = permission.active ? 'blocked-approval' : failure.active ? String(failure.status || failure.state || 'errored') : reviewHold.active ? 'provider-review' : nonRunningStatus(statusSurfaceText(frontier));
+    const inactiveStatus = permission.active ? 'blocked-approval' : failure.active ? String(failure.status || failure.state || 'errored') : reviewHold.active ? 'provider-review' : transcriptHold ? transcript.transcriptStatus : nonRunningStatus(statusSurfaceText(frontier));
     let resolved;
-    if (permission.active || failure.active || reviewHold.active) {
+    if (permission.active || failure.active || reviewHold.active || transcriptHold || transcriptFinal) {
       idleCandidateSince = 0;
       setStableStatus(inactiveStatus, at);
       resolved = { status:inactiveStatus, settling:false };
@@ -856,7 +887,7 @@
       ? fallbackHealthState
       : watchdogState || fallbackHealthState || (status === 'running' ? (progressiveTool || toolBusy ? 'tool-running' : 'working') : status === 'idle' ? 'healthy' : status);
     const stale = WATCHDOG_PRIMARY_STATES.has(healthState) || (status !== 'running' && status !== 'idle' && status !== 'provider-review');
-    const source = permission.active ? 'provider-permission-surface' : failure.active ? 'provider-failure-surface'
+    const source = transcriptHold ? `chatgpt-transcript-${transcript.transcriptStatus}` : permission.active ? 'provider-permission-surface' : failure.active ? 'provider-failure-surface'
       : reviewHold.active ? 'provider-review-surface'
       : transcriptFinal ? 'chatgpt-transcript-finished'
       : transcriptRunning ? 'chatgpt-transcript-running'
@@ -888,11 +919,11 @@
       toolPhase,
       phase:failure.active ? 'interrupted' : reviewHold.active ? 'review-hold' : transcript?.phase || (currentActive || currentBusy || informative)?.phase || (status === 'running' ? 'thinking' : 'complete'),
       modelSlug:clean(transcript?.modelSlug || '', 100),
-      progressPercent:Number.isFinite(Number(transcript?.progressPercent)) ? Number(transcript.progressPercent) : null,
+      progressPercent:typeof transcript?.progressPercent === 'number' && Number.isFinite(transcript.progressPercent) ? transcript.progressPercent : null,
       transcriptStatus:transcript?.transcriptStatus || 'unavailable',
       transcriptProof:Boolean(transcript),
       transcriptObservedAt:Number(transcript?.observedAt || 0),
-      providerActivityTrail:Array.isArray(transcript?.activityTrail) ? transcript.activityTrail.slice(-8).map((item) => ({ kind:clean(item?.kind || '', 50), operation:clean(item?.operation || '', 120), status:clean(item?.status || '', 60), progressPercent:Number.isFinite(Number(item?.progressPercent)) ? Number(item.progressPercent) : null, observedAt:Math.max(0, Number(item?.observedAt || 0)) })) : [],
+      providerActivityTrail:Array.isArray(transcript?.activityTrail) ? transcript.activityTrail.slice(-8).map((item) => ({ kind:clean(item?.kind || '', 50), operation:clean(item?.operation || '', 120), status:clean(item?.status || '', 60), progressPercent:typeof item?.progressPercent === 'number' && Number.isFinite(item.progressPercent) ? item.progressPercent : null, observedAt:Math.max(0, Number(item?.observedAt || 0)) })) : [],
       asyncTaskId:clean(transcript?.asyncTaskId || '', 160),
       toolCount:Number(transcript?.toolCount || 0),
       conversationTurnCount:Number(transcript?.visibleTurnCount || frontier.turns.length || 0),
@@ -1476,7 +1507,10 @@
     transcriptPending = false;
     const state = data.state && typeof data.state === 'object' ? data.state : null;
     if (state?.ok) {
-      transcriptState = state;
+      if (!transcriptAligned(conversationFrontier(), state)) return;
+      transcriptState = reduceTranscriptLifecycle(terminalTranscriptState, state);
+      if (['failed','cancelled','incomplete','finished'].includes(transcriptState?.transcriptStatus)) terminalTranscriptState = transcriptState;
+      else terminalTranscriptState = null;
       transcriptBackoffUntil = 0;
       const transcriptSignature = [state.currentNodeId,state.latestAssistantMessageId,state.latestMessageStatus,state.endTurn ? 1 : 0,state.isComplete ? 1 : 0,state.progressPercent ?? '',state.toolCount,state.phase,state.widgetStatus,state.transcriptStatus,state.latestAssistantChars,state.responseStartedAt,state.latestAssistantUpdatedAt,JSON.stringify(state.activityTrail || [])].join('|');
       if (state.running && transcriptSignature !== lastTranscriptProgressSignature) {
@@ -1531,7 +1565,7 @@
     getState:(force = false) => scan(Boolean(force)),
     peek:() => lastState || scan(true),
     rescan:() => scan(true),
-    diagnostics:() => ({ scanCount, transitionCount, stableStatus, stableSince, idleCandidateSince, lastProgressAt, lastActivityAt, responseStartedAt, lastResponseDurationMs, lastResponseCompletedAt, lastToolProgressSignature, lastTranscriptProgressSignature, lastFailureFingerprint, failureDetectedAt, lastFailureClearedAt, failureRetryAttempts, transcriptState, transcriptPending, transcriptRequestedAt, transcriptBackoffUntil }),
+    diagnostics:() => ({ scanCount, transitionCount, stableStatus, stableSince, idleCandidateSince, lastProgressAt, lastActivityAt, responseStartedAt, lastResponseDurationMs, lastResponseCompletedAt, lastToolProgressSignature, lastTranscriptProgressSignature, lastFailureFingerprint, failureDetectedAt, lastFailureClearedAt, failureRetryAttempts, transcriptState, terminalTranscriptState, transcriptPending, transcriptRequestedAt, transcriptBackoffUntil }),
     retryFailure:() => retryCurrentFailure(),
     continueUnfinished:(message = {}) => continueUnfinishedTask(message),
     dispose:() => {

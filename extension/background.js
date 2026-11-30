@@ -4631,7 +4631,7 @@ backgroundMessageRouter
   .register('PC_STATE_EVENT', async () => ({ ok:true }));
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  if (/^PC_(?:ATTENTION|MONITOR)_/.test(String(message?.type || ''))) return false;
+  if (message?.type === 'PC_APPROVAL_CONTINUITY' || /^PC_(?:ATTENTION|MONITOR)_/.test(String(message?.type || ''))) return false;
   (async () => {
     const routed = await backgroundMessageRouter.dispatch(message?.type, { message, sender });
     if (routed.matched) return routed.value;
@@ -4800,15 +4800,15 @@ void ensureBrainMigrationReceipt().catch(()=>{});
 
 
 const LIVE_ACTIVE_HEALTH_STATES = new Set(['working','tool-running','tool-quiet','quiet-working','uncertain-working']);
-const LIVE_HOLD_STATUSES = new Set(['provider-review']);
-const LIVE_HOLD_HEALTH_STATES = new Set(['provider-review']);
+const LIVE_HOLD_STATUSES = new Set(['provider-review','waiting-for-input','waiting','queued']);
+const LIVE_HOLD_HEALTH_STATES = new Set(['provider-review','waiting-for-input','waiting','queued']);
 // Critical is reserved for hard-stop states where the current chat cannot safely continue
 // without explicit user intervention. It intentionally outranks ordinary Needs Attention.
-const LIVE_CRITICAL_STATUSES = new Set([...FAILURE_STATUSES,'refresh-required','blocked-approval']);
+const LIVE_CRITICAL_STATUSES = new Set([...FAILURE_STATUSES,'failed','refresh-required','blocked-approval']);
 const LIVE_CRITICAL_HEALTH_STATES = new Set([...FAILURE_STATUSES,'refresh-required','blocked-approval','dead','tool-dead','capacity-reached','degraded','stale-page']);
 const LIVE_STALE_HEALTH_STATES = new Set(['rate-limited','auth-required','unavailable','stalled','request-stalled','tool-stalled','capacity-watch','capacity-handoff']);
 const LIVE_NOTIFY_ATTENTION_STATES = new Set([...FAILURE_STATUSES,'stalled','dead','request-stalled','tool-stalled','tool-dead','capacity-watch','capacity-handoff','capacity-reached']);
-const LIVE_STALE_STATUSES = new Set(['paused','waiting-user','rate-limited','errored','stalled','auth-required','unavailable']);
+const LIVE_STALE_STATUSES = new Set(['paused','waiting-user','cancelled','incomplete','rate-limited','errored','stalled','auth-required','unavailable']);
 
 function livePulseBucket(state = {}, network = {}) {
   const status = String(state?.chat?.status || state?.status || 'idle');

@@ -379,6 +379,21 @@
       }));
     }
 
+    const lifecycleStatus = ['failed','cancelled','incomplete','waiting-for-input','waiting','queued'].includes(rawStatus) ? rawStatus
+      : currentTurnOwned && ['failed','cancelled','incomplete','waiting-for-input','waiting','queued'].includes(providerStatus) ? providerStatus : '';
+    if (lifecycleStatus) {
+      const labels = {
+        failed:['critical','Provider task failed','The provider explicitly ended the current task with a failure. Its old activity controls do not prove that work is continuing.'],
+        cancelled:['warning','Provider task cancelled','The provider cancelled the current task. Captured output remains available; completion has not been verified.'],
+        incomplete:['warning','Provider task incomplete','The provider ended the current task without a complete result. Review the preserved output before continuing.'],
+        'waiting-for-input':['info','Waiting for your input','The provider explicitly needs input before this task can continue.'],
+        waiting:['info','Provider task waiting','The provider reports that the current task is waiting or paused.'],
+        queued:['info','Provider task queued','The provider accepted the task and reports it is queued; execution has not been observed yet.']
+      };
+      const [level,title,detail] = labels[lifecycleStatus];
+      return emit(result(lifecycleStatus,level,title,detail,{chips:[...chips,'provider lifecycle'],rawStatus:lifecycleStatus,progressAgeMs,networkProgressAgeMs,pendingAgeMs,activity:null}));
+    }
+
     if (rawStatus === 'refresh-required' || page.refreshRequired) {
       return emit(result('refresh-required','critical','Refresh required','The page hit a delivery/connection state that Constellation classifies as browser-refresh recovery. Retry is not used.',{ recommendedAction:'refresh', chips, pageRisk:true, rawStatus, progressAgeMs, networkProgressAgeMs, pendingAgeMs, activity:toolActivity }));
     }

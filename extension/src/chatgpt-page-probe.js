@@ -36,7 +36,7 @@
   let listener = null;
 
   const clean = (value, max = 180) => String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
-  const safeNumber = (value) => Number.isFinite(Number(value)) ? Number(value) : null;
+  const safeNumber = (value) => (typeof value === 'number' || (typeof value === 'string' && value.trim() !== '')) && Number.isFinite(Number(value)) ? Number(value) : null;
   const safeStatus = (value) => clean(value, 80).toLowerCase().replace(/[^a-z0-9_.:-]+/g, '-');
 
   function conversationIdFromLocation() {
@@ -287,41 +287,45 @@
       if (taskId) asyncTaskId = taskId;
     }
     const wStatus = widgetStatus(widget);
-    const widgetDone = /^(completed|complete|finished|succeeded|success|done)$/.test(wStatus);
-    const widgetRunning = Boolean(wStatus) && !widgetDone && !/^(failed|error|cancelled|canceled|expired)$/.test(wStatus);
-
     const assistantMessage = latestAssistant?.message || null;
     const latestMessage = latest?.message || null;
     const assistantStatus = messageStatus(assistantMessage);
     const latestStatus = messageStatus(latestMessage);
     const endTurn = messageEndTurn(assistantMessage);
     const completeFlag = messageComplete(assistantMessage);
-    const assistantFinal = Boolean(assistantMessage && endTurn && (assistantStatus === 'finished_successfully' || completeFlag || !assistantStatus));
-    const explicitIncomplete = tail.some((entry) => {
-      const status = messageStatus(entry.message);
-      return ['in_progress','streaming','pending','running'].includes(status);
-    });
-
-    let final = assistantFinal;
-    if (widget) final = widgetDone && (assistantFinal || Boolean(assistantMessage));
-    let running = false;
-    if (latestUser) {
-      if (!tail.length) running = true;
-      else if (widgetRunning) running = true;
-      else if (explicitIncomplete) running = true;
-      else if (!final) running = true;
-    }
-    if (final) running = false;
-
+    const assistantFinal = Boolean(assistantMessage && latestAssistant === latest && endTurn && (assistantStatus === 'finished_successfully' || completeFlag || !assistantStatus));
+    const lifecycle = (status) => {
+      const value = String(status || '').replace(/_/g, '-');
+      if (/^(failed|error|errored|finished-with-error|failure)$/.test(value)) return 'failed';
+      if (/^(cancelled|canceled|aborted|expired)$/.test(value)) return 'cancelled';
+      if (/^(incomplete|interrupted|unfinished|finished-incomplete)$/.test(value)) return 'incomplete';
+      if (/^(requires-action|requires-input|awaiting-input|waiting-for-input|waiting-for-user|needs-input|input-required)$/.test(value)) return 'waiting-for-input';
+      if (/^(queued|pending|scheduled)$/.test(value)) return 'queued';
+      if (/^(waiting|paused|suspended)$/.test(value)) return 'waiting';
+      if (/^(in-progress|streaming|running|active|thinking|generating|working)$/.test(value)) return 'running';
+      return '';
+    };
+    // Only the current branch frontier may decide lifecycle. A historical tool
+    // success is not whole-task completion; final assistant end_turn is required.
+    const latestWidget = findWidgetState(latestMessage);
+    let state = lifecycle(widgetStatus(latestWidget)) || lifecycle(latestStatus);
+    if (!state && widgetMessage && widgetMessage === latestMessage) state = lifecycle(wStatus);
+    if (!state && !assistantFinal && widget && !/^(completed|complete|finished|succeeded|success|done)$/.test(wStatus)) state = lifecycle(wStatus);
+    let final = assistantFinal && !['failed','cancelled','incomplete','waiting-for-input','waiting'].includes(state);
+    if (final) state = 'finished';
+    else if (!state) state = latestUser ? 'running' : 'unknown';
+    const running = state === 'running';
+    const terminal = ['failed','cancelled','incomplete','finished'].includes(state);
     const phaseMessage = widgetMessage || toolTail.at(-1)?.message || assistantMessage || latestMessage;
-    const phase = final ? 'complete' : phaseFromMessage(phaseMessage, widget);
+    const phase = final ? 'complete' : state !== 'running' && state !== 'unknown' ? state : phaseFromMessage(phaseMessage, widget);
     const modelSlug = modelSlugOf(assistantMessage) || assistantTail.map((entry) => modelSlugOf(entry.message)).filter(Boolean).at(-1) || '';
 
     return {
       ok:true,
       proof:'transcript',
       conversationId,
-      transcriptStatus:final ? 'finished' : running ? 'running' : 'unknown',
+      transcriptStatus:state,
+      terminal,
       final,
       running,
       currentNodeId:clean(conversation?.current_node || conversation?.currentNode || latest?.id || '', 200),
