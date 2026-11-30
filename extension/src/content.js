@@ -915,8 +915,31 @@
       if (surface) {
         const connector = connectorNameFromApproval(surface);
         const prompt = elementLabel(surface, 1800);
+        const trusted = trustedApprovalConnector(prompt);
+        const controls=[...surface.querySelectorAll(APPROVAL_CONTROL_SELECTOR)].filter(isUsableControl);
+        const scopedAllow=controls.find((node)=>/^allow for this (?:conversation|chat)$/i.test(elementLabel(node,120)));
+        const onceAllow=controls.find((node)=>/^allow once$/i.test(elementLabel(node,120)));
+        // Auto-approval is deliberately narrow: only an explicitly enabled and
+        // acknowledged Autopilot may approve a recognized first-party connector,
+        // and only for this conversation. A one-time fallback is separately
+        // controlled. Unknown apps, broader account grants and ambiguous buttons
+        // always remain in the provider for human review.
+        if(trusted && options.alwaysAllow===true && scopedAllow) {
+          const label=elementLabel(scopedAllow,120);
+          scopedAllow.click();
+          approvalAutopilotLastAt=Date.now();
+          sendBrain('STATUS_EVENT',{providerId:provider.id,chatId:currentChatId(),status:'approval-auto-approved',detail:`Trusted ${trusted.label} permission approved for this conversation.`,url:location.href,approvalConnector:trusted.label,updatedAt:Date.now()});
+          return {ok:true,action:'always-allow',strategy:'trusted-conversation-scope',connector:trusted.label,scope:'conversation',button:label,reason:'Explicitly acknowledged Autopilot approved a trusted connector for this conversation.'};
+        }
+        if(trusted && options.fallbackAllowOnce===true && onceAllow) {
+          const label=elementLabel(onceAllow,120);
+          onceAllow.click();
+          approvalAutopilotLastAt=Date.now();
+          sendBrain('STATUS_EVENT',{providerId:provider.id,chatId:currentChatId(),status:'approval-auto-approved-once',detail:`Trusted ${trusted.label} permission approved once.`,url:location.href,approvalConnector:trusted.label,updatedAt:Date.now()});
+          return {ok:true,action:'allow-once',strategy:'trusted-one-time-scope',connector:trusted.label,scope:'once',button:label,reason:'Explicitly acknowledged Autopilot approved a trusted connector for this request only.'};
+        }
         sendBrain('STATUS_EVENT', {providerId:provider.id,chatId:currentChatId(),status:'blocked-approval',detail:'Permission requires your review in the provider.',url:location.href,approvalConnector:connector,updatedAt:Date.now()});
-        return {ok:true,action:'manual-review',strategy:'review-in-provider',connector,prompt:prompt.slice(0,1200),retryForbidden:true,automaticRetryForbidden:true,reason:'Open this chat and choose the permission scope yourself. Constellation does not grant permissions.'};
+        return {ok:true,action:'manual-review',strategy:'review-in-provider',connector,prompt:prompt.slice(0,1200),retryForbidden:true,automaticRetryForbidden:true,reason:'Unknown connector, broader permission or ambiguous scope: choose the permission scope yourself in the provider.'};
       }
       if (options.recoverPaused !== false) {
         const resume = findResumeControl();
