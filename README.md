@@ -1,10 +1,12 @@
 # Project Constellation
 
-## 0.26.0 — Profile control and reliable long runs
+## 0.27.0 — Session search, native activity and durable recovery
 
-Pick an exact browser profile and provider in Agent Monitor, move through pending incidents with **N / Shift+N**, and keep your place while statuses update. Clear scope counts, distinct profile labels, focus retention and cancellation of undispatched batch actions make large agent fleets easier to manage.
+Search your agent history, inspect the original context, and resume a session in an interactive terminal. Session History brings the released Orca v1.4.284 parsers and query engine into Constellation with all 24 providers, local SQLite indexing, paginated search and complete session browsing, saved searches, transcript previews and explicitly configured remote hosts. Open **Session history** or press **Ctrl+Shift+F** to enable it.
 
-This release also delivers configurable conversation closeout reserves, early warnings, durable local checkpoints and explicitly enabled scoped GitHub/Drive approval automation. Checkpoint concurrency and navigation races are repaired. The Rust hub shares immutable wire snapshots, while the browser bridge removes repeated Unicode allocations and fleet lookups. Source-bound performance reports retain full workload and latency evidence.
+The native Windows Activity Center keeps browser work visible from the taskbar. Durable approval and scheduled-recovery journals prevent repeated actions across lost acknowledgements, reloads and wording changes. Hidden-file capture preserves retryability; failed, cancelled, incomplete, waiting and completed runs remain distinct. The optional Task Recovery companion ships separately and starts paused.
+
+Source packaging now produces identical complete ZIPs with a measured 5.06× median speedup on the recorded corpus. [Release notes](docs/v0.27.0-release-notes.md), [session parity](docs/SESSION-HISTORY-PARITY-0.27.0.md) and [performance evidence](docs/SOURCE-PACKAGING-PERFORMANCE-0.27.0.json) describe the actual behavior and limits.
 
 The desktop runs Electron 45.5.0 with electron-builder 26.18.1. Current release jobs use Node 26.13.1, Rust 1.100.1 and Playwright 1.65.2; actual packaged Windows acceptance and published hashes remain mandatory.
 
@@ -19,7 +21,7 @@ Approval Autopilot may handle recognized GitHub/Drive conversation-scoped reques
 - [Windows installation and lifecycle](docs/WINDOWS-SETUP.md)
 - [Agent Monitor guide](docs/AGENT-MONITOR.md)
 - [Computer-Link capability and source migration](docs/COMPUTER-LINK-MIGRATION.md)
-- [0.26.0 release notes](docs/v0.26.0-release-notes.md)
+- [0.27.0 release notes](docs/v0.27.0-release-notes.md)
 - [Verification and remaining acceptance](docs/MONITOR-VERIFICATION.md)
 - [Rust companion CLI](native/constellation-monitor/README.md)
 
@@ -64,7 +66,7 @@ Supported surfaces currently include ChatGPT, Claude, Gemini, Grok, DeepSeek, Pe
 
 For a published release:
 
-1. Download `Project-Constellation-v0.26.0-Extension.zip` and `SHA256SUMS-v0.26.0.txt` from the matching GitHub Release.
+1. Download `Project-Constellation-v0.27.0-Extension.zip` and `SHA256SUMS-v0.27.0.txt` from the matching GitHub Release.
 2. Verify the archive checksum.
 3. Extract the archive to a permanent folder.
 4. Open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select the extracted folder.
@@ -74,14 +76,23 @@ The stable manifest key preserves extension ID `geljambmkfjkhodgkpjhnmfojkpcamig
 
 See [Installation](docs/INSTALLATION.md) and [OAuth setup](docs/OAUTH.md) for complete instructions.
 
+For **Session History and interactive terminals**, install the matching Windows
+Desktop Setup asset or extract the Windows Portable ZIP and launch
+`Project Constellation.exe`. Press **Ctrl+Shift+F**, enable local indexing, and
+search a phrase from an existing agent conversation. Preview the original
+context and use **Resume session** with the installed, authenticated provider
+CLI. The Windows Setup asset installs the native browser hub and stages sensors;
+the Desktop assets install the integrated workspace.
+
 ## Develop and verify
 
-Requirements: Node.js 22+, Python 3.11+, and Chromium installed through Playwright.
+Requirements: Node.js 24+, Python 3.11+, and Chromium/Firefox installed through Playwright.
 
 ```powershell
 py -3 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
-.\.venv\Scripts\python.exe -m playwright install chromium
+.\.venv\Scripts\python.exe -m playwright install chromium firefox
+npm ci --no-audit --no-fund
 npm run verify
 ```
 

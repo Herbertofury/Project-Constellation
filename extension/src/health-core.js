@@ -253,6 +253,8 @@
     };
   }
 
+  function currentLifecycleStopped(status) { return ['failed','cancelled','incomplete','waiting-for-input','waiting','queued'].includes(status); }
+
   function deriveHealth(input = {}) {
     const now = Number(input.now || Date.now());
     const cfg = normalizeSettings(input.settings);
@@ -274,6 +276,7 @@
     const providerStatus = String(provider.status || provider.transcriptStatus || '').toLowerCase();
     const providerActiveClaim = ['running','in_progress','in-progress','streaming','thinking','generating','tool-running','active'].includes(providerStatus);
     const providerFinalClaim = ['final','finished','complete','completed','done','idle'].includes(providerStatus);
+    const providerStoppedClaim = currentLifecycleStopped(providerStatus) || currentLifecycleStopped(rawStatus);
     const providerHeartbeatWindowMs = Math.max(12000, Math.min(30000, Math.round(cfg.softStallMs * 0.6)));
     const providerHeartbeatFresh = providerActiveClaim && providerObservedAt > 0 && age(now, providerObservedAt) <= providerHeartbeatWindowMs;
     const providerActivityFresh = providerActivityAt > 0 && age(now, providerActivityAt) <= cfg.hardStallMs;
@@ -301,13 +304,13 @@
     if (toolPresent) chips.push(toolLabel || 'tool activity');
     if (toolEntryCount > 1) chips.push(`${toolEntryCount} tool steps seen`);
     if (input.baselineVersion) chips.push(`project v${input.baselineVersion}`);
-    const running = rawStatus === 'running' || Boolean(input.running) || providerHeartbeatFresh || requestLifecycleActive || stopControlActive || composerBusy;
+    const running = !providerStoppedClaim && (rawStatus === 'running' || Boolean(input.running) || providerHeartbeatFresh || requestLifecycleActive || stopControlActive || composerBusy);
     const freshResponse = Number(input.lastTurnProgressAt || 0) > 0 && age(now, Number(input.lastTurnProgressAt || 0)) <= cfg.hardStallMs;
     const freshDom = Number(input.lastDomProgressAt || 0) > 0 && age(now, Number(input.lastDomProgressAt || 0)) <= cfg.hardStallMs;
     const freshTool = toolPresent && Number(tool.lastProgressAt || tool.startedAt || 0) > 0 && toolAgeMs <= cfg.hardStallMs;
     const activeEvidenceScore = (providerHeartbeatFresh ? 5 : 0) + (providerActivityFresh ? 2 : 0) + (networkActive ? 3 : 0) + (freshResponse ? 2 : 0) + (freshDom ? 2 : 0) + (freshTool ? 2 : 0) + (currentTurnOwned ? 2 : 0) + (requestLifecycleActive ? 2 : 0) + (stopControlActive ? 1 : 0) + (composerBusy ? 1 : 0);
     const contradictionScore = (currentTurnRejected ? 4 : 0) + (providerFinalClaim ? 4 : 0);
-    const consensusActive = providerHeartbeatFresh || activeEvidenceScore - contradictionScore >= 5;
+    const consensusActive = !providerStoppedClaim && (providerHeartbeatFresh || activeEvidenceScore - contradictionScore >= 5);
     const consensusUncertain = running && !consensusActive && !networkSilent;
 
     const emit = (row) => {
@@ -377,6 +380,21 @@
       return emit(result('capacity-reached','critical',capacity.title || 'Conversation maximum reached',capacity.detail || 'The provider says this conversation has reached its maximum length. Branch now; Constellation will not navigate or submit anything without your explicit action.',{
         recommendedAction:'handoff', chips:[...chips,'provider hard limit'], pageRisk:true, rawStatus, progressAgeMs, networkProgressAgeMs, pendingAgeMs, activity:toolActivity
       }));
+    }
+
+    const lifecycleStatus = ['failed','cancelled','incomplete','waiting-for-input','waiting','queued'].includes(rawStatus) ? rawStatus
+      : currentTurnOwned && ['failed','cancelled','incomplete','waiting-for-input','waiting','queued'].includes(providerStatus) ? providerStatus : '';
+    if (lifecycleStatus) {
+      const labels = {
+        failed:['critical','Provider task failed','The provider explicitly ended the current task with a failure. Its old activity controls do not prove that work is continuing.'],
+        cancelled:['warning','Provider task cancelled','The provider cancelled the current task. Captured output remains available; completion has not been verified.'],
+        incomplete:['warning','Provider task incomplete','The provider ended the current task without a complete result. Review the preserved output before continuing.'],
+        'waiting-for-input':['info','Waiting for your input','The provider explicitly needs input before this task can continue.'],
+        waiting:['info','Provider task waiting','The provider reports that the current task is waiting or paused.'],
+        queued:['info','Provider task queued','The provider accepted the task and reports it is queued; execution has not been observed yet.']
+      };
+      const [level,title,detail] = labels[lifecycleStatus];
+      return emit(result(lifecycleStatus,level,title,detail,{chips:[...chips,'provider lifecycle'],rawStatus:lifecycleStatus,progressAgeMs,networkProgressAgeMs,pendingAgeMs,activity:null}));
     }
 
     if (rawStatus === 'refresh-required' || page.refreshRequired) {

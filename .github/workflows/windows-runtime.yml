@@ -127,8 +127,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
           Set-Location (Join-Path $env:PC_SOURCE_ROOT 'desktop')
-          # This desktop package intentionally has no committed lockfile.
-          npm install --no-package-lock --no-audit --no-fund
+          if (Test-Path package-lock.json) { npm ci --no-audit --no-fund } else { npm install --no-package-lock --no-audit --no-fund }
           $actual = (& .\node_modules\.bin\electron.cmd --version | Select-Object -Last 1).ToString().Trim()
           $expectedElectron = (Get-Content package.json -Raw | ConvertFrom-Json).devDependencies.electron
           if ($actual -ne "v$expectedElectron") { throw "Electron mismatch: $actual" }

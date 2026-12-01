@@ -1,0 +1,38 @@
+{
+  "version": "0.27.0",
+  "status": "release-candidate-awaiting-matching-hosted-acceptance",
+  "publicationAuthorized": true,
+  "branch": "upgrade/v0.27.0-search-continuity",
+  "baselineCommit": "7059856cb0a49a5329894b31e6df357771861434",
+  "baselineRelease": "https://github.com/Herbertofury/Project-Constellation/releases/tag/v0.26.0",
+  "pullRequest": "https://github.com/Herbertofury/Project-Constellation/pull/60",
+  "upstream": {
+    "repository": "stablyai/orca",
+    "release": "v1.4.284",
+    "commit": "d02f63665294434d86853308bdff93e484b43ca2",
+    "license": "MIT"
+  },
+  "requiredWorkflowFamilies": [
+    "ci.yml",
+    "windows-runtime.yml",
+    "windows-setup.yml",
+    "native-monitor.yml",
+    "computer-tools.yml",
+    "chatgpt-ui-scheduler-rescue.yml",
+    "pc-bridge.yml"
+  ],
+  "acceptanceRemaining": [
+    "Owner browser profile enrollment and physical audio/notifications",
+    "Signed-in Google/GitHub backup-and-restore round trips",
+    "Permanent Firefox signing and Windows publisher signing",
+    "Actual owner WSL environments"
+  ],
+  "evidence": [
+    "docs/v0.27.0-release-notes.md",
+    "docs/SESSION-HISTORY-PARITY-0.27.0.md",
+    "docs/SOURCE-PACKAGING-PERFORMANCE-0.27.0.json",
+    "docs/RELEASE-OPTIMIZATION-0.27.0.json"
+  ],
+  "sourceRecovery": "The earlier unpublished candidate was absent after workspace reconnection. This version was reconstructed from immutable source and retained requirements, tested again, and checkpointed to GitHub. Earlier transient test claims do not certify this reconstruction.",
+  "releaseRule": "Only the actual release tag, completed required workflow and matching artifact receipts establish publication."
+}

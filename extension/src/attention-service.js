@@ -15,6 +15,8 @@
     permission_required:['permission_required','Approval needed','critical'],
     'provider-review':['waiting_for_user','Review needed','warning'],
     'waiting-user':['waiting_for_user','Your input is needed','warning'],
+    'waiting-for-input':['waiting_for_user','Your input is needed','warning'],
+    waiting:['waiting_for_user','Waiting for input','warning'],
     waiting_for_user:['waiting_for_user','Your input is needed','warning'],
     no_visible_progress:['no_visible_progress','No visible progress','warning'],
     'auth-required':['auth_required','Sign-in needed','critical'],
@@ -30,6 +32,9 @@
     'send-failed':['error','Message was not sent','critical'],
     'refresh-required':['error','Chat needs a refresh','critical'],
     errored:['error','Provider error','critical'], error:['error','Provider error','critical'],
+    failed:['failed','Run failed','critical'],
+    cancelled:['cancelled','Run cancelled','warning'],
+    incomplete:['incomplete','Run incomplete','warning'],
     unavailable:['error','Conversation unavailable','critical'],
     dead:['error','Chat needs attention','critical'],
     'tool-dead':['error','Tool stopped responding','critical'],
@@ -38,7 +43,8 @@
     'tool-stalled':['error','Tool may be stalled','warning']
   });
   const QUIET_STATES = new Set(['quiet-working','uncertain-working','tool-quiet']);
-  const SETTLED_STATES = new Set(['idle','healthy','completed','working','running','tool-running']);
+  const LIFECYCLE_STATES = new Set(['failed','cancelled','incomplete','waiting-for-input','waiting','waiting_for_user','queued','completed','finished']);
+  const SETTLED_STATES = new Set(['idle','healthy','completed','working','running','tool-running','queued']);
   const SUSPENDED_STATES = new Set(['suspended','discarded','frozen','closed','reconnecting','sensor-offline']);
   const text = (value, max = 240) => String(value ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
   const clamp = (value, min, max, fallback) => Number.isFinite(Number(value)) ? Math.max(min, Math.min(max, Number(value))) : fallback;
@@ -64,7 +70,10 @@
     const candidates=[input.status,input.chat?.status,input.healthState,input.chat?.healthState].filter(Boolean);
     const suspended=input.discarded||input.frozen||candidates.some((value)=>SUSPENDED_STATES.has(value));
     const permission=input.permission?.active||input.chat?.permission?.active||candidates.some((value)=>['blocked-approval','permission_required'].includes(value));
-    const status = text(suspended ? (candidates.includes('closed')?'closed':'suspended') : permission ? 'permission_required' : input.healthState || input.chat?.healthState || input.status || input.chat?.status || 'idle', 64);
+    // An explicit provider lifecycle survives generic health labels sampled
+    // before it. Suspension and a currently visible permission still win.
+    const lifecycle=candidates.find((value)=>LIFECYCLE_STATES.has(value));
+    const status = text(suspended ? (candidates.includes('closed')?'closed':'suspended') : permission ? 'permission_required' : lifecycle==='finished'?'completed':lifecycle || input.healthState || input.chat?.healthState || input.status || input.chat?.status || 'idle', 64);
     const sourceId = text(input.sourceId || 'local', 160);
     const documentId = text(input.documentId || input.chatId || input.chat?.id || url, 180);
     const key = `${sourceId}:${tabId}:${hash(documentId + ':' + url)}`;

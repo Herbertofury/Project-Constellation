@@ -1,0 +1,43 @@
+{
+  "version": "0.27.0",
+  "reviewedAt": "2026-11-30",
+  "retainedPins": {
+    "nodeCI": "26.13.1",
+    "rust": "1.100.1",
+    "electron": "45.5.0",
+    "electronBuilder": "26.18.1",
+    "pythonPlaywright": "1.65.2"
+  },
+  "newRuntimePins": {
+    "node-pty": "1.1.0",
+    "@xterm/xterm": "6.0.0",
+    "@xterm/addon-fit": "0.11.0",
+    "minimumNode": "24"
+  },
+  "vendoredOrca": {
+    "release": "v1.4.284",
+    "commit": "d02f63665294434d86853308bdff93e484b43ca2",
+    "source": "https://github.com/stablyai/orca",
+    "runtimeLicense": "MIT",
+    "provenance": "desktop/src/session-history/upstream/provenance.json"
+  },
+  "sha2": {
+    "previous": "0.11.2",
+    "previousYanked": true,
+    "replacement": "0.11.3",
+    "replacementYanked": false,
+    "releasedAt": "2026-11-30T15:13:54.363111Z",
+    "registry": "https://crates.io/api/v1/crates/sha2",
+    "change": "Targeted exact pin and lock update; unchanged API. Official changelog fixes AArch64 big-endian/explicit backend compilation and 32-bit RISC-V.",
+    "verification": "Native digest/31 installer tests, fmt, Linux clippy and Windows cross-clippy pass. Actual Windows acceptance remains required."
+  },
+  "nodePtyScope": "node-pty 1.1.0 with exact-hash MIT source repairs across the POSIX terminal and three Windows lifecycle files. Output idle-close timers honor pause/resume and data. Windows natural exit joins the exact input socket and console-output Worker before public exit, rejects unconfirmed cleanup, and cannot reconnect a disposed socket. Constellation validates every original/patched source during postinstall and at runtime; unknown drift fails closed. The adapter preserves bounded output, caller revocation, native-exit-aware stop, and durable output barriers. It does not include the complete Orca terminal daemon. Linux real PTY and portable Worker/socket proof are distinct from hosted Windows/packaged acceptance. Evidence: docs/PTY-OUTPUT-VERIFICATION-0.27.0.json.",
+  "releaseRule": "Actual packaged Electron tests verify native ABI, ASAR helper paths, SQLite workers and PTY. Version metadata and an npm install do not substitute for execution.",
+  "buildPins": {
+    "yazl": "3.3.1",
+    "source": "https://github.com/thejoshwolfe/yazl",
+    "license": "MIT",
+    "reason": "Windows tar filename lists depend on the active code page. Streaming UTF-8 ZIP output preserves every Unicode name and records exact committed executable modes. Native Linux ZIP bytes remain unchanged.",
+    "verification": "Native and portable real-Git roundtrips plus injected output-write cleanup pass on Linux; Windows runtime gate executes the portable backend."
+  }
+}

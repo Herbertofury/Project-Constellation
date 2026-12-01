@@ -61,7 +61,7 @@ function settleShellSmoke(state) {
   if (shellSmokeResolve) { shellSmokeResolve(state); shellSmokeResolve = null; }
   return state;
 }
-async function awaitShellSmokeProof(timeoutMs = 15000) {
+async function awaitShellSmokeProof(timeoutMs = 45000) {
   if (!TEST_MODE || shellSmokeState.status !== 'pending') return shellSmokeState;
   let timer;
   try {
@@ -116,6 +116,7 @@ async function stopOwnedRuntime() {
     ['native computer tools', () => stopOwnedComputerLink()],
   ];
   if (runtime) {
+    work.push(['session index',async()=>{const service=await runtime.state.sessionHistoryReady;await service?.close();const federation=await runtime.state.sessionHistoryFederationReady;federation?.close();}]);
     work.push(['computer-use helper', () => importEsm('src/computer-use.mjs').then(module => module.closeComputerUseHelper())]);
     for (const child of runtime.state.processes.values()) if (child.child) {
       work.push([`process ${child.id}`, () => importEsm('src/process-manager.mjs').then(module => module.stopManagedProcess(child))]);
@@ -199,6 +200,7 @@ async function persistConfigChange(key, value) {
     const next = {...runtime.config,[key]:actual};
     await runtime.saveConfig(runtime.configPath,next);
     Object.assign(runtime.config,next);
+    if(['allowedRoots','defaultShell'].includes(key))await runtime.state.sessionHistory?.permissionsChanged();
     emitShell('config-changed',{key,value:actual,config:safeConfig()});
     if(chatView && !chatView.webContents.isDestroyed())chatView.webContents.send('cc:config-changed',safeConfig());
     return actual;
@@ -229,6 +231,7 @@ async function createRuntime() {
   const loaded = await loadConfig();
   const state = createRuntimeState(loaded.dir);
   state.onTaskChange=detail=>emitShell('task-progress',detail);
+  state.onSessionHistoryChange=detail=>emitShell('session-history-progress',detail);
   const { recoverProcesses } = await importEsm('src/process-manager.mjs');
   await recoverProcesses(state);
   const callTool = createToolHandler({
@@ -270,7 +273,7 @@ async function executeShellTool(tool, args = {}, context = {}) {
   const started = Date.now();
   emitShell('tool-start', { id, tool, args: Object.keys(args || {}), source: 'shell' });
   try {
-    const result = await runtime.callTool(tool, args, { ...context, canContinue: async () => {
+    const result = await runtime.callTool(tool, args, { owner:'shell', ...context, canContinue: async () => {
       if (quitCleanup || runtime.state.shuttingDown) throw new Error('Application shutdown requested; task paused.');
       await context.canContinue?.();
     } });
@@ -497,7 +500,12 @@ function createChatWindow() {
         nativeTools = { required:true, ok:status?.owner?.available === true && status?.owner?.running === false && session?.verified === true && toolResult?.ok === true && toolResult?.result?.mcp?.available === true, ownerRunning:status?.owner?.running, protocolVersion:session?.protocolVersion, status:session?.status, command:status?.mcp?.command };
       }
       return { ok: missing.length === 0 && snapshot?.ok === true && snapshot?.singleInstanceOwner === true && health?.ok === true && tools?.ok === true && tools?.tools?.length === snapshot?.toolCount && directPing?.ok === true && directPing?.result?.pong === true && (!nativeRequired || nativeTools.ok), missing, version:snapshot?.version, toolCount:snapshot?.toolCount, listedToolCount:tools?.tools?.length || 0, directPing:directPing?.result || null, localToolMode:snapshot?.config?.localToolMode, singleInstanceOwner:snapshot?.singleInstanceOwner === true, health, nativeTools };
-    })()`, true).then(result => {
+    })()`, true).then(async result => {
+      if(result?.ok){
+        const {runRuntimeFeatureProof}=await importEsm('src/runtime-feature-proof.mjs');
+        const runtimeFeatures=await runRuntimeFeatureProof({temporaryParent:path.join(runtime.dir,'runtime-proof'),onStep:(name,detail)=>smokeTrace(`runtime-feature-${name}`,detail)});
+        result={...result,runtimeFeatures,ok:runtimeFeatures.ok===true};
+      }
       settleShellSmoke({ status: result?.ok ? 'passed' : 'failed', detail: result || null });
       smokeTrace('shell-runtime-proof', shellSmokeState);
       if (!result?.ok && TEST_OUTPUT) {

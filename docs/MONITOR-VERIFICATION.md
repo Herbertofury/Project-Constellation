@@ -1,3 +1,9 @@
+## 0.27.0 acceptance additions
+
+The new release retains every existing gate and adds the native Windows Activity Center (complete rows, exact focus, coalescing, GDI/lifetime), durable approval/recovery and hidden capture DOM cases, the installed paused-by-default Task Recovery companion, Linux/Windows PC Bridge boundaries, all 24 session providers, authenticated cross-host pagination, real PTY input/resize/cleanup, and actual packaged Electron SQLite/worker/PTY execution. Match the final source commit/tree to the hosted release receipts; test source alone is not runtime acceptance.
+
+The earlier Windows diagnostic observed GDI count growth and deliberately retained its original assertion. Subsequent release acceptance must demonstrate the fixed behavior. Signed-in owner profiles, physical audio/notifications, signing and actual owner WSL environments remain separate acceptance.
+
 # Project Constellation 0.26.0 — verification record
 
 Source starts at main 5f1b103297f9f45cf9d9adb1d2c7876a0c7b5e6f, retaining the

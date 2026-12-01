@@ -5,7 +5,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import {atomicWrite} from './file-operations.mjs';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const forbidden=new Set(['run_task','resume_task','cancel_task','set_config_value','shutdown']);
+const forbidden=new Set(['run_task','resume_task','cancel_task','set_config_value','shutdown','session_history_configure','session_history_clear','session_history_peer_configure','session_history_peers']);
 const activeStatus=new Set(['running','waiting']);
 const stamp=()=>new Date().toISOString();
 function resolveRefs(value,steps){
@@ -82,6 +82,7 @@ export class TaskRunner {
             if(t.cancelRequested){await this.callTool('force_terminate',{session_id:step.result.session_id},c);step.status='failed';step.error=t.error||'Process stopped by user';t.status='cancelled';await this.save(t);return;}
             const result=await this.callTool('read_process_output',{session_id:step.result.session_id,byte_offset:cursor,length:0},c);
             output+=result.output;cursor=result.next_offset;
+            if(result.has_more)continue;
             if(!['starting','running','stopping'].includes(result.status)){step.result={...step.result,...result,output};if(result.exit_code!==0||result.status!=='finished')throw new Error(`Process ${result.status}; exit ${result.exit_code}`);break;}
             await sleep(150);
           }

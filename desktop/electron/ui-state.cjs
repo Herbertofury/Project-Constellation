@@ -1,5 +1,5 @@
 'use strict';
-const VIEWS = Object.freeze(['chat','workspace','terminal','desktop','activity','connections','settings','tools','access']);
+const VIEWS = Object.freeze(['sessions','chat','workspace','terminal','desktop','activity','connections','settings','tools','access']);
 function preferences(input = {}) {
   return {
     theme: ['system','light','dark'].includes(input.theme) ? input.theme : 'system',

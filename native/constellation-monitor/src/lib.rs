@@ -1,3 +1,4 @@
+pub mod activity;
 pub mod broker;
 pub mod install;
 mod lifecycle;

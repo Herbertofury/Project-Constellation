@@ -29,12 +29,18 @@ until a profile supplies preferences.
 
 Statuses: `running`, `idle`, `completed`, `permission_required`, `error`,
 `rate_limited`, `context_limit`, `waiting_for_user`, `no_visible_progress`,
-`suspended`, `closed`. A `closed` observation retires its document only when its
+`suspended`, `closed`, `failed`, `cancelled`, `incomplete`, `queued`. A `closed` observation retires its document only when its
 timestamp is current and any supplied document, run and URL identity still
 matches the session. A delayed closure cannot retire a newer document. The
 separate `remove` operation is authoritative tab removal and requires only the
 tab ID. `reason` is short status metadata, not the chat transcript. URLs are restricted to known chat origins and
 normalized to exclude query, fragment, and credentials.
+
+`failed`, `cancelled`, and `incomplete` preserve their distinct terminal outcomes
+and create attention incidents. `queued` is pending work and creates no completion
+or failure incident. Only `completed` represents a completed provider response;
+substring matches such as `incomplete` are never completion evidence. Browser
+adapters translate explicit input-waiting states to `waiting_for_user`.
 
 Other requests:
 
@@ -166,6 +172,27 @@ Focus is routed to the owning connected sensor only:
 The sensor validates the current tab/document and uses its own `tabs.update` and
 `windows.update` APIs to focus it. It never follows a URL from this message.
 Focus to a disconnected client, suspended session, or removed tab fails clearly.
+
+The native Activity Center additionally captures and revalidates the selected
+browser, profile, document, run and normalized URL under the hub state lock.
+Its routed focus event adds `runId` and `url` as validation constraints; the
+sensor still focuses only its existing tab and never navigates to that URL.
+Legacy sensor focus requests keep their existing wire shape. A context change
+clears the native selection and cannot fall through to another row.
+
+`health.activityCenter` reports durable `settings`, a bounded local `error`,
+and `runtime:{available,running,error}`. Windows UI initialization failure is
+reported here without disabling the native transport. On other platforms
+`available:false` describes the absent Windows UI; settings and private CLI
+inspection remain usable. `nativeActivityCenter` is a platform capability,
+not proof that the window initialized or that physical hover was verified.
+
+The authenticated local administrator operation `taskbar` accepts an optional
+`settings` patch containing only Boolean `enabled`, `tray` and `private`.
+It replies with a display view that follows privacy policy and excludes focus
+routing tokens. This operation does not acquire a sensor lease. Invalid
+settings or persistence failure rejects the change; it does not acknowledge an
+in-memory-only preference. Browser-native messages cannot invoke this operation.
 
 The companion shares state through an authenticated loopback broker with an
 OS-random 256-bit credential in its private data directory. This credential is

@@ -49,6 +49,10 @@ const STATUSES: &[&str] = &[
     "no_visible_progress",
     "suspended",
     "closed",
+    "failed",
+    "cancelled",
+    "incomplete",
+    "queued",
 ];
 const ISSUE_STATUSES: &[&str] = &[
     "permission_required",
@@ -57,6 +61,9 @@ const ISSUE_STATUSES: &[&str] = &[
     "context_limit",
     "waiting_for_user",
     "no_visible_progress",
+    "failed",
+    "cancelled",
+    "incomplete",
 ];
 
 #[derive(Clone, Debug, PartialEq)]
@@ -823,6 +830,27 @@ impl Store {
             "sessionId":session.id,"tabId":session.tab_id,"documentId":session.document_id}}),
         ))
     }
+    pub fn focus_exact(
+        &self,
+        target: &crate::activity::FocusTarget,
+    ) -> Result<(String, Value), String> {
+        let session = self
+            .sessions
+            .get(&target.session_id)
+            .ok_or("selected session no longer exists")?;
+        if session.browser != target.browser
+            || session.profile_id != target.profile_id
+            || session.document_id != target.document_id
+            || session.run_id != target.run_id
+            || session.url != target.url
+        {
+            return Err("selected conversation context changed; select it again".into());
+        }
+        let (owner, mut event) = self.focus(&target.session_id)?;
+        event["data"]["runId"] = json!(session.run_id);
+        event["data"]["url"] = json!(session.url);
+        Ok((owner, event))
+    }
     pub fn snapshot(&self) -> Value {
         json!({"protocolVersion":1,"revision":self.revision,"updatedAt":self.updated_at,
             "alertSettings":self.alert_settings.as_ref().map(AlertSettings::json),
@@ -1047,6 +1075,43 @@ mod tests {
     }
     fn event(status: &str, now: u64) -> Value {
         json!({"tabId":3,"documentId":"doc","runId":"run","url":"https://chatgpt.com/c/test?secret=not-stored#fragment","title":"Test","status":status,"reason":"Short reason","observedAt":now})
+    }
+
+    #[test]
+    fn activity_focus_rejects_context_replacement_and_routes_only_exact_target() {
+        let mut store = Store::default();
+        let owner = store.hello(&hello("chrome"), 1000).unwrap();
+        store
+            .observe(&owner, &event("running", 1001), 1001)
+            .unwrap();
+        let view = crate::activity::View::from_snapshot(
+            &store.snapshot(),
+            &crate::activity::Settings::default(),
+            1002,
+        );
+        let target = view.rows[0].target.clone();
+        let (_, route) = store.focus_exact(&target).unwrap();
+        assert_eq!(route["data"]["runId"], "run");
+        assert_eq!(route["data"]["url"], "https://chatgpt.com/c/test");
+        for field in ["documentId", "runId", "url"] {
+            let mut other = event("running", 1003);
+            other[field] = json!(if field == "url" {
+                "https://chatgpt.com/c/another"
+            } else {
+                "replacement"
+            });
+            let mut changed = store.clone();
+            changed.observe(&owner, &other, 1003).unwrap();
+            assert!(
+                changed.focus_exact(&target).is_err(),
+                "accepted changed {field}"
+            );
+        }
+        let mut wrong_profile = target.clone();
+        wrong_profile.profile_id = "other".into();
+        assert!(store.focus_exact(&wrong_profile).is_err());
+        store.disconnect(&owner, 1004);
+        assert!(store.focus_exact(&target).is_err());
     }
 
     #[test]

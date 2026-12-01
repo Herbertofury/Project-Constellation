@@ -1,0 +1,2 @@
+›‹ shrink-anything v0.1.1
+✓ the check passes in 9.9s (153 tests)

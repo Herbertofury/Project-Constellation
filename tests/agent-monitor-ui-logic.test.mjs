@@ -30,14 +30,15 @@ async function dashboard(fixture,{firefox=false,sharedSettingsError='',connectRe
   const elements=new Map([...html.matchAll(/\bid="([^"]+)"/g)].map(([,id])=>[id,new Element()]));
   elements.get('browserFilter').value='all';elements.get('sortOrder').value='attention';
   const calls=[],events=[],documentEvents=new Map();
+  const filters=['all','attention','running','completed','unavailable'].map(value=>{const element=new Element('button');element.dataset={filter:value};return element;});
   let nextTimer=0;
-  const document={getElementById:id=>elements.get(id),createElement:tag=>{const element=new Element(tag);element.ownerDocument=document;return element;},createTextNode:text=>{const el=new Element('#text');el.textContent=text;return el;},querySelectorAll:()=>[],addEventListener:(type,handler)=>documentEvents.set(type,handler),activeElement:null};
+  const document={getElementById:id=>elements.get(id),createElement:tag=>{const element=new Element(tag);element.ownerDocument=document;return element;},createTextNode:text=>{const el=new Element('#text');el.textContent=text;return el;},querySelectorAll:selector=>['[data-filter]','.filter-tabs [data-filter]'].includes(selector)?filters:[],addEventListener:(type,handler)=>documentEvents.set(type,handler),activeElement:null};
   for(const element of elements.values())element.ownerDocument=document;
   elements.get('searchAgents').tagName='INPUT';
   const context={console,URL:urlClass,Date:clock?class extends Date{static now(){return clock();}}:Date,Blob,Promise,queueMicrotask,
     setTimeout:(fn,ms)=>{const id=++nextTimer;timers?.set(id,{fn,ms});return id;},clearTimeout:id=>timers?.delete(id),
     document,
-    chrome:{runtime:{getManifest:()=>({version:'0.26.0'}),onMessage:{addListener:fn=>events.push(fn)},sendMessage:async message=>{
+    chrome:{runtime:{getManifest:()=>({version:'0.27.0'}),onMessage:{addListener:fn=>events.push(fn)},sendMessage:async message=>{
       calls.push(structuredClone(message));
       if(readErrors[message.type])throw new Error(readErrors[message.type]);
       if(incompleteReads[message.type])return {ok:true};
@@ -56,7 +57,7 @@ async function dashboard(fixture,{firefox=false,sharedSettingsError='',connectRe
     context.chrome={runtime:{sendMessage:()=>{throw new Error('Firefox dashboard must use the promise-based browser API.');}}};
   }
   vm.runInNewContext(source,context,{filename:'agent-monitor.js'});await flush();
-  return {elements,calls,events,context,documentEvents};
+  return {elements,calls,events,context,documentEvents,filters};
 }
 const now=Date.now();
 const own='chrome:work:session',foreign='edge:work:session',url='https://chatgpt.com/c/shared';
@@ -750,4 +751,27 @@ for(const action of ['selection','acknowledge','snooze']){
   await h.elements.get('refreshMonitor').click();await flush();
   assert.match(h.elements.get('toast').textContent,/1 observed.*2 superseded observations ignored/);
 }
-console.log('agent-monitor-ui-logic.test.mjs: PASS (identity, focus, settings drafts, complete rendering/search, exact profile/provider scopes, scoped bulk triage, context-aware keyboard navigation, partial failures, stop/deadline behavior, honest delivery evidence)');
+{
+  const input=structuredClone(fixture),states=['failed','cancelled','incomplete','waiting_for_user','queued','completed','running'];
+  input.attention.incidents=[];
+  input.monitor.snapshot.sessions=states.map((status,index)=>({...session,sessionId:`${foreign}:${index+1}`,tabId:index+1,status,title:`Lifecycle ${status}`}));
+  input.monitor.snapshot.incidents=states.slice(0,4).map((kind,index)=>({...incident,incidentId:`lifecycle-${index}`,sessionId:`${foreign}:${index+1}`,kind,title:`Lifecycle ${kind}`}));
+  const h=await dashboard(input);
+  assert.equal(h.elements.get('totalCount').textContent,'7');
+  assert.equal(h.elements.get('attentionCount').textContent,'4');
+  assert.equal(h.elements.get('runningCount').textContent,'1','queued and stopped runs cannot inflate the running count');
+  assert.equal(h.elements.get('completedCount').textContent,'1','incomplete cannot match completed');
+  for(const [status,label,tone] of [['failed','Failed','danger'],['cancelled','Cancelled','warning'],['incomplete','Incomplete','warning'],['waiting_for_user','Your input needed','warning'],['queued','Queued',''],['completed','Completed','good']]){
+    const row=visibleRows(h,'sessionList','session').find(element=>element.textContent.includes(`Lifecycle ${status}`));
+    const badge=descendants(row,element=>element.classList.contains('session-status'))[0];
+    assert.equal(badge.textContent,label);if(tone)assert.ok(badge.classList.contains(tone),`${status} has its honest severity`);
+  }
+  const failures=visibleRows(h,'incidentList','incident');
+  assert.equal(failures.find(row=>row.textContent.includes('Lifecycle failed')).classList.contains('warning'),false,'native failed incidents retain critical severity');
+  for(const status of ['cancelled','incomplete'])assert.ok(failures.find(row=>row.textContent.includes(`Lifecycle ${status}`)).classList.contains('warning'));
+  for(const [filter,count] of [['attention',4],['running',1],['completed',1],['all',7]]){
+    await h.filters.find(element=>element.dataset.filter===filter).click();
+    assert.equal(visibleRows(h,'sessionList','session').length,count,`${filter} includes exactly the matching lifecycles`);
+  }
+}
+console.log('agent-monitor-ui-logic.test.mjs: PASS (identity, focus, settings drafts, complete rendering/search, exact profile/provider scopes, scoped bulk triage, context-aware keyboard navigation, partial failures, stop/deadline behavior, honest delivery evidence, distinct lifecycle labels and filters)');

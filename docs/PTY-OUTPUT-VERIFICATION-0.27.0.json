@@ -1,0 +1,186 @@
+{
+  "version": "0.27.0",
+  "reviewedAt": "2026-12-01",
+  "dependency": {
+    "name": "node-pty",
+    "version": "1.1.0",
+    "license": "MIT",
+    "source": "https://github.com/microsoft/node-pty/blob/main/src/unixTerminal.ts",
+    "installedSource": "desktop/node_modules/node-pty/lib/unixTerminal.js",
+    "originalSha256": "a62e3a60c3bc1b0e7261f58284856df748dcee6761a2bc7a5a5ba98b22660473",
+    "patchedSha256": "a290a5c6965c6e08ebe321579cab2bda6b47ce2e8ce2834f6f57e230e5fbeb99",
+    "patch": "desktop/scripts/patch-node-pty-output.cjs",
+    "enforcement": "Exact version and input/output hashes; idempotent postinstall and a read-only runtime check before importing native PTY. Unknown or missing source is rejected. Existing upstream license/copyright remains intact.",
+    "change": "Keep POSIX and Windows idle-close intervals, suspend them during explicit pause and restart on resume or data. Windows natural close joins its exact input socket and console-output Worker before public exit; early READY cannot reconnect a disposed socket. A failed join is explicit ERR_PTY_CLEANUP_UNCONFIRMED, not a successful exit. No PID discovery, kill, polling, or arbitrary idle-timeout increase is used for natural cleanup.",
+    "files": [
+      {
+        "file": "lib/unixTerminal.js",
+        "originalSha256": "a62e3a60c3bc1b0e7261f58284856df748dcee6761a2bc7a5a5ba98b22660473",
+        "patchedSha256": "a290a5c6965c6e08ebe321579cab2bda6b47ce2e8ce2834f6f57e230e5fbeb99"
+      },
+      {
+        "file": "lib/windowsPtyAgent.js",
+        "originalSha256": "8636d16b38266112204061a22b135734177c242837982fd3a4055be726efa64a",
+        "patchedSha256": "f65c89b0105a72463320c404f5cc9e74ae99771786b98299279feb5a060205a4"
+      },
+      {
+        "file": "lib/windowsConoutConnection.js",
+        "originalSha256": "1440f70908fb1f55911ac8e936a1230f68a9c00c03096fcef6788eac6aad9d62",
+        "patchedSha256": "54d15730595314e235ef1dc17bf0aa8de81c27786048da74d0b42c6d0d6b1a8b"
+      },
+      {
+        "file": "lib/windowsTerminal.js",
+        "originalSha256": "c3a65716f53fed0135a8a633373d5f9c2ab092544d651f27ef0a67096dd3bcd9",
+        "patchedSha256": "82eb5c394a866b53d060aca439374c9c0fc2986c8f12399b3dee32aa08398ae7"
+      }
+    ],
+    "windowsPatch": "desktop/scripts/node-pty-windows-patches.cjs"
+  },
+  "reproducedFailure": {
+    "platform": "Linux",
+    "actualFilesystemWriteDelayMs": 500,
+    "expectedBytes": 410000,
+    "receivedAndPersistedBytes": 397310,
+    "missingBytes": 12690,
+    "cause": "Upstream destroys its PTY socket 200ms after process exit even while backpressure intentionally pauses the reader. This case reproduced before the dependency patch; its durable file was shorter than the exact synthetic output."
+  },
+  "runtimeChanges": {
+    "outputLogHighWaterMarkBytes": 262144,
+    "nativeStreamHighWaterMarkBytes": 65536,
+    "output": "One ordered bounded filesystem WriteStream pauses both process streams; native PTY pauses when its PassThrough is full. Completion joins buffered readable output and the closed output file. A log-write error is surfaced as a failed session and stops the owned process.",
+    "authorization": "The caller's asynchronous canContinue check and current shutdown/configuration policy run after both module-loading boundaries, immediately before native spawn.",
+    "input": "Pass Buffer input through the supported node-pty API so UTF-8 characters split between Writable chunks are preserved.",
+    "byteWindows": "Independent byte_offset reads default to 262144 bytes, accept max_bytes from 4 through 8388608, return total_bytes/next_offset/has_more, and retain incomplete UTF-8 sequences. Every durable file byte remains available. Existing explicit legacy line-offset behavior is retained. TaskRunner drains all pages after process exit.",
+    "compatibility": "The bounded default applies to byte-cursor reads and streaming capture. Explicit legacy line-offset reads retain their full selected-result allocation, and durable TaskRunner results still accumulate complete output text for compatibility. These paths are not claimed to have universally bounded memory. The renderer uses independent bounded byte windows.",
+    "wslLaunch": "A private Windows WSL resume plan uses the existing literal PowerShell parser, requires exact executable/argv agreement with the policy-checked copy command, freezes its six arguments before awaits, and starts wsl.exe directly through node-pty. Public tool arguments cannot inject a private launch plan.",
+    "cleanup": "The adapter forwards cleanup failure while preserving already received bytes, marks failed/null native exit, and exposes cleanupError. stopManagedProcess rejects unconfirmed cleanup before terminal shortcuts and after asynchronous persistence/close. Read-only nativeExitObserved uses the pinned POSIX _boundClose and Windows _exitCode observations to prevent OS signaling while output/worker cleanup is pending. Input during that interval rejects rather than acknowledging node-pty's closed no-op write. The original disposal Promise has an internal rejection observer for older callers that ignore it; its identity and rejection remain unchanged for all awaiters."
+  },
+  "actualLocalVerification": {
+    "platform": "Linux",
+    "node": "24.22.3",
+    "command": "node scripts/run-node-tests.mjs tests/pty-session.test.mjs tests/pty-windows-lifecycle.test.mjs tests/process-lifecycle.test.mjs tests/process-output-window.test.mjs tests/runtime-feature-proof.test.mjs tests/cli-shutdown.test.mjs tests/test-runner-lifecycle.test.mjs",
+    "passed": 44,
+    "log": "logs/release-0.27.0/continuity/taskkill-race-focused-final.log",
+    "cases": [
+      "Real 9 MiB Unicode PTY output with a deliberately paused consumer; full SHA256 and byte count match, bounded queues and native pause/resume observed.",
+      "Real 500 ms filesystem writes at 405000, 410000 and 416000 output bytes; every final byte and SHA256 retained after exit.",
+      "Real TTY detection, raw Unicode input split byte by byte, resize, owned stop, durable output and exit.",
+      "Caller revocation after native import creates no child or marker file.",
+      "Large Unicode logs reconstruct across independent bounded byte windows without consuming another reader; partial UTF-8 tails and line limits are preserved.",
+      "A real durable task drains all output pages after child exit and retains the complete result.",
+      "Runtime proof exercises real history workers, SQLite persistence and PTY with success and active-failure cleanup.",
+      "Pure Windows WSL argument construction preserves adversarial quotes and Unicode; a real public tool invocation cannot inject executable/argv/launch overrides. Actual Windows WSL runtime remains separate.",
+      "Five Windows JavaScript lifecycle cases use actual Worker termination, actual sockets, full Unicode tail equality, pause/reentrant pause, ordered public exit, early-close guard, DLL drain resets, and coded cleanup-error propagation through the real adapter. Linux uses TCP forwarding because this executor denies Unix-domain sockets; Windows uses the actual named-pipe constructor and upstream Worker. This is not a claim of local ConPTY execution.",
+      "Two isolated stop-race regressions intercept both platform signal paths and prove that cleanup failure during persistence cannot signal or succeed, and observed native exit waits for the full cleanup barrier without signaling.",
+      "An actual passing test that retains an interval is failed by the whole-file runner at 2500ms, names its file, and exits naturally with code 1. A clean sibling passes; no forced successful exit is used.",
+      "Actual CLI shutdown cleanup is bounded, joins owned process termination, and keeps failures explicit rather than waiting indefinitely.",
+      "The PTY proof registers its real child resize listener before READY, so the native resize signal can update dimensions after an immediate query; it still requires actual 103x35 output.",
+      "A real child exits naturally while the simulated Windows taskkill result is in flight; metadata completion is deliberately held. The original code rejects with code128; the fixed code waits for the same child and durable close, retains the final Unicode marker, persists native exit0, and never retries the PID.",
+      "Eleven boundary cases cover a native exit queued after the taskkill callback; code128 without native exit; the existing5000ms output-close deadline; unchanged access, launch and timeout errors; cleanup, output and metadata failures; replacement child binding; and changed ownership before signaling."
+    ],
+    "testFiles": 7,
+    "failed": 0,
+    "skipped": 0
+  },
+  "limits": "Local candidate results are Linux source-runtime proof. Windows lifecycle methods use real TCP sockets/Workers locally because Unix-domain sockets are denied here. Checkpoint6 separately passed actual Windows named-pipe/ConPTY and packaged Electron acceptance. The newly reproduced taskkill race correction requires its own checkpoint9 hosted gate. Windows terminal control sequences mean native-byte equality plus a final marker is claimed, not equivalence to the plain source string. Physical provider/WSL installations remain target-machine checks. A permanently unavailable disk or unconfirmed cleanup is an explicit failure. No throughput speedup is claimed.",
+  "independentReview": {
+    "status": "passed",
+    "reviewer": "Separate recovery/integration agent",
+    "scope": "Dependency version/input/output hashes, pause/resume/data idle timer, listener cleanup, terminal-readable and file-close barriers; frozen private WSL argv agreement and public override isolation. Windows exact socket/worker disposal, early READY guard, DLL drain-promise preservation, public-exit ordering, cleanup failures and in-flight stop races. A second independent reader reproduced the stop races before the final rechecks and added focused regressions.",
+    "executed": "16 process/PTY/window tests plus two focused WSL/private-launch boundary regressions independently passed on Linux. This is not Windows or packaged Electron acceptance. Five new Worker/socket lifecycle cases pass on Linux using real TCP transport; hosted Windows executes the actual named-pipe/ConPTY paths.",
+    "latestTaskkillReview": {
+      "status": "passed",
+      "passed": 22,
+      "failed": 0,
+      "skipped": 0,
+      "processManagerSha256": "1d39cff6f8f4664c380177f1df515eb2f8e0076d97a079c098710f86009f435f",
+      "receipt": "logs/release-0.27.0/runtime/taskkill-race-independent-review.json",
+      "log": "logs/release-0.27.0/runtime/taskkill-race-independent.log",
+      "scope": "Exact candidate status; same native child/PID/close binding before signaling and after close; queued exit; output/persistence barrier; preservation of real OS and cleanup failures."
+    }
+  },
+  "testedSourceSha256": {
+    "desktop/scripts/patch-node-pty-output.cjs": "fe3cea753a9eb4fbb7718c841ccfda61b5d2982a876a91ddfb1100be4561522a",
+    "desktop/src/pty-process.mjs": "b6af0d0ff20d11f9845f350f7d4507792e8b6de34b15e5cd63e62eb171999f3d",
+    "desktop/src/process-manager.mjs": "1d39cff6f8f4664c380177f1df515eb2f8e0076d97a079c098710f86009f435f",
+    "desktop/src/tools.mjs": "3de5970ccd37b675dd6ec3b78aca2b487d52e645d815e3794f6422238773a365",
+    "desktop/src/task-runner.mjs": "f15b6e64722da306522ed3e6924e48d0535e8dfcc900e7271d6ddb0382f35761",
+    "desktop/scripts/node-pty-windows-patches.cjs": "b9fe8c5b59c1b128d13092df0e258877b1f9156368fa4f39b5f7896163e41b98",
+    "desktop/scripts/run-node-tests.mjs": "011a0dcea02ef9d9897bc2dec3e17f2706048dde05ca1e8bed7fe090e7ca4642",
+    "desktop/src/runtime-feature-proof.mjs": "0421470cff9c7969cbe26fdd5fdd1aa50f0d6417a6ad77b474fbb191eee4e12a",
+    "desktop/tests/process-lifecycle.test.mjs": "fff29f4f63f53a40b8e9a377567e392c31d379cf270fb01731baedb917226c4b"
+  },
+  "windowsNaturalExitFailure": {
+    "checkpoint": "b76d33d2",
+    "observed": "All three checkpoint-5 PTY assertions passed on actual Windows, then the file process remained alive until the CI run was cancelled. The completed logs localized the hang to the PTY file.",
+    "cause": "The upstream Windows natural-exit path destroys only its output socket. It never closes the exact input socket or disposes the ConoutConnection Worker, whose listening server keeps it alive. The native exit baton is already removed; routing cleanup through kill would risk signaling an exited/reused PID.",
+    "regression": "Windows also has a 1000ms idle-close timer that must honor downstream pause. Hosted slow-disk tests now use 1250ms actual filesystem writes and verify all received native bytes plus the final END marker; POSIX retains exact source-byte/SHA assertions at 500ms.",
+    "runs": [
+      {
+        "run": 46534478338,
+        "job": 142256665439
+      },
+      {
+        "run": 46534470021,
+        "job": 142256637723
+      }
+    ]
+  },
+  "testRunner": {
+    "file": "desktop/scripts/run-node-tests.mjs",
+    "wholeFileDeadlineMs": 60000,
+    "perTestDeadlineFraction": 0.8,
+    "scope": "Every Node test group in desktop npm test, including the session-history/PTY group. Live file labels and streamed output are preserved. Deadline expiry is always a failure and cleanup targets only that owned runner tree.",
+    "reason": "Node --test-timeout did not terminate an actual passing test retaining an interval; the whole-file process requires its own deadline."
+  },
+  "checkpoint6LocalVerification": {
+    "sourceCommit": "9eabe17b38783cefef9cd312b3cdd0b500193cc4",
+    "passed": 31,
+    "failed": 0,
+    "skipped": 0,
+    "testFiles": 7,
+    "log": "logs/release-0.27.0/continuity/pty-owned-cleanup-final.log"
+  },
+  "windowsShutdownRace": {
+    "observedFailure": {
+      "sourceCommit": "bd846803372422ab51e4ade318fee3e197f2df2c",
+      "run": 46541856765,
+      "job": 142282306649,
+      "url": "https://github.com/Herbertofury/Project-Constellation/actions/runs/46541856765/job/142282306649",
+      "log": "logs/release-0.27.0/continuity/windows-runtime-checkpoint8-failure.log",
+      "result": "Standalone smoke printed SMOKE PASS, then app.close rejected because taskkill returned code128, killed:false, signal:null and reported its owned process was not found."
+    },
+    "diagnosis": "The owned child can exit between the live-state check and taskkill completion. The rejection previously bypassed the existing close/output barrier. This interleaving was reproduced with a real native child and deliberately delayed metadata completion.",
+    "acceptanceRule": "Only numeric128 with killed:false and signal:null is a race candidate. Wait for the existing5000ms close barrier, then verify the identical child object, PID and promise, independently observed exitCode/signalCode, a terminal state with finishedAt, and no output, persistence or native-cleanup error. Revalidate the binding before any OS signal and use its captured PID. Do not use localized stderr or a PID-existence check as proof; do not retry signals.",
+    "nonRaceFailures": "Access denied, launch failures, killed/timed-out taskkill commands, a still-live child, an unfinished close barrier, failed native cleanup, failed output, failed metadata and changed ownership remain errors.",
+    "causalBefore": {
+      "passed": 0,
+      "failed": 1,
+      "log": "logs/release-0.27.0/continuity/taskkill-race-before.log"
+    },
+    "causalAfter": {
+      "passed": 1,
+      "failed": 0,
+      "log": "logs/release-0.27.0/continuity/taskkill-race-after.log"
+    },
+    "lifecycleSuite": {
+      "passed": 22,
+      "failed": 0,
+      "skipped": 0,
+      "log": "logs/release-0.27.0/continuity/taskkill-boundaries-after.log"
+    },
+    "hostedCandidateStatus": "The new correction awaits checkpoint9 actual Windows/packaged acceptance. Checkpoint6 success below applies to its recorded earlier source."
+  },
+  "checkpoint6HostedAcceptance": {
+    "sourceCommit": "9eabe17b38783cefef9cd312b3cdd0b500193cc4",
+    "sourceTree": "4b68cb2c61b7a8c5a18c73bcb6a8ec7ad16b72e5",
+    "pushRun": 46539743247,
+    "pushJob": 142274997233,
+    "pullRequestRun": 46539750156,
+    "pullRequestJob": 142275021048,
+    "status": "Both runs completed successfully: full desktop suite, actual Windows named-pipe worker/ConPTY lifecycle, native computer use, integrated Electron, installer/portable build, fresh packaged portable and graceful shutdown.",
+    "receipt": "logs/release-0.27.0/windows/checkpoint6/WINDOWS-RUNTIME-ACCEPTANCE.json",
+    "originalRuntimeReceipt": "logs/release-0.27.0/windows/checkpoint6/WINDOWS-RUNTIME-RECEIPT.json",
+    "originalLog": "logs/release-0.27.0/continuity/windows-runtime-checkpoint6.log"
+  }
+}

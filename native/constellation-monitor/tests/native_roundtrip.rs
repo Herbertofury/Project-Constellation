@@ -328,6 +328,125 @@ impl Drop for Sensor {
 }
 
 #[test]
+fn explicit_provider_lifecycles_survive_transport_without_false_completion() {
+    let runtime = Runtime::new();
+    let mut sensor = Sensor::new(&runtime);
+    sensor.hello("chrome");
+    sensor.observe("running");
+    for status in ["failed", "cancelled", "incomplete", "waiting_for_user"] {
+        sensor.observe(status);
+        let snapshot = sensor.snapshot();
+        assert_eq!(snapshot["sessions"][0]["status"], status);
+        let active: Vec<_> = snapshot["incidents"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|incident| incident["resolvedAt"].is_null())
+            .collect();
+        assert_eq!(active.len(), 1);
+        assert_eq!(active[0]["kind"], status);
+        let incident_id = active[0]["incidentId"].clone();
+        sensor.observe(status);
+        let repeated = sensor.snapshot();
+        assert_eq!(
+            repeated["incidents"].as_array().unwrap().last().unwrap()["incidentId"],
+            incident_id,
+            "the same lifecycle must preserve its incident episode"
+        );
+        sensor.observe("queued");
+        let queued = sensor.snapshot();
+        assert_eq!(queued["sessions"][0]["status"], "queued");
+        assert!(
+            queued["incidents"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|incident| !incident["resolvedAt"].is_null()),
+            "queuing again clears the earlier problem without inventing a completion incident"
+        );
+    }
+    sensor.observe("completed");
+    assert_eq!(sensor.snapshot()["sessions"][0]["status"], "completed");
+    sensor.close_pipe();
+    runtime.wait_stopped();
+}
+
+#[test]
+fn activity_settings_are_private_durable_and_do_not_hold_a_browser_lease() {
+    let runtime = Runtime::new();
+    let mut sensor = Sensor::new(&runtime);
+    sensor.hello("chrome");
+    sensor.observe("error");
+    let initial = broker::admin_request(&runtime.directory, "taskbar").unwrap();
+    assert_eq!(initial["data"]["settings"]["private"], true);
+    let display = initial["data"].to_string();
+    for secret in [
+        "Roundtrip",
+        "Test status",
+        "chrome:work:session",
+        "https://chatgpt.com",
+    ] {
+        assert!(!display.contains(secret), "private display leaked {secret}");
+    }
+    let changed = broker::admin_value(
+        &runtime.directory,
+        &json!({"v":1,"op":"taskbar","settings":{"enabled":false,"tray":false,"private":false}}),
+    )
+    .unwrap();
+    assert_eq!(changed["ok"], true);
+    assert!(changed["data"].to_string().contains("Roundtrip"));
+    assert_eq!(
+        constellation_monitor::activity::Settings::load(&runtime.directory).unwrap(),
+        constellation_monitor::activity::Settings {
+            enabled: false,
+            tray: false,
+            private: false
+        }
+    );
+    let invalid = broker::admin_value(
+        &runtime.directory,
+        &json!({"v":1,"op":"taskbar","settings":{"private":"false"}}),
+    )
+    .unwrap();
+    assert_eq!(invalid["ok"], false);
+    sensor.close_pipe();
+    runtime.wait_stopped();
+    let mut reopened = Sensor::new(&runtime);
+    reopened.hello("chrome");
+    let after = broker::admin_request(&runtime.directory, "taskbar").unwrap();
+    assert_eq!(after["data"]["settings"]["enabled"], false);
+    assert_eq!(after["data"]["settings"]["tray"], false);
+}
+
+#[test]
+fn activity_cli_can_configure_an_idle_install_without_starting_the_hub() {
+    let runtime = Runtime::new();
+    let invoke = |extra: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_constellation-monitor"))
+            .args(["taskbar", "--data-dir"])
+            .arg(&runtime.directory)
+            .args(extra)
+            .output()
+            .unwrap()
+    };
+    let output = invoke(&["--enabled", "false", "--tray", "false"]);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let result: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(result["data"]["settings"]["private"], true);
+    assert!(!runtime.directory.join("endpoint.json").exists());
+    assert!(!invoke(&["--private", "yes"]).status.success());
+    assert!(
+        constellation_monitor::activity::Settings::load(&runtime.directory)
+            .unwrap()
+            .private
+    );
+}
+
+#[test]
 fn two_native_hosts_share_incidents_route_focus_and_persist_disconnects() {
     let runtime = Runtime::new();
     let mut chrome = Sensor::new(&runtime);

@@ -24,6 +24,7 @@ async function fixture(t){
 
 test('Windows package maps all native resources outside ASAR and checks final copy',()=>{
   assert.equal(config.version,require('../../package.json').version,'Native and desktop packages must share the root release version');
+  assert.ok(config.build.files.includes('THIRD_PARTY_NOTICES.md'),'The packaged desktop must retain dependency and patch attribution');
   assert.deepEqual(config.build.win.extraResources,[{from:'../build/computer-link/windows-x64',to:'computer-link',filter:['**/*']}]);
   assert.equal(config.build.beforePack,'./scripts/verify-native-resources.cjs');assert.equal(config.build.afterPack,'./scripts/verify-packaged-native.cjs');
 });

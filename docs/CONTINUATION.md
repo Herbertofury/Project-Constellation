@@ -1,3 +1,11 @@
+# Active continuation: Project Constellation 0.27.0
+
+Read `brain/v0.27.0/COMPASS.json`, `STATUS.json`, `HANDOFF.md`, the 0.27 release notes, session-history parity matrix and matching release receipt. PR60 integrates pinned Orca session history, native activity, durable recovery, hidden capture, lifecycle and compatibility work. The prior published baseline is v0.26.0; an unavailable unpublished worktree was reconstructed and tested again.
+
+All seven workflow families in STATUS.json are mandatory. Publish the new release only after matching hosted browser, native Windows, setup and packaged-runtime acceptance, then verify artifact hashes/readback, Wiki and the existing Drive checkpoint. Do not mistake old PR closures, cross-compilation or prepared test files for executed proof.
+
+## Preserved earlier continuation guidance
+
 # Current continuation: Project Constellation 0.26.0
 
 Read `brain/v0.26.0/COMPASS.json`, `STATUS.json`, `HANDOFF.md`,

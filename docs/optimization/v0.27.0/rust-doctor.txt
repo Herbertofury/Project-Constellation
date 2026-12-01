@@ -1,0 +1,32 @@
+ok        cargo                   cargo 1.100.1 (3acc79c0c 2026-11-05)
+ok        node                    v24.22.3
+ok        python3                 Python 3.12.14
+ok        cc                      cc (Debian 14.2.0-19) 14.2.0
+missing   go                      `go` not found or did not run (optional)
+                                  fix: install Go 1.22+ from https://go.dev/dl
+missing   ruby                    `ruby` not found or did not run (optional)
+                                  fix: sudo apt install ruby-full
+ok        java                    openjdk version "21.0.13.1" 2026-11-17
+missing   javac                   `javac` not found or did not run (optional)
+                                  fix: sudo apt install openjdk-21-jdk
+missing   kotlinc                 `kotlinc` not found or did not run (optional)
+                                  fix: sdk install kotlin
+missing   php                     `php` not found or did not run (optional)
+                                  fix: sudo apt install php-cli
+missing   dotnet                  `dotnet` not found or did not run (optional)
+                                  fix: install the .NET SDK from https://dotnet.microsoft.com/download
+missing   pwsh                    `pwsh` not found or did not run (optional)
+                                  fix: install PowerShell 7.4+ from https://aka.ms/install-powershell
+missing   wasm-bindgen            `wasm-bindgen` not found or did not run (optional)
+                                  fix: cargo install wasm-bindgen-cli --version <the crate's wasm-bindgen version> --locked
+missing   wasm32-unknown-unknown  wasm32-unknown-unknown not installed (optional)
+                                  fix: rustup target add wasm32-unknown-unknown
+missing   Android NDK             Android NDK not found: set ANDROID_NDK_HOME, pass `--ndk <path>`, or install one with `sdkmanager "ndk;28.0.13004108"` (optional)
+                                  fix: sdkmanager "ndk;28.0.13004108"  (or set ANDROID_NDK_HOME to an installed NDK)
+missing   Android Rust targets    not installed: aarch64-linux-android, armv7-linux-androideabi, x86_64-linux-android (optional)
+                                  fix: rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
+missing   Android adb             `adb` not found or did not run; recording and diffing on a device needs it (optional)
+                                  fix: sdkmanager "platform-tools"  (or install Android Studio's SDK tools), then put its platform-tools folder on PATH
+ok        mcp server              `[LOCAL_PATH_REDACTED] mcp` answered with 24 tools
+
+Something required is missing: cargo, the MCP server, or the setup of an agent found here. Run the fix commands above.

@@ -531,4 +531,31 @@ for(const legacyJournal of [false,true]){
   assert.ok(snapshot.incidents[0].acknowledgedAt);assert.equal(snapshot.incidents[0].runId,'confirmed-provider-run','untrusted run labels cannot reset owner suppression when confirmed identity arrives');
   assert.equal(f.events.length,1,'stronger confirmation upgrades the existing episode without replaying its first alert');
 }
-console.log('attention-service.test.mjs: PASS (restart, dedup, run episodes, durable retry recovery, uncertain playback, sound grouping, bounded reminder persistence, scoped lifecycle ordering, mute/settings wake, absolute native state, channel recovery, snooze, priority, suspension, ownership, navigation, completion, retention)');
+for(const [status,kind,severity] of [['failed','failed','critical'],['cancelled','cancelled','warning'],['incomplete','incomplete','warning'],['waiting-for-input','waiting_for_user','warning'],['waiting','waiting_for_user','warning']]){
+  const f=edgeFixture();await f.runtime.start();await f.runtime.settings({completionEnabled:true});
+  await f.observe({status:'running'});f.advance(10);
+  await f.observe({status,healthState:'healthy'});
+  let snapshot=await f.runtime.get();
+  assert.equal(snapshot.sessions[0].status,status,`${status} survives a generic stale healthy label`);
+  assert.equal(snapshot.sessions[0].kind,kind);assert.equal(snapshot.incidents[0].kind,kind);
+  assert.equal(snapshot.incidents[0].severity,severity);assert.equal(snapshot.incidents[0].resolvedAt,0);
+  assert.equal(f.events.filter(item=>item.kind==='completed').length,0,`${status} cannot produce a completion notification`);
+  f.advance(10);await f.observe({status,healthState:'working'});
+  assert.equal(f.events.length,1,'repeating a stopped or waiting state keeps its single incident episode');
+  f.advance(10);await f.observe({status:'queued',healthState:'healthy',runId:'run-2'});
+  snapshot=await f.runtime.get();assert.equal(snapshot.sessions[0].kind,'queued');
+  assert.ok(snapshot.incidents[0].resolvedAt,'a newly queued provider run clears the previous incident without claiming completion');
+  assert.equal(f.events.length,1,'queued is neither a problem nor a completed task');
+  f.advance(10);await f.observe({status:'running',runId:'run-2'});
+  f.advance(10);await f.observe({status:'completed',healthState:'healthy',runId:'run-2'});
+  snapshot=await f.runtime.get();assert.equal(snapshot.sessions[0].kind,'completed','explicit completion remains visible to the monitor');
+  assert.equal(f.events.filter(item=>item.kind==='completed').length,1,'only the actual completed lifecycle triggers completion');
+}
+{
+  const f=edgeFixture();await f.runtime.start();await f.observe({status:'failed',permission:{active:true}});
+  assert.equal((await f.runtime.get()).sessions[0].kind,'permission_required','a currently visible permission still takes precedence');
+  await f.observe({status:'incomplete',frozen:true});
+  assert.equal((await f.runtime.get()).sessions[0].kind,'suspended','unavailable evidence never looks live');
+  assert.equal(core.observation({tabId:1,url:'https://chatgpt.com/c/final',status:'finished',healthState:'healthy'}).kind,'completed');
+}
+console.log('attention-service.test.mjs: PASS (restart, dedup, run episodes, durable retry recovery, uncertain playback, sound grouping, bounded reminder persistence, scoped lifecycle ordering, explicit provider lifecycle, mute/settings wake, absolute native state, channel recovery, snooze, priority, suspension, ownership, navigation, completion, retention)');

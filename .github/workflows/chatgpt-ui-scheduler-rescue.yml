@@ -27,7 +27,7 @@ concurrency:
 jobs:
   linux-rescue-tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
 
@@ -45,6 +45,27 @@ jobs:
 
       - name: Test local agent recovery without a real profile or remote requests
         run: node --test tests/local-rescue-agent.test.mjs
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Test durable companion controller and policies
+        run: node --test tools/chatgpt-ui-rescue/companion-tests/policy.cjs tools/chatgpt-ui-rescue/companion-tests/controller.cjs
+      - name: Install pinned browser acceptance runtime
+        run: |
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install --with-deps chromium
+      - name: Prove companion DOM and installed extension
+        run: |
+          python tools/chatgpt-ui-rescue/companion-tests/dom_regression.py
+          xvfb-run -a python tools/chatgpt-ui-rescue/companion-tests/native_extension_smoke.py
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: task-recovery-companion-evidence
+          path: logs/task-recovery-companion/
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Install Chromium
         working-directory: tools/chatgpt-ui-rescue

@@ -1,0 +1,24 @@
+›‹ shrink-anything v0.1.1
+  languages
+  dead code and duplicates: Python, JavaScript, TypeScript, Rust, Go, Java, Kotlin, C#, C, C++, PHP, Ruby, Swift, Dart, Lua, Luau, Elixir, Shell
+  dead files: Python, JavaScript, TypeScript, PHP, Ruby, Dart, Lua, Luau
+  dependencies: npm, pnpm, yarn, bun, Cargo, pip (requirements, pyproject), Go modules
+
+  parsers (every edited file is parsed before the check runs)
+  ✓ Python       python
+  ✓ JavaScript   node
+  · PHP          php not found: edits are proven by your check alone
+  · Ruby         ruby not found: edits are proven by your check alone
+  · Lua          luac not found: edits are proven by your check alone
+  ✓ Shell        bash
+    other languages: their compiler in your check is the parser
+
+  package managers (to reinstall after a dependency goes)
+  ✓ npm          
+  ✓ pnpm         
+  · yarn         
+  · bun          
+  ✓ cargo        
+  ✓ go           
+
+  agents (for duplicates and what needs a look)
