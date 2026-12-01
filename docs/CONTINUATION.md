@@ -1,8 +1,29 @@
 # Active continuation: Project Constellation 0.27.0
 
-Read `brain/v0.27.0/COMPASS.json`, `STATUS.json`, `HANDOFF.md`, the 0.27 release notes, session-history parity matrix and matching release receipt. PR60 integrates pinned Orca session history, native activity, durable recovery, hidden capture, lifecycle and compatibility work. The prior published baseline is v0.26.0; an unavailable unpublished worktree was reconstructed and tested again.
+**0.27.0 is published and verified as a prerelease.**
+[Download the release](https://github.com/Herbertofury/Project-Constellation/releases/tag/v0.27.0).
+The published tag resolves to `02be6690ddf4ff1bf53cbcb184eac15ed34bc001`, tree
+`4f8f89883448bc1829e5638e9d0b18a67c1b8241`. PR60 is merged. All seven required
+workflow families and publication passed in
+[run 46547249743](https://github.com/Herbertofury/Project-Constellation/actions/runs/46547249743).
+All 17 published asset hashes match the staged bytes, every one of the 1,103
+source-archive files matches Git, and the live Wiki is synchronized.
 
-All seven workflow families in STATUS.json are mandatory. Publish the new release only after matching hosted browser, native Windows, setup and packaged-runtime acceptance, then verify artifact hashes/readback, Wiki and the existing Drive checkpoint. Do not mistake old PR closures, cross-compilation or prepared test files for executed proof.
+Read `brain/v0.27.0/COMPASS.json`, `STATUS.json`, `HANDOFF.md`, the release notes,
+Orca parity matrix, [publication receipt](../releases/v0.27.0/PUBLICATION-RECEIPT.json)
+and [independent readback](../releases/v0.27.0/INDEPENDENT-READBACK.json).
+These later closeout records describe the published release and do not change
+its source tag or published assets.
+
+Use the Desktop installer or portable ZIP to test Session History and Terminal.
+The compact Windows Setup supplies the native browser hub and browser sensors.
+Remaining target acceptance covers the owner's actual browser profiles and
+physical audio, signed-in account backup/restore, signing, and owner WSL.
+
+The separate PR61 roadmap proposal remains subject to the specific protected
+branch merge authorization required after automatic approval review rejected
+that merge. Preparing its branch or obtaining fresh CI does not authorize the
+blocked merge. Preserve the earlier records below as history.
 
 ## Preserved earlier continuation guidance
 

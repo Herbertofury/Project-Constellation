@@ -1,0 +1,334 @@
+{
+  "schema": "project-constellation-publication-receipt-v1",
+  "product": "Project Constellation",
+  "version": "0.27.0",
+  "status": "published-prerelease",
+  "release": {
+    "id": 464129812,
+    "tag_name": "v0.27.0",
+    "html_url": "https://github.com/Herbertofury/Project-Constellation/releases/tag/v0.27.0",
+    "published_at": "2026-12-01T00:52:22Z",
+    "draft": false,
+    "prerelease": true,
+    "target_commitish": "02be6690ddf4ff1bf53cbcb184eac15ed34bc001",
+    "immutable": false
+  },
+  "sourceCommit": "02be6690ddf4ff1bf53cbcb184eac15ed34bc001",
+  "sourceTree": "4f8f89883448bc1829e5638e9d0b18a67c1b8241",
+  "implementationPullRequest": {
+    "number": 60,
+    "url": "https://github.com/Herbertofury/Project-Constellation/pull/60",
+    "merged": true,
+    "acceptedHead": "c29a9bd1339920232cea7eb13df6d6c1574385fa",
+    "testedPrMerge": "0381b4b71334346d192b5a8499f463acef2447ce",
+    "preMergeWorkflows": [
+      {
+        "id": 46546009064,
+        "name": "Computer Tools migration and native acceptance",
+        "conclusion": "success",
+        "url": "https://github.com/Herbertofury/Project-Constellation/actions/runs/46546009064"
+      },
+      {
+        "id": 46546008889,
+        "name": "ChatGPT Scheduled Task UI Rescue CI",
+        "conclusion": "success",
+        "url": "https://github.com/Herbertofury/Project-Constellation/actions/runs/46546008889"
+      },
+      {
+        "id": 46546008832,
+        "name": "PC Bridge Compatibility",
+        "conclusion": "success",
+        "url": "https://github.com/Herbertofury/Project-Constellation/actions/runs/46546008832"
+      },
+      {
+        "id": 46546008937,
+        "name": "Constellation Rust browser monitor",
+        "conclusion": "success",
+        "url": "https://github.com/Herbertofury/Project-Constellation/actions/runs/46546008937"
+      },
+      {
+        "id": 46546009036,
+        "name": "Project Constellation Verify",
+        "conclusion": "success",
+        "url": "https://github.com/Herbertofury/Project-Constellation/actions/runs/46546009036"
+      },
+      {
+        "id": 46546008990,
+        "name": "Windows Setup",
+        "conclusion": "success",
+        "url": "https://github.com/Herbertofury/Project-Constellation/actions/runs/46546008990"
+      },
+      {
+        "id": 46546008938,
+        "name": "Project Constellation Windows Runtime Gate",
+        "conclusion": "success",
+        "url": "https://github.com/Herbertofury/Project-Constellation/actions/runs/46546008938"
+      }
+    ]
+  },
+  "unifiedWorkflow": {
+    "id": 46547249743,
+    "url": "https://github.com/Herbertofury/Project-Constellation/actions/runs/46547249743",
+    "conclusion": "success",
+    "headSha": "02be6690ddf4ff1bf53cbcb184eac15ed34bc001",
+    "jobs": [
+      {
+        "id": 142301138026,
+        "name": "windows-release / windows-native",
+        "conclusion": "success",
+        "url": "https://github.com/Herbertofury/Project-Constellation/actions/runs/46547249743/job/142301138026"
+      },
+      {
+        "id": 142301138356,
+        "name": "native-monitor / native-transport (ubuntu-latest)",
+        "conclusion": "success",
+        "url": "https://github.com/Herbertofury/Project-Constellation/actions/runs/46547249743/job/142301138356"
+      },
+      {
+        "id": 142301138447,
+        "name": "computer-tools / native (ubuntu-24.04)",
+        "conclusion": "success",
+        "url": "https://github.com/Herbertofury/Project-Constellation/actions/runs/46547249743/job/142301138447"
+      },
+      {
+        "id": 142301138448,
+        "name": "pc-bridge-compatibility / compatibility (ubuntu-24.04)",
+        "conclusion": "success",
+        "url": "https://github.com/Herbertofury/Project-Constellation/actions/runs/46547249743/job/142301138448"
+      },
+      {
+        "id": 142301138474,
+        "name": "windows-setup / windows-acceptance",
+        "conclusion": "success",
+        "url": "https://github.com/Herbertofury/Project-Constellation/actions/runs/46547249743/job/142301138474"
+      },
+      {
+        "id": 142301138493,
+        "name": "native-monitor / browser-monitor",
+        "conclusion": "success",
+        "url": "https://github.com/Herbertofury/Project-Constellation/actions/runs/46547249743/job/142301138493"
+      },
+      {
+        "id": 142301138513,
+        "name": "local-recovery / windows-syntax",
+        "conclusion": "success",
+        "url": "https://github.com/Herbertofury/Project-Constellation/actions/runs/46547249743/job/142301138513"
+      },
+      {
+        "id": 142301138514,
+        "name": "native-monitor / native-transport (windows-latest)",
+        "conclusion": "success",
+        "url": "https://github.com/Herbertofury/Project-Constellation/actions/runs/46547249743/job/142301138514"
+      },
+      {
+        "id": 142301138571,
+        "name": "verify-linux / browser-and-core",
+        "conclusion": "success",
+        "url": "https://github.com/Herbertofury/Project-Constellation/actions/runs/46547249743/job/142301138571"
+      },
+      {
+        "id": 142301138575,
+        "name": "computer-tools / native (windows-2025)",
+        "conclusion": "success",
+        "url": "https://github.com/Herbertofury/Project-Constellation/actions/runs/46547249743/job/142301138575"
+      },
+      {
+        "id": 142301138601,
+        "name": "windows-setup / transaction-tests",
+        "conclusion": "success",
+        "url": "https://github.com/Herbertofury/Project-Constellation/actions/runs/46547249743/job/142301138601"
+      },
+      {
+        "id": 142301138738,
+        "name": "local-recovery / linux-rescue-tests",
+        "conclusion": "success",
+        "url": "https://github.com/Herbertofury/Project-Constellation/actions/runs/46547249743/job/142301138738"
+      },
+      {
+        "id": 142301138797,
+        "name": "pc-bridge-compatibility / compatibility (windows-2025)",
+        "conclusion": "success",
+        "url": "https://github.com/Herbertofury/Project-Constellation/actions/runs/46547249743/job/142301138797"
+      },
+      {
+        "id": 142304804624,
+        "name": "publish",
+        "conclusion": "success",
+        "url": "https://github.com/Herbertofury/Project-Constellation/actions/runs/46547249743/job/142304804624"
+      }
+    ]
+  },
+  "publicationVerification": {
+    "exactAssetCount": 17,
+    "stagedChecksumEntriesPassed": 16,
+    "downloadedPublishedChecksumEntriesPassed": 16,
+    "publishedChecksumManifestByteComparison": true,
+    "tagCommitReadback": "02be6690ddf4ff1bf53cbcb184eac15ed34bc001",
+    "allLiveAssetDigestsMatchedStagedBytes": true,
+    "sourceArchiveFilesComparedToGit": 1103,
+    "setupCompiledSourcesCompared": 259,
+    "originalPublishJobLogSha256": "f440a52ad639fd741ec259dd77902ebfa59248f577d2c29bb0a6e76f07d3db5f"
+  },
+  "assets": [
+    {
+      "name": "Constellation-0.27.0-Firefox-Sensor.zip",
+      "bytes": 81495,
+      "sha256": "f655ab42dda5ffc32ebd4c8953b1b142bac87088ceabd3f1cfb2a2933d12139e",
+      "assetId": 815130115,
+      "url": "https://github.com/Herbertofury/Project-Constellation/releases/download/v0.27.0/Constellation-0.27.0-Firefox-Sensor.zip"
+    },
+    {
+      "name": "Constellation-0.27.0-Linux-Browser-Hub.zip",
+      "bytes": 588667,
+      "sha256": "8796d39229fdc9b833f89ac0a94427476a72846eee10dfd3c71dbda86dfb7464",
+      "assetId": 815130106,
+      "url": "https://github.com/Herbertofury/Project-Constellation/releases/download/v0.27.0/Constellation-0.27.0-Linux-Browser-Hub.zip"
+    },
+    {
+      "name": "Constellation-0.27.0-Windows-Setup.exe",
+      "bytes": 9618432,
+      "sha256": "0898126c58f8431dc5da7dfd25bab2395a9cd79d032d5142d358e8d61a02d7b5",
+      "assetId": 815130116,
+      "url": "https://github.com/Herbertofury/Project-Constellation/releases/download/v0.27.0/Constellation-0.27.0-Windows-Setup.exe"
+    },
+    {
+      "name": "MONITOR-ARTIFACT-RECEIPT.json",
+      "bytes": 1265,
+      "sha256": "e6980275ced985ea8ed544a459b03d75c02e147087c0428acd4e8abf89a60d6a",
+      "assetId": 815130107,
+      "url": "https://github.com/Herbertofury/Project-Constellation/releases/download/v0.27.0/MONITOR-ARTIFACT-RECEIPT.json"
+    },
+    {
+      "name": "Project-Constellation-v0.27.0-Extension.zip",
+      "bytes": 560728,
+      "sha256": "faba50f73603f9dd8220412f3d39772eeeb3b9e1ecb330e2c5696898b98c09cd",
+      "assetId": 815130108,
+      "url": "https://github.com/Herbertofury/Project-Constellation/releases/download/v0.27.0/Project-Constellation-v0.27.0-Extension.zip"
+    },
+    {
+      "name": "Project-Constellation-v0.27.0-Task-Recovery.zip",
+      "bytes": 22394,
+      "sha256": "ab0e797b3bb6fadb5bee9bf0bc4159d14c0e9b03f14ec148879f73224ae88e2c",
+      "assetId": 815130139,
+      "url": "https://github.com/Herbertofury/Project-Constellation/releases/download/v0.27.0/Project-Constellation-v0.27.0-Task-Recovery.zip"
+    },
+    {
+      "name": "Project-Constellation-v0.27.0-Windows-Desktop-Setup.exe",
+      "bytes": 129696079,
+      "sha256": "abf220a4bf8095a4703b9605ca46d87606668b21104b1dcd34e6287aecbb85d4",
+      "assetId": 815130137,
+      "url": "https://github.com/Herbertofury/Project-Constellation/releases/download/v0.27.0/Project-Constellation-v0.27.0-Windows-Desktop-Setup.exe"
+    },
+    {
+      "name": "Project-Constellation-v0.27.0-Windows-Portable.zip",
+      "bytes": 164266945,
+      "sha256": "fcc692756b72c5da88d94e55decb062fcb974b6fd7ea21170448e7b072f559e3",
+      "assetId": 815136087,
+      "url": "https://github.com/Herbertofury/Project-Constellation/releases/download/v0.27.0/Project-Constellation-v0.27.0-Windows-Portable.zip"
+    },
+    {
+      "name": "Project-Constellation-v0.27.0-source.zip",
+      "bytes": 9846561,
+      "sha256": "2df326ec56a3b345b04bccd05112150589f4cfeb4fc9c4cceda1d0214f388206",
+      "assetId": 815130141,
+      "url": "https://github.com/Herbertofury/Project-Constellation/releases/download/v0.27.0/Project-Constellation-v0.27.0-source.zip"
+    },
+    {
+      "name": "RELEASE-RECEIPT-v0.27.0.json",
+      "bytes": 8186,
+      "sha256": "9c80690d4270d01ced819479530eae2b0d67c383deaba3751512047269951ee2",
+      "assetId": 815130188,
+      "url": "https://github.com/Herbertofury/Project-Constellation/releases/download/v0.27.0/RELEASE-RECEIPT-v0.27.0.json"
+    },
+    {
+      "name": "SHA256SUMS-v0.27.0.txt",
+      "bytes": 1647,
+      "sha256": "02b29d3997156ff2d619e960ab97c720c8473a305419aff72ef2d3c4417bd57f",
+      "assetId": 815130195,
+      "url": "https://github.com/Herbertofury/Project-Constellation/releases/download/v0.27.0/SHA256SUMS-v0.27.0.txt"
+    },
+    {
+      "name": "Task-Recovery-README.md",
+      "bytes": 4636,
+      "sha256": "e165282486eb673f527b3a9d9384121d3b305b744a5fc63af2cc7f0f9139bc69",
+      "assetId": 815130208,
+      "url": "https://github.com/Herbertofury/Project-Constellation/releases/download/v0.27.0/Task-Recovery-README.md"
+    },
+    {
+      "name": "WINDOWS-RUNTIME-BUILD-RECEIPT.json",
+      "bytes": 856,
+      "sha256": "a91f51d92e0d52c8463ddbfdf64865b05bd35e2761572d72cb2f211ab3f33772",
+      "assetId": 815130223,
+      "url": "https://github.com/Herbertofury/Project-Constellation/releases/download/v0.27.0/WINDOWS-RUNTIME-BUILD-RECEIPT.json"
+    },
+    {
+      "name": "WINDOWS-RUNTIME-RECEIPT.json",
+      "bytes": 1067,
+      "sha256": "da89e27f576989b45c66a2578f22a66e537f2fbdee948a462058e86f0fc96214",
+      "assetId": 815130236,
+      "url": "https://github.com/Herbertofury/Project-Constellation/releases/download/v0.27.0/WINDOWS-RUNTIME-RECEIPT.json"
+    },
+    {
+      "name": "v0.27.0-release-notes.md",
+      "bytes": 7979,
+      "sha256": "e4d1896ae3334a532449c03bc05d078598ccb3db8af4b50b17bd7c389e3ab474",
+      "assetId": 815130244,
+      "url": "https://github.com/Herbertofury/Project-Constellation/releases/download/v0.27.0/v0.27.0-release-notes.md"
+    },
+    {
+      "name": "windows-setup-acceptance.json",
+      "bytes": 3101,
+      "sha256": "89a4861b935a46e8dcc2251e0ac30b783c642c67768f0b62d311eedfbb2881f8",
+      "assetId": 815130254,
+      "url": "https://github.com/Herbertofury/Project-Constellation/releases/download/v0.27.0/windows-setup-acceptance.json"
+    },
+    {
+      "name": "windows-setup-receipt.json",
+      "bytes": 77372,
+      "sha256": "3e02e8c421da499c0d3453d3820b14f1dd78ff23b5c3302c4f1012c8db917e5c",
+      "assetId": 815130260,
+      "url": "https://github.com/Herbertofury/Project-Constellation/releases/download/v0.27.0/windows-setup-receipt.json"
+    }
+  ],
+  "wiki": {
+    "repository": "https://github.com/Herbertofury/Project-Constellation.wiki.git",
+    "url": "https://github.com/Herbertofury/Project-Constellation/wiki",
+    "commit": "3917b3711beee1b3fe7d43904e0a011712dbc886",
+    "sourceCommit": "02be6690ddf4ff1bf53cbcb184eac15ed34bc001",
+    "synchronizationStep": "success",
+    "independentRemoteHeadReadback": true,
+    "sourceMarkdownPages": 29
+  },
+  "extensionBuild": {
+    "schema": "project-constellation-build",
+    "version": "0.27.0",
+    "mode": "production",
+    "oauth": {
+      "google": true,
+      "github": true
+    },
+    "extensionIdStable": true,
+    "builtAt": "2026-12-01T00:49:52.303Z"
+  },
+  "independentReadback": {
+    "path": "releases/v0.27.0/INDEPENDENT-READBACK.json",
+    "sha256": "a557d93f9d38bfcac98ae3478fe6b143821cac681ca6616558e65cdb85b96183",
+    "verifier": "releases/v0.27.0/evidence/verify-release.py",
+    "verifierSha256": "036d3dccbd6ffaa3f945e151af6afc1a946b09f37b8090b21134f8b28c17e1a2",
+    "result": "PASS"
+  },
+  "optimization": {
+    "report": "docs/RELEASE-OPTIMIZATION-0.27.0.json",
+    "packagingMeasurement": "docs/SOURCE-PACKAGING-PERFORMANCE-0.27.0.json",
+    "runtimeProfiledCommit": "0f9876fc21d8177d15aa27ccc748f2d720afae07",
+    "qualification": "Runtime and packaging logic are unchanged after the final profile. Later pre-release changes are public diagnostic redaction and the bounded UI test reader; exact release gates passed on the published commit."
+  },
+  "acceptanceRemaining": [
+    "Owner browser-profile enrollment and physical audio/notifications",
+    "Signed-in Google/GitHub backup-and-restore round trips",
+    "Permanent Firefox signing and Windows publisher signing",
+    "Actual owner WSL environments"
+  ],
+  "recordScope": "Post-publication evidence for the published release tag. These closeout records were added after publication and are not claimed to be inside the published source archive.",
+  "retentionRule": "Do not move the published tag or replace its verified asset bytes. GitHub reports immutable=false; this rule is not a claim that GitHub immutable releases are enabled."
+}
