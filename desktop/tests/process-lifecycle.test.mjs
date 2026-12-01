@@ -116,3 +116,95 @@ test('stop never signals an exited PTY across asynchronous cleanup boundaries',a
     syncBuiltinESMExports();
   }
 });
+
+test('Windows taskkill gone-process race joins a real child exit and delayed durable close',{timeout:15000},async t=>{
+  const {dir,state,config}=await fixture(t);
+  const started=await startManagedProcess({command:nodeCommand('process.stdin.resume();process.stdin.once("end",()=>process.stdout.write("FINAL:✓星\\n",()=>process.exit(0)));console.log("READY")'),cwd:dir},config,state);
+  const session=state.processes.get(started.session_id);
+  for(let n=0;n<200;n++){if((await readManagedOutput(session,{byte_offset:0,length:0})).output.includes('READY'))break;await delay(10);}
+  assert.match((await readManagedOutput(session,{byte_offset:0,length:0})).output,/READY/);
+  await session.persistQueue;
+  const childProcess=(await import('node:child_process')).default,{syncBuiltinESMExports}=await import('node:module');
+  const originalExec=childProcess.execFile,platform=Object.getOwnPropertyDescriptor(process,'platform');
+  const gone=Object.assign(new Error('taskkill fixture: process not found'),{code:128,killed:false,signal:null});
+  let releasePersistence,observeExit,stopping,calls=0,settled=false;
+  const nativeExit=new Promise(resolve=>{observeExit=resolve;});
+  childProcess.execFile=(file,args,options,callback)=>{
+    calls++;assert.equal(file,'taskkill.exe');assert.deepEqual(args,['/PID',String(session.pid),'/T','/F']);
+    // The command was sent while the native child was live. It exits while
+    // taskkill is in flight, before that command reports its gone-process code.
+    session.persistQueue=new Promise(resolve=>{releasePersistence=resolve;});
+    session.child.once('exit',()=>{callback(gone,'','');observeExit();});
+    session.child.stdin.end();
+  };
+  try{
+    syncBuiltinESMExports();
+    const {stopManagedProcess:stop}=await import('../src/process-manager.mjs?taskkill-natural-exit-race');
+    Object.defineProperty(process,'platform',{...platform,value:'win32'});
+    stopping=stop(session);stopping.then(()=>{settled=true;},()=>{settled=true;});
+    await nativeExit;await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(session.child.exitCode,0,'the real owned child has independently exited');
+    assert.equal(settled,false,'native exit cannot bypass the delayed durable close barrier');
+    releasePersistence();
+    const result=await stopping;
+    assert.equal(result.status,'terminated');assert.equal(result.exitCode,0);assert.equal(result.error,null);assert.equal(calls,1,'never retry the old PID');
+    assert.match(await fs.readFile(session.logPath,'utf8'),/FINAL:✓星/);
+    const metadata=JSON.parse(await fs.readFile(session.metaPath,'utf8'));
+    assert.equal(metadata.status,'terminated');assert.equal(metadata.exitCode,0);assert.ok(metadata.finishedAt);
+  }finally{
+    releasePersistence?.();Object.defineProperty(process,'platform',platform);childProcess.execFile=originalExec;syncBuiltinESMExports();
+    await stopping?.catch(()=>{});
+  }
+});
+
+test('Windows gone-process reconciliation requires the exact native exit and successful close',{timeout:20000},async t=>{
+  const {dir}=await fixture(t),childProcess=(await import('node:child_process')).default,{syncBuiltinESMExports}=await import('node:module');
+  const originalExec=childProcess.execFile,platform=Object.getOwnPropertyDescriptor(process,'platform');
+  let invoke,calls=0,next=0;
+  const error=(code=128,extra={})=>Object.assign(new Error(`taskkill fixture ${code}`),{code,killed:false,signal:null,...extra});
+  const make=(closed=Promise.resolve())=>{const pid=process.pid+100;return{id:`gone-${++next}`,pid,child:{pid,exitCode:null,signalCode:null},status:'running',closed,metaPath:path.join(dir,`gone-${next}.json`)};};
+  const exited=session=>{session.child.exitCode=0;session.exitCode=0;session.status='finished';session.finishedAt=new Date().toISOString();};
+  childProcess.execFile=(file,args,options,callback)=>{calls++;assert.equal(file,'taskkill.exe');invoke(callback);};
+  try{
+    syncBuiltinESMExports();
+    const {stopManagedProcess:stop}=await import('../src/process-manager.mjs?taskkill-negative-boundaries');
+    Object.defineProperty(process,'platform',{...platform,value:'win32'});
+    await t.test('a queued native exit is observed after the taskkill callback',async()=>{
+      let close;const session=make(new Promise(resolve=>{close=resolve;})),gone=error();
+      invoke=callback=>{callback(gone,'','');setImmediate(()=>{exited(session);close();});};
+      const result=await stop(session);assert.equal(result.status,'finished');assert.equal(result.exitCode,0);
+    });
+    await t.test('code 128 and a resolved placeholder cannot certify a live child',async()=>{
+      const session=make(),gone=error();invoke=callback=>callback(gone,'','');
+      await assert.rejects(stop(session),cause=>cause===gone);assert.equal(session.child.exitCode,null);assert.equal(session.finishedAt,undefined);
+    });
+    await t.test('observed native exit without its output-close barrier still times out',async()=>{
+      const session=make(new Promise(()=>{})),gone=error();invoke=callback=>{session.child.exitCode=0;callback(gone,'','');};
+      await assert.rejects(stop(session),cause=>{assert.match(cause.message,/output cleanup is unconfirmed/);assert.equal(cause.cause,gone);return true;});
+      assert.equal(session.finishedAt,undefined);
+    });
+    for(const [name,failure]of [['access denied',error(5)],['launch failure',error('ENOENT')],['taskkill timeout',error(128,{killed:true,signal:'SIGTERM'})]]){
+      await t.test(`${name} remains an error even if the child exits nearby`,async()=>{
+        const session=make();invoke=callback=>{exited(session);callback(failure,'','');};
+        await assert.rejects(stop(session),cause=>cause===failure);
+      });
+    }
+    for(const kind of ['cleanup','output','persistence']){
+      await t.test(`${kind} failure cannot be turned into successful cleanup`,async()=>{
+        const session=make(),gone=error(),cleanup=Object.assign(new Error('native cleanup rejected'),{code:'ERR_PTY_CLEANUP_UNCONFIRMED'});
+        invoke=callback=>{exited(session);session.status='failed';if(kind==='cleanup')session.child.cleanupError=cleanup;else session[kind==='output'?'outputError':'persistenceError']=`${kind} fixture failure`;callback(gone,'','');};
+        await assert.rejects(stop(session),cause=>{assert.match(cause.message,new RegExp(kind));assert.equal(cause.cause,kind==='cleanup'?cleanup:gone);return true;});
+        assert.equal(session.status,'failed');
+      });
+    }
+    await t.test('a replacement child cannot borrow the original child close result',async()=>{
+      const session=make(),gone=error();invoke=callback=>{session.child={...session.child};exited(session);callback(gone,'','');};
+      await assert.rejects(stop(session),cause=>cause===gone);
+    });
+    await t.test('a changed binding during persistence is rejected before any signal',async()=>{
+      let release;const session=make(),before=calls;session.persistQueue=new Promise(resolve=>{release=resolve;});
+      const stopping=stop(session);session.child={...session.child};release();
+      await assert.rejects(stopping,/binding changed before termination/);assert.equal(calls,before);
+    });
+  }finally{Object.defineProperty(process,'platform',platform);childProcess.execFile=originalExec;syncBuiltinESMExports();}
+});

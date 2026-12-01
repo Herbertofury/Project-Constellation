@@ -14,6 +14,8 @@ async def main():
    if 'error' in response:raise RuntimeError(response['error'])
    return response['result']
  try:
+  native_status=await rpc('native-status')
+  assert native_status['mcp']['available'], 'Build the real host connector with node tools/computer-link/build.mjs before running the desktop UI gate.'
   async with async_playwright() as p:
    browser=await p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH','/usr/bin/chromium'),headless=True,args=['--no-sandbox'])
    page=await browser.new_page(viewport={'width':1400,'height':1000})

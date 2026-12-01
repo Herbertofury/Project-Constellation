@@ -254,23 +254,41 @@ export async function stopManagedProcess(s,status='terminated'){
   if(terminalStates.has(s.status)){if(s.closed)await s.closed;assertCleanup();return snapshot(s);}
   if(!s.child||!Number.isInteger(s.pid)||s.pid<=0||s.pid===process.pid||!s.closed)
     throw new Error('This session has no owned process handle; termination is not confirmed.');
+  const ownedChild=s.child,ownedClosed=s.closed,ownedPid=s.pid;
   s.stopPromise=(async()=>{
     s.stopRequested=status;s.status='stopping';clearTimeout(s.timer);await persist(s);
     try{
+      let goneProcessError;
       assertCleanup();
-      if(!s.child.nativeExitObserved&&s.child.exitCode===null&&s.child.signalCode===null){
+      if(s.child!==ownedChild||s.closed!==ownedClosed||s.pid!==ownedPid)throw new Error('Owned process binding changed before termination.');
+      if(!ownedChild.nativeExitObserved&&ownedChild.exitCode===null&&ownedChild.signalCode===null){
         // These processes were created by this runtime. POSIX sessions have a
         // dedicated process group; Windows taskkill owns the observed child tree.
         // Do not schedule an unref'ed kill after reporting termination: quitting
         // used to drop that timer and leave the actual child running.
-        if(process.platform==='win32')await execFileAsync('taskkill.exe',['/PID',String(s.pid),'/T','/F'],{windowsHide:true,timeout:5000});
-        else try{process.kill(-s.pid,'SIGKILL');}catch(error){if(error.code!=='ESRCH')throw error;}
+        if(process.platform==='win32'){
+          try{await execFileAsync('taskkill.exe',['/PID',String(ownedPid),'/T','/F'],{windowsHide:true,timeout:5000});}
+          catch(error){
+            // Windows can report the child gone while its native exit callback
+            // is still queued. This exact result is only a race candidate;
+            // access/launch/timeout failures must retain their original error.
+            if(error.code!==128||error.killed!==false||error.signal!==null)throw error;
+            goneProcessError=error;
+          }
+        }
+        else try{process.kill(-ownedPid,'SIGKILL');}catch(error){if(error.code!=='ESRCH')throw error;}
       }
       let timer;
       try{
-        await Promise.race([s.closed,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Owned process exit or output cleanup is unconfirmed.')),5000);})]);
+        await Promise.race([ownedClosed,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Owned process exit or output cleanup is unconfirmed.',{cause:goneProcessError})),5000);})]);
       }finally{clearTimeout(timer);}
       assertCleanup();
+      if(goneProcessError){
+        // Never infer exit from a PID lookup or localized stderr. Require the
+        // same native child and the successful durable close handler instead.
+        if(s.child!==ownedChild||s.closed!==ownedClosed||s.pid!==ownedPid||ownedChild.pid!==ownedPid||(ownedChild.exitCode==null&&ownedChild.signalCode==null)||!terminalStates.has(s.status)||!s.finishedAt)throw goneProcessError;
+        if(s.outputError||s.persistenceError)throw new Error(s.outputError||`Process metadata: ${s.persistenceError}`,{cause:goneProcessError});
+      }
       return snapshot(s);
     }catch(error){
       // Preserve the live/uncertain state and permit an explicit cleanup retry.

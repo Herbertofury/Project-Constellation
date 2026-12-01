@@ -78,6 +78,9 @@ done across reloads and reconnects.
 - Windows terminal completion joins the owned input socket and output worker.
   Native-exit observations prevent late process signaling during drainage;
   cleanup failures remain explicit and input after exit is rejected.
+- A process that exits naturally during a Windows stop request still joins its
+  durable output and close barriers. Genuine termination, output and metadata
+  failures remain errors; a missing PID alone never establishes clean shutdown.
 - Disconnecting a relay preserves a borrowed desktop workspace. A standalone
   device agent closes its own index, subprocesses and active work, including
   handlers still initializing when shutdown begins.

@@ -89,6 +89,10 @@ jobs:
           npm ci --no-audit --no-fund
           npm run check
           npm test
+          # The browser gate verifies an actual native MCP status exchange.
+          # Build the same host payload that the production resolver locates.
+          rustup toolchain install 1.100.1 --profile minimal
+          RUSTUP_TOOLCHAIN=1.100.1 node ../tools/computer-link/build.mjs
           CHROMIUM_PATH="$CHROME_PATH" python tests/ui-regression.py
       - uses: actions/upload-artifact@v7
         if: always()
