@@ -8,156 +8,156 @@
   "queries": [
     {
       "query": "topic0",
-      "milliseconds": 21.729117000000088,
+      "milliseconds": 22.08995200000004,
       "count": 20,
       "resultSha256": "917cbbf830ce122702e57271f5c37d16d6fbd5540075c5ad7f0da1af5302c1c4"
     },
     {
       "query": "topic1",
-      "milliseconds": 6.966085000000021,
+      "milliseconds": 9.0996540000001,
       "count": 20,
       "resultSha256": "90cfc8037da94e093ac2b5398870b82d1bbed9bbc053a3dbedf277beea4f4abe"
     },
     {
       "query": "topic2",
-      "milliseconds": 8.3382509999999,
+      "milliseconds": 8.62155400000006,
       "count": 20,
       "resultSha256": "96c078d0dc8ff450dda1b1f0e42290a2b54ac557258ebedbdaa6dd75fbf2b54f"
     },
     {
       "query": "topic3",
-      "milliseconds": 6.971172999999908,
+      "milliseconds": 7.401030999999875,
       "count": 20,
       "resultSha256": "d764ac60591b38cc5d48e6b6e338909adc97e0ba1b0eb8782dcf9730f5ad8b9d"
     },
     {
       "query": "topic4",
-      "milliseconds": 6.601906999999983,
+      "milliseconds": 7.748970999999983,
       "count": 20,
       "resultSha256": "ff7b8b3c3bd4a15245aabe5088b09c65c671d08625ea42df628bac84da79b0e5"
     },
     {
       "query": "topic5",
-      "milliseconds": 6.51547800000003,
+      "milliseconds": 6.9008819999999105,
       "count": 20,
       "resultSha256": "b911914ba1c740fda6c0cabf2647582d9dd0656e8448dcd991d95dbc94334006"
     },
     {
       "query": "topic6",
-      "milliseconds": 6.796199999999999,
+      "milliseconds": 6.493520999999873,
       "count": 20,
       "resultSha256": "6b37a50bd999bf9aff075fa026f1cbb2038dadb7f9a8222f6aa730f58f3d22a6"
     },
     {
       "query": "topic7",
-      "milliseconds": 6.07498499999997,
+      "milliseconds": 7.388756999999941,
       "count": 20,
       "resultSha256": "1a1e234c6221c431fd57f7329c540dfc51ff1e58eb40657874cff123b78ea14b"
     },
     {
       "query": "topic8",
-      "milliseconds": 7.80618000000004,
+      "milliseconds": 7.021458000000166,
       "count": 20,
       "resultSha256": "2f5b270a689b99c8a8959222c8b17a6e6511c134d1cc9a6ca9632c022a52fa17"
     },
     {
       "query": "topic9",
-      "milliseconds": 6.765754000000015,
+      "milliseconds": 10.040725000000066,
       "count": 20,
       "resultSha256": "742929fd2b7d5f40f50cc503939baf414656051d4124baf4131694c1329e5c14"
     },
     {
       "query": "topic10",
-      "milliseconds": 6.103937999999971,
+      "milliseconds": 6.524903999999879,
       "count": 20,
       "resultSha256": "0ee59b3cae7f2cc80c940416eaa73a7ddb248e5a2bae63d2e526b982b2ee8b6b"
     },
     {
       "query": "topic11",
-      "milliseconds": 6.104929000000084,
+      "milliseconds": 6.159971999999925,
       "count": 20,
       "resultSha256": "422cf65d92f0f0389e42037926150b80de8ad6335f670cf170fbe7289323e889"
     },
     {
       "query": "topic12",
-      "milliseconds": 6.200943000000052,
+      "milliseconds": 7.048323999999866,
       "count": 20,
       "resultSha256": "358002e2feab4a24aaf7596ba0c70fed0029a9df2004491ab4b85086c6791bf6"
     },
     {
       "query": "topic13",
-      "milliseconds": 5.977006999999958,
+      "milliseconds": 6.067643999999973,
       "count": 20,
       "resultSha256": "bf5a63597a3420efa8b09c6dc4489f9382085f05f3c14e3987e0a63d361202c9"
     },
     {
       "query": "topic14",
-      "milliseconds": 6.573685000000069,
+      "milliseconds": 6.630597999999964,
       "count": 20,
       "resultSha256": "ad3ccb7820ab8a203ecd1735c209019a659062408105a30f8a6b8bd0ac0aeb9d"
     },
     {
       "query": "topic15",
-      "milliseconds": 6.029005999999981,
+      "milliseconds": 6.1486949999998615,
       "count": 20,
       "resultSha256": "0b09fb0c40d75b14e88aee73485d50869571d3a5cf1600b24b209c233e9fbd87"
     },
     {
       "query": "topic16",
-      "milliseconds": 6.191450000000032,
+      "milliseconds": 6.269026999999824,
       "count": 20,
       "resultSha256": "3f6889fc30044d1454c4518337a93656a8624ef34bae89810d023f2b1aef6d9d"
     },
     {
       "query": "topic17",
-      "milliseconds": 7.631091999999853,
+      "milliseconds": 6.279612999999927,
       "count": 20,
       "resultSha256": "ed9002f961a931fa6e2544572ff148acd6d1b77140307d8adda571f0824c398f"
     },
     {
       "query": "topic18",
-      "milliseconds": 6.545030999999881,
+      "milliseconds": 5.859349000000066,
       "count": 20,
       "resultSha256": "1988c9be13d8170375134b374d3f5155e1e19fa85b82b085140980b38bc33f6b"
     },
     {
       "query": "topic19",
-      "milliseconds": 6.244748999999956,
+      "milliseconds": 6.707674999999881,
       "count": 20,
       "resultSha256": "a377ec0b779e34d50e28b60589784476d307509799e4420b50e4fe5ee8f698c3"
     },
     {
       "query": "topic20",
-      "milliseconds": 6.150558000000046,
+      "milliseconds": 9.068276999999853,
       "count": 20,
       "resultSha256": "c70f185a735eefe68723a6f1513abbfbde67e5997558289013a01788b5c90c90"
     },
     {
       "query": "topic21",
-      "milliseconds": 5.961804000000029,
+      "milliseconds": 6.4904059999998935,
       "count": 20,
       "resultSha256": "bfd1914be880a84173911d46909b3c7116c5eb199af403b759c595cdb51cb90e"
     },
     {
       "query": "topic22",
-      "milliseconds": 5.968122999999878,
+      "milliseconds": 6.213447999999971,
       "count": 20,
       "resultSha256": "41d40a8e37400ea24b4305f8176be039eaca339d1a9c430853d877442c0ce43d"
     },
     {
       "query": "topic23",
-      "milliseconds": 6.4320520000001125,
+      "milliseconds": 6.4832360000000335,
       "count": 20,
       "resultSha256": "b79d73729b5746cba8f758585c18d40f17902b0fa4670abac7b289e85d66e4e1"
     },
     {
       "query": "topic24",
-      "milliseconds": 6.093241999999918,
+      "milliseconds": 6.430456999999933,
       "count": 20,
       "resultSha256": "5573951f649fafa6d557580a1fd54cc08f585ad8231b6dfc26e912988612b68d"
     }
   ],
-  "coldIndexMs": 1001.738779,
+  "coldIndexMs": 1340.241299,
   "indexed": {
     "phase": "current",
     "filesIndexed": 500,
@@ -168,49 +168,8 @@
       "claude": 500
     },
     "degradedRoots": [],
-    "lastReconcileAt": 1796083272530,
-    "lastSweepCompletedAt": 1796083272530,
     "generation": 1000,
     "enabled": true,
-    "hostId": "local-e5dec8a183b08f4d",
-    "settings": {
-      "enabled": true,
-      "historyDays": null,
-      "roots": {
-        "codebuddyProjectsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-nkwKW6/empty/codebuddyProjectsDir",
-        "qoderProjectsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-nkwKW6/empty/qoderProjectsDir",
-        "codexSessionsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-nkwKW6/empty/codexSessionsDir",
-        "antigravityBrainDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-nkwKW6/empty/antigravityBrainDir",
-        "antigravityAppHome": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-nkwKW6/empty/antigravityAppHome",
-        "antigravityChatBrainDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-nkwKW6/empty/antigravityChatBrainDir",
-        "copilotSessionsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-nkwKW6/empty/copilotSessionsDir",
-        "cursorProjectsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-nkwKW6/empty/cursorProjectsDir",
-        "opencodeStorageDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-nkwKW6/empty/opencodeStorageDir",
-        "zcodeDbPath": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-nkwKW6/empty/zcodeDbPath",
-        "grokSessionsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-nkwKW6/empty/grokSessionsDir",
-        "devinTranscriptsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-nkwKW6/empty/devinTranscriptsDir",
-        "hermesHome": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-nkwKW6/empty/hermesHome",
-        "rovoSessionsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-nkwKW6/empty/rovoSessionsDir",
-        "openclawStateDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-nkwKW6/empty/openclawStateDir",
-        "openclawLegacyStateDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-nkwKW6/empty/openclawLegacyStateDir",
-        "piSessionsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-nkwKW6/empty/piSessionsDir",
-        "ompSessionsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-nkwKW6/empty/ompSessionsDir",
-        "primeAgentSessionsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-nkwKW6/empty/primeAgentSessionsDir",
-        "droidSessionsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-nkwKW6/empty/droidSessionsDir",
-        "droidProjectsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-nkwKW6/empty/droidProjectsDir",
-        "clineSessionsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-nkwKW6/empty/clineSessionsDir",
-        "kimiSessionsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-nkwKW6/empty/kimiSessionsDir",
-        "museSessionsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-nkwKW6/empty/museSessionsDir",
-        "jcodeSessionsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-nkwKW6/empty/jcodeSessionsDir",
-        "kiroSessionsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-nkwKW6/empty/kiroSessionsDir",
-        "claudeProjectsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-nkwKW6/claude",
-        "additionalCodexSessionsDirs": [],
-        "claudeProfileProjectsDirs": [],
-        "opencodeDbPaths": [],
-        "opencodeAccountDataDirs": [],
-        "wslHomeDirs": []
-      }
-    },
     "agents": [
       {
         "id": "claude",
@@ -310,66 +269,66 @@
       }
     ]
   },
-  "persistedRestartMs": 517.0955920000001,
+  "persistedRestartMs": 541.198474,
   "sourceInventorySha256": "e7143bf250e0b25a9d2dcce7cdd4114ae24953efd1d94d250f92c15302a0a3a2",
   "complete": true
 }
 # Profile: `node tools/benchmark-session-history.mjs build/index-workload 500`
 
-3587 ms in all; 23% of it in the repository's own code.
+4393 ms in all; 22% of it in the repository's own code.
 
 | Function | File | Total | Self | Calls | Unit |
 | --- | --- | ---: | ---: | ---: | --- |
-| `readResumableTranscript` | `desktop/src/session-history/upstream/engine.cjs:40251` | 13% (468 ms) | 5 ms | - | `desktop/src/session-history/upstream/` |
-| `finish` | `desktop/src/session-history/upstream/engine.cjs:40958` | 8% (293 ms) | 0 ms | - | `desktop/src/session-history/upstream/` |
-| `finishRead` | `desktop/src/session-history/upstream/engine.cjs:40231` | 8% (293 ms) | 0 ms | - | `desktop/src/session-history/upstream/` |
-| `consumeCompleteJsonlLines` | `desktop/src/session-history/upstream/engine.cjs:32843` | 8% (291 ms) | 4 ms | - | `desktop/src/session-history/upstream/` |
-| `commit` | `desktop/src/session-history/upstream/engine.cjs:2056` | 8% (274 ms) | 1 ms | - | `desktop/src/session-history/upstream/` |
-| `traceSessionSearch` | `desktop/src/session-history/upstream/engine.cjs:515` | 8% (273 ms) | 2 ms | - | `desktop/src/session-history/upstream/` |
-| `write` | `desktop/src/session-history/upstream/engine.cjs:1959` | 8% (273 ms) | 0 ms | - | `desktop/src/session-history/upstream/` |
-| `traceSessionSearch.append` | `desktop/src/session-history/upstream/engine.cjs:1961` | 8% (270 ms) | 1 ms | - | `desktop/src/session-history/upstream/` |
-| `(anonymous):207` | `desktop/src/session-history/worker.mjs:207` | 7% (260 ms) | 5 ms | - | `desktop/src/session-history/` |
-| `onLine` | `desktop/src/session-history/upstream/engine.cjs:40291` | 6% (217 ms) | 0 ms | - | `desktop/src/session-history/upstream/` |
-| `consumeLine` | `desktop/src/session-history/upstream/engine.cjs:37658` | 6% (217 ms) | 2 ms | - | `desktop/src/session-history/upstream/` |
-| `consumeClaudeSessionLine` | `desktop/src/session-history/upstream/engine.cjs:37548` | 6% (215 ms) | 23 ms | - | `desktop/src/session-history/upstream/` |
-| `runReusableFsOperation` | `desktop/src/session-history/upstream/engine.cjs:28245` | 5% (177 ms) | 1 ms | - | `desktop/src/session-history/upstream/` |
-| `consumeClaudeSessionRecord` | `desktop/src/session-history/upstream/engine.cjs:37569` | 5% (172 ms) | 3 ms | - | `desktop/src/session-history/upstream/` |
-| `run` | `desktop/src/session-history/upstream/engine.cjs:1087` | 5% (170 ms) | 167 ms | - | `desktop/src/session-history/upstream/` |
-| `search` | `desktop/src/session-history/worker.mjs:125` | 5% (167 ms) | 1 ms | - | `desktop/src/session-history/` |
-| `checkSessionPathBeforeAdmission` | `desktop/src/session-history/upstream/engine.cjs:823` | 4% (150 ms) | 0 ms | - | `desktop/src/session-history/upstream/` |
-| `checkSessionPath` | `desktop/src/session-history/upstream/engine.cjs:837` | 4% (150 ms) | 5 ms | - | `desktop/src/session-history/upstream/` |
-| `search` | `desktop/src/session-history/upstream/engine.cjs:24352` | 4% (141 ms) | 0 ms | - | `desktop/src/session-history/upstream/` |
-| `readPage` | `desktop/src/session-history/upstream/engine.cjs:24363` | 4% (140 ms) | 0 ms | - | `desktop/src/session-history/upstream/` |
-| `insertSearchMessage` | `desktop/src/session-history/upstream/engine.cjs:1811` | 4% (139 ms) | 0 ms | - | `desktop/src/session-history/upstream/` |
-| `addSessionContent` | `desktop/src/session-history/upstream/engine.cjs:32108` | 4% (126 ms) | 2 ms | - | `desktop/src/session-history/upstream/` |
-| `initialize` | `desktop/src/session-history/worker.mjs:199` | 3% (120 ms) | 1 ms | - | `desktop/src/session-history/` |
-| `get` | `desktop/src/session-history/upstream/engine.cjs:1077` | 3% (116 ms) | 108 ms | - | `desktop/src/session-history/upstream/` |
-| `addDecodedSessionMessage` | `desktop/src/session-history/upstream/engine.cjs:32120` | 3% (115 ms) | 9 ms | - | `desktop/src/session-history/upstream/` |
+| `readResumableTranscript` | `desktop/src/session-history/upstream/engine.cjs:40251` | 13% (581 ms) | 9 ms | - | `desktop/src/session-history/upstream/` |
+| `consumeCompleteJsonlLines` | `desktop/src/session-history/upstream/engine.cjs:32843` | 8% (367 ms) | 2 ms | - | `desktop/src/session-history/upstream/` |
+| `finishRead` | `desktop/src/session-history/upstream/engine.cjs:40231` | 8% (353 ms) | 1 ms | - | `desktop/src/session-history/upstream/` |
+| `finish` | `desktop/src/session-history/upstream/engine.cjs:40958` | 8% (352 ms) | 0 ms | - | `desktop/src/session-history/upstream/` |
+| `commit` | `desktop/src/session-history/upstream/engine.cjs:2056` | 7% (322 ms) | 1 ms | - | `desktop/src/session-history/upstream/` |
+| `traceSessionSearch` | `desktop/src/session-history/upstream/engine.cjs:515` | 7% (320 ms) | 4 ms | - | `desktop/src/session-history/upstream/` |
+| `write` | `desktop/src/session-history/upstream/engine.cjs:1959` | 7% (320 ms) | 0 ms | - | `desktop/src/session-history/upstream/` |
+| `traceSessionSearch.append` | `desktop/src/session-history/upstream/engine.cjs:1961` | 7% (316 ms) | 4 ms | - | `desktop/src/session-history/upstream/` |
+| `(anonymous):207` | `desktop/src/session-history/worker.mjs:207` | 7% (297 ms) | 5 ms | - | `desktop/src/session-history/` |
+| `onLine` | `desktop/src/session-history/upstream/engine.cjs:40291` | 6% (265 ms) | 2 ms | - | `desktop/src/session-history/upstream/` |
+| `consumeLine` | `desktop/src/session-history/upstream/engine.cjs:37658` | 6% (263 ms) | 3 ms | - | `desktop/src/session-history/upstream/` |
+| `consumeClaudeSessionLine` | `desktop/src/session-history/upstream/engine.cjs:37548` | 6% (259 ms) | 35 ms | - | `desktop/src/session-history/upstream/` |
+| `runReusableFsOperation` | `desktop/src/session-history/upstream/engine.cjs:28245` | 5% (225 ms) | 0 ms | - | `desktop/src/session-history/upstream/` |
+| `checkSessionPathBeforeAdmission` | `desktop/src/session-history/upstream/engine.cjs:823` | 5% (213 ms) | 2 ms | - | `desktop/src/session-history/upstream/` |
+| `checkSessionPath` | `desktop/src/session-history/upstream/engine.cjs:837` | 5% (210 ms) | 7 ms | - | `desktop/src/session-history/upstream/` |
+| `run` | `desktop/src/session-history/upstream/engine.cjs:1087` | 5% (205 ms) | 203 ms | - | `desktop/src/session-history/upstream/` |
+| `consumeClaudeSessionRecord` | `desktop/src/session-history/upstream/engine.cjs:37569` | 4% (194 ms) | 8 ms | - | `desktop/src/session-history/upstream/` |
+| `search` | `desktop/src/session-history/worker.mjs:125` | 4% (192 ms) | 0 ms | - | `desktop/src/session-history/` |
+| `canonical` | `desktop/src/session-history/upstream/engine.cjs:784` | 4% (165 ms) | 6 ms | - | `desktop/src/session-history/upstream/` |
+| `insertSearchMessage` | `desktop/src/session-history/upstream/engine.cjs:1811` | 4% (165 ms) | 2 ms | - | `desktop/src/session-history/upstream/` |
+| `readPage` | `desktop/src/session-history/upstream/engine.cjs:24363` | 4% (158 ms) | 2 ms | - | `desktop/src/session-history/upstream/` |
+| `search` | `desktop/src/session-history/upstream/engine.cjs:24352` | 4% (158 ms) | 0 ms | - | `desktop/src/session-history/upstream/` |
+| `addSessionContent` | `desktop/src/session-history/upstream/engine.cjs:32108` | 3% (150 ms) | 2 ms | - | `desktop/src/session-history/upstream/` |
+| `initialize` | `desktop/src/session-history/worker.mjs:199` | 3% (146 ms) | 1 ms | - | `desktop/src/session-history/` |
+| `addDecodedSessionMessage` | `desktop/src/session-history/upstream/engine.cjs:32120` | 3% (144 ms) | 11 ms | - | `desktop/src/session-history/upstream/` |
 
 ## What to port
 
 - **`readResumableTranscript`** (13%): Hot inside `desktop/src/session-history/upstream/`: port the exported function that calls it, with it.
-- **`finish`** (8%): Hot inside `desktop/src/session-history/upstream/`: port the exported function that calls it, with it.
-- **`finishRead`** (8%): Hot inside `desktop/src/session-history/upstream/`: port the exported function that calls it, with it.
 - **`consumeCompleteJsonlLines`** (8%): Hot inside `desktop/src/session-history/upstream/`: port the exported function that calls it, with it.
-- **`commit`** (8%): Hot inside `desktop/src/session-history/upstream/`: port the exported function that calls it, with it.
-- **`traceSessionSearch`** (8%): Hot inside `desktop/src/session-history/upstream/`: port the exported function that calls it, with it.
-- **`write`** (8%): Hot inside `desktop/src/session-history/upstream/`: port the exported function that calls it, with it.
-- **`traceSessionSearch.append`** (8%): Hot inside `desktop/src/session-history/upstream/`: port the exported function that calls it, with it.
+- **`finishRead`** (8%): Hot inside `desktop/src/session-history/upstream/`: port the exported function that calls it, with it.
+- **`finish`** (8%): Hot inside `desktop/src/session-history/upstream/`: port the exported function that calls it, with it.
+- **`commit`** (7%): Hot inside `desktop/src/session-history/upstream/`: port the exported function that calls it, with it.
+- **`traceSessionSearch`** (7%): Hot inside `desktop/src/session-history/upstream/`: port the exported function that calls it, with it.
+- **`write`** (7%): Hot inside `desktop/src/session-history/upstream/`: port the exported function that calls it, with it.
+- **`traceSessionSearch.append`** (7%): Hot inside `desktop/src/session-history/upstream/`: port the exported function that calls it, with it.
 - **`(anonymous):207`** (7%): Hot inside `desktop/src/session-history/`: port the exported function that calls it, with it.
 - **`onLine`** (6%): Hot inside `desktop/src/session-history/upstream/`: port the exported function that calls it, with it.
 - **`consumeLine`** (6%): Hot inside `desktop/src/session-history/upstream/`: port the exported function that calls it, with it.
 - **`consumeClaudeSessionLine`** (6%): Hot inside `desktop/src/session-history/upstream/`: port the exported function that calls it, with it.
 - **`runReusableFsOperation`** (5%): Hot inside `desktop/src/session-history/upstream/`: port the exported function that calls it, with it.
-- **`consumeClaudeSessionRecord`** (5%): Hot inside `desktop/src/session-history/upstream/`: port the exported function that calls it, with it.
+- **`checkSessionPathBeforeAdmission`** (5%): Hot inside `desktop/src/session-history/upstream/`: port the exported function that calls it, with it.
+- **`checkSessionPath`** (5%): Hot inside `desktop/src/session-history/upstream/`: port the exported function that calls it, with it.
 - **`run`** (5%): Hot inside `desktop/src/session-history/upstream/`: port the exported function that calls it, with it.
-- **`search`** (5%): Hot inside `desktop/src/session-history/`: port the exported function that calls it, with it.
-- **`checkSessionPathBeforeAdmission`** (4%): Hot inside `desktop/src/session-history/upstream/`: port the exported function that calls it, with it.
-- **`checkSessionPath`** (4%): Hot inside `desktop/src/session-history/upstream/`: port the exported function that calls it, with it.
-- **`readPage`** (4%): Hot inside `desktop/src/session-history/upstream/`: port the exported function that calls it, with it.
+- **`consumeClaudeSessionRecord`** (4%): Hot inside `desktop/src/session-history/upstream/`: port the exported function that calls it, with it.
+- **`search`** (4%): Hot inside `desktop/src/session-history/`: port the exported function that calls it, with it.
+- **`canonical`** (4%): Hot inside `desktop/src/session-history/upstream/`: port the exported function that calls it, with it.
 - **`insertSearchMessage`** (4%): Hot inside `desktop/src/session-history/upstream/`: port the exported function that calls it, with it.
-- **`addSessionContent`** (4%): Hot inside `desktop/src/session-history/upstream/`: port the exported function that calls it, with it.
+- **`readPage`** (4%): Hot inside `desktop/src/session-history/upstream/`: port the exported function that calls it, with it.
+- **`addSessionContent`** (3%): Hot inside `desktop/src/session-history/upstream/`: port the exported function that calls it, with it.
 - **`initialize`** (3%): Hot inside `desktop/src/session-history/`: port the exported function that calls it, with it.
-- **`get`** (3%): Hot inside `desktop/src/session-history/upstream/`: port the exported function that calls it, with it.
 - **`addDecodedSessionMessage`** (3%): Hot inside `desktop/src/session-history/upstream/`: port the exported function that calls it, with it.
 

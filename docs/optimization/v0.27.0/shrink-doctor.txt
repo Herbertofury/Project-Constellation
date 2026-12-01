@@ -22,5 +22,3 @@
   ✓ go           
 
   agents (for duplicates and what needs a look)
-  · claude       not found
-  ✓ codex        --agent

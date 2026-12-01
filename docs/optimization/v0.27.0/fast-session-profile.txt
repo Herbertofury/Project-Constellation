@@ -1,5 +1,5 @@
 {
-  "app_output": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/.fast/app.log",
+  "app_output": ".fast/app.log",
   "command": [
     "node",
     "build/profile-session-history.mjs",

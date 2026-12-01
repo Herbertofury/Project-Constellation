@@ -1,5 +1,5 @@
 {
-  "target": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/complete-source.zip",
+  "target": "build/complete-source.zip",
   "files": 1043,
   "sha256": "8a11efd643d607aa8549ad8ac5beba2c2be7cbb3cbaf941d544e66b0cd9bd4af",
   "commit": "HEAD"

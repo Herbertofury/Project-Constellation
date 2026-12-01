@@ -27,10 +27,6 @@ missing   Android Rust targets    not installed: aarch64-linux-android, armv7-li
                                   fix: rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
 missing   Android adb             `adb` not found or did not run; recording and diffing on a device needs it (optional)
                                   fix: sdkmanager "platform-tools"  (or install Android Studio's SDK tools), then put its platform-tools folder on PATH
-ok        mcp server              `/workspace/scratch/fa89d398ce64/Athena/.storageguard-dev/tools/rust-anything/bin/rust-anything-v5.0.2-x86_64-unknown-linux-gnu/rust-anything mcp` answered with 24 tools
-missing   Codex mcp               no `rust-anything` server in /home/agent/.codex/config.toml
-                                  fix: /workspace/scratch/fa89d398ce64/Athena/.storageguard-dev/tools/rust-anything/bin/rust-anything-v5.0.2-x86_64-unknown-linux-gnu/rust-anything setup --agent codex
-missing   Codex skill             /home/agent/.codex/skills/rust-anything/SKILL.md not installed
-                                  fix: /workspace/scratch/fa89d398ce64/Athena/.storageguard-dev/tools/rust-anything/bin/rust-anything-v5.0.2-x86_64-unknown-linux-gnu/rust-anything setup --agent codex
+ok        mcp server              `[LOCAL_PATH_REDACTED] mcp` answered with 24 tools
 
 Something required is missing: cargo, the MCP server, or the setup of an agent found here. Run the fix commands above.

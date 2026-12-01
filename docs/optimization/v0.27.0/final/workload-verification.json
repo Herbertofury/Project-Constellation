@@ -1,11 +1,11 @@
 {
   "schema": "constellation-final-workload-verification-v1",
-  "sourceCommit": "c75189ff650f2cd9034210f90839848b28430bfe",
-  "sourceTree": "ab8d433c1d743ac40d503bc59e4c1487236e6ff7",
+  "sourceCommit": "0f9876fc21d8177d15aa27ccc748f2d720afae07",
+  "sourceTree": "0b307f9342e1f52aa3994f6198653e61e1de7081",
   "archive": {
     "files": 1102,
-    "bytes": 9839620,
-    "sha256": "30cb3972a263e31f197beb6c7a941834a7380000e388dfc117ed4e803ae9c623",
+    "bytes": 9843569,
+    "sha256": "f808b86595d00b8007ca5cbac621de2eb3bc910d63551e2fd5fcfd885e83fa71",
     "fastAndRustApplicationOutputsMatch": true
   },
   "sessions": {
@@ -18,12 +18,12 @@
     "allExpectedQueryHashesVerified": true,
     "persistentRestartVerified": true,
     "fast": {
-      "coldIndexMs": 1110.6810150000001,
-      "persistedRestartMs": 592.30079
+      "coldIndexMs": 1268.354887,
+      "persistedRestartMs": 590.4031490000002
     },
     "rust": {
-      "coldIndexMs": 1001.738779,
-      "persistedRestartMs": 517.0955920000001
+      "coldIndexMs": 1340.241299,
+      "persistedRestartMs": 541.198474
     }
   },
   "qualification": "Instrumented application observations, not a version-to-version latency claim. Source generation is outside the application indexing timer; each index starts empty. Fast calibration repeats are profiler-owned; filesystem caches are uncontrolled.",

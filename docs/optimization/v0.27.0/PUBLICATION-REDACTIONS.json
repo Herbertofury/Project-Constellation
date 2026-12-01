@@ -1,0 +1,191 @@
+{
+  "schema": "constellation-public-diagnostic-redactions-v1",
+  "assessedSourceCommit": "0f9876fc21d8177d15aa27ccc748f2d720afae07",
+  "scope": "Public copies of synthetic optimizer diagnostics. Original byte hashes and measurements remain verifiable; local identifiers are not required for publication.",
+  "transformations": [
+    "Local workspace, tool and home paths",
+    "Derived local host IDs",
+    "Synthetic source-root settings",
+    "Reconciliation clock epochs",
+    "Unrelated agent-installation diagnostics"
+  ],
+  "numericMeasurementsChanged": false,
+  "sourceOrToolHashesChanged": false,
+  "originalsRetained": true,
+  "files": [
+    {
+      "path": "docs/optimization/v0.27.0/commands.json",
+      "rawSha256": "07e657c040005dee043ff9dd155a6e640ceabe295fb0d41b587e6b7113ddd7ec",
+      "publishedSha256": "4ea89f3152471d21953f842a567c84b010ba0812e45323a84050d9a1ecb82959",
+      "changed": true
+    },
+    {
+      "path": "docs/optimization/v0.27.0/fast-doctor.txt",
+      "rawSha256": "852589a23fe65099eee837ce17a6947cd4e9734f0c057586da48d0f66da5aeed",
+      "publishedSha256": "852589a23fe65099eee837ce17a6947cd4e9734f0c057586da48d0f66da5aeed",
+      "changed": false
+    },
+    {
+      "path": "docs/optimization/v0.27.0/fast-session-profile.txt",
+      "rawSha256": "5a3ab00b5c425d08a4113243800d01b35ed145af20f17f8e4474f0566f99da1f",
+      "publishedSha256": "88bb96271aaa2f1b6700a38f3ee6fd12d3659724aaf3a8dd5f9a52b29ef2a89d",
+      "changed": true
+    },
+    {
+      "path": "docs/optimization/v0.27.0/fast-source-profile.txt",
+      "rawSha256": "07312c89f7a3c0a86c9a0e79552cae893f19bcad1e69559a8906a2e89877afd5",
+      "publishedSha256": "d2b86d110f39238ef5225f8c785fc70d5544b538c6bea6dfa907ae0e9a2be510",
+      "changed": true
+    },
+    {
+      "path": "docs/optimization/v0.27.0/final/commands.json",
+      "rawSha256": "923b173f564356c85cfbc559463bc2501ebad528d0fa0b453ca14767fce06b40",
+      "publishedSha256": "37d859617b1f2ee0b8340a6362577186fbd799d56be32f9582b5dfef5264d06e",
+      "changed": true
+    },
+    {
+      "path": "docs/optimization/v0.27.0/final/fast-session-app-output.txt",
+      "rawSha256": "015c13f6242b62e05a02668f9ca9697a8e03d557e9c2e23c3675bcd013eac42a",
+      "publishedSha256": "dcd5e701618d7e43bd7d5f21a3d10e9baebbfdcc48945cdd9a9cb536207c88b4",
+      "changed": true
+    },
+    {
+      "path": "docs/optimization/v0.27.0/final/fast-session-profile.txt",
+      "rawSha256": "ba15ac03c023eeaa077fb7ca7821f9d6138a172b9b86a152ca999b08f674c4f8",
+      "publishedSha256": "d2a2ab38045ee4c34fe0da8ebd2cae534e514d5c38f479ec0206661639ea1591",
+      "changed": true
+    },
+    {
+      "path": "docs/optimization/v0.27.0/final/fast-source-app-output.txt",
+      "rawSha256": "2126817fca03b14cf3f66442b2d69b08f55ea3301aef19f4d00e486a7c8f4dd3",
+      "publishedSha256": "c16ec878a93a246be938f61c59d8b40fb211eea4b9cef4add8b73961d1ba8e2b",
+      "changed": true
+    },
+    {
+      "path": "docs/optimization/v0.27.0/final/fast-source-profile.txt",
+      "rawSha256": "fd62daee1884a256a9dd8db8533d2d339c39315c5ba7fad7c35eb7d8545a0064",
+      "publishedSha256": "b61b29c753b9c175e49e22e827db9129345ec0a2a4175bf3594605d7588e8ced",
+      "changed": true
+    },
+    {
+      "path": "docs/optimization/v0.27.0/final/rust-analysis.txt",
+      "rawSha256": "66e34bdadbb2766ef4c9e3eadc2e6ff27b112b6062a0bfd2ae9f49beca1ef167",
+      "publishedSha256": "66e34bdadbb2766ef4c9e3eadc2e6ff27b112b6062a0bfd2ae9f49beca1ef167",
+      "changed": false
+    },
+    {
+      "path": "docs/optimization/v0.27.0/final/rust-session-profile.txt",
+      "rawSha256": "661bf0e2540ad5f824e3aec2cd70b4f61f751af86d2beacf2ed70cabd8f2a898",
+      "publishedSha256": "80967abada80e8355e0b7d46c8b366ba1dcad0c0c48207ed9e2ea1c7817eba25",
+      "changed": true
+    },
+    {
+      "path": "docs/optimization/v0.27.0/final/rust-source-profile.txt",
+      "rawSha256": "506c53e997700178f27a94538fb7651b46936b451ad3236ce29ee4b97703de64",
+      "publishedSha256": "378a3131b16ef383ea01bed7b745602c8e3d57f1d3c14fc184148c86e044bf74",
+      "changed": true
+    },
+    {
+      "path": "docs/optimization/v0.27.0/final/shrink-desktop-weight.txt",
+      "rawSha256": "59d9f8a59cc0e97eb78002daaff0b4822d5560b50baaa74b259f006069d2a739",
+      "publishedSha256": "59d9f8a59cc0e97eb78002daaff0b4822d5560b50baaa74b259f006069d2a739",
+      "changed": false
+    },
+    {
+      "path": "docs/optimization/v0.27.0/final/shrink-scan.txt",
+      "rawSha256": "014d114d70c8562a397e9b9704b1118f8bf34a1122973f691efd9ac6f0bc010b",
+      "publishedSha256": "014d114d70c8562a397e9b9704b1118f8bf34a1122973f691efd9ac6f0bc010b",
+      "changed": false
+    },
+    {
+      "path": "docs/optimization/v0.27.0/final/shrink-source-weight.txt",
+      "rawSha256": "47cf2d8e646e2860f9fd6744aa7ab9f76390a040d079cd76f1ced715b90e70d6",
+      "publishedSha256": "47cf2d8e646e2860f9fd6744aa7ab9f76390a040d079cd76f1ced715b90e70d6",
+      "changed": false
+    },
+    {
+      "path": "docs/optimization/v0.27.0/final/shrink-verify.txt",
+      "rawSha256": "200516e3c6e05a308978148c100b29989c19f7c40a142c351e0f778deea8cf68",
+      "publishedSha256": "200516e3c6e05a308978148c100b29989c19f7c40a142c351e0f778deea8cf68",
+      "changed": false
+    },
+    {
+      "path": "docs/optimization/v0.27.0/final/source.json",
+      "rawSha256": "286daabb881eae9c9bdf69286fa029a481d81006e52da28eae8ddacbf2ab49d5",
+      "publishedSha256": "053f7311a06df0a204ae8adcca649451574f16d0745fb64f44f7c325c147c8c6",
+      "changed": true
+    },
+    {
+      "path": "docs/optimization/v0.27.0/final/workload-verification.json",
+      "rawSha256": "76b9168851198d0ac35c3bd2d93912a4efa1e5f970bd56481b16cfb8a633bae3",
+      "publishedSha256": "76b9168851198d0ac35c3bd2d93912a4efa1e5f970bd56481b16cfb8a633bae3",
+      "changed": false
+    },
+    {
+      "path": "docs/optimization/v0.27.0/rust-analysis.txt",
+      "rawSha256": "9f6e1e733cc09323f32273bc8cddde0729da80873eca313ff7029270e4ad2b93",
+      "publishedSha256": "9f6e1e733cc09323f32273bc8cddde0729da80873eca313ff7029270e4ad2b93",
+      "changed": false
+    },
+    {
+      "path": "docs/optimization/v0.27.0/rust-doctor.txt",
+      "rawSha256": "30866ea0bf999f554eae83fbcb2c0ed8d769054adcc9383ba24e0896145db846",
+      "publishedSha256": "1b39495079ab2e09abac9fcf926f34decd77b35b923c1a7094f2e3f6fa2b50a6",
+      "changed": true
+    },
+    {
+      "path": "docs/optimization/v0.27.0/rust-session-profile.txt",
+      "rawSha256": "395b8ec8b56181c762688a4f44532b8c86cab9fcaaf15758e88b7feef27317bd",
+      "publishedSha256": "e345f09997ea57c20f0f0cfeb50e5f2223ed57e8043f126350f990aef03a180f",
+      "changed": true
+    },
+    {
+      "path": "docs/optimization/v0.27.0/rust-source-profile.txt",
+      "rawSha256": "fcb7ef92195222b88dd531444b2ea0704576c68714ade06495abce05c1ae5bf2",
+      "publishedSha256": "df1e7627e70ab00c1a062aebd2b361df192b986612f66db060e422dce0b7c126",
+      "changed": true
+    },
+    {
+      "path": "docs/optimization/v0.27.0/shrink-desktop-weight.txt",
+      "rawSha256": "769ee2be3f7ebd463b7fd00fb70cd616e1702d11b9121b64735d1ca10f50dc24",
+      "publishedSha256": "769ee2be3f7ebd463b7fd00fb70cd616e1702d11b9121b64735d1ca10f50dc24",
+      "changed": false
+    },
+    {
+      "path": "docs/optimization/v0.27.0/shrink-doctor.txt",
+      "rawSha256": "f4100abaa9cbb4aca4f8a5c21a6223e5df370af3cfd7481f9d376daaa477b984",
+      "publishedSha256": "9b8ac61b803fcf51fdc60e603a931b744313d8ff5c4725fcf220a772de7ff7cc",
+      "changed": true
+    },
+    {
+      "path": "docs/optimization/v0.27.0/shrink-report.txt",
+      "rawSha256": "b50c41e9f0031f6f977b62dbcc39a400759c519d19806e90848c707e339766c0",
+      "publishedSha256": "b50c41e9f0031f6f977b62dbcc39a400759c519d19806e90848c707e339766c0",
+      "changed": false
+    },
+    {
+      "path": "docs/optimization/v0.27.0/shrink-scan.txt",
+      "rawSha256": "2669815b2e59753b5f92067f7f8c0f7c1b6ec0a2efd277ea123feceb7ac622c0",
+      "publishedSha256": "2669815b2e59753b5f92067f7f8c0f7c1b6ec0a2efd277ea123feceb7ac622c0",
+      "changed": false
+    },
+    {
+      "path": "docs/optimization/v0.27.0/shrink-weigh.txt",
+      "rawSha256": "3648364045a9c9e35bc3fa4f1cc0be6bdad53962c3fb9a69408a541527c68d3b",
+      "publishedSha256": "3648364045a9c9e35bc3fa4f1cc0be6bdad53962c3fb9a69408a541527c68d3b",
+      "changed": false
+    },
+    {
+      "path": "docs/SOURCE-PACKAGING-PERFORMANCE-0.27.0.json",
+      "rawSha256": "3bc1615d62c6f10dd1a0a1877c5c137cce380ea05b692433654c2c91c3922ee2",
+      "publishedSha256": "4a8d1ee78cc6902ebd9e25f14fe0d13bb195283ffc6b2309fc7ab5147a5fee8f",
+      "changed": true
+    },
+    {
+      "path": "docs/RELEASE-OPTIMIZATION-0.27.0.json",
+      "rawSha256": "e98ffb4762ed8e8b760c35d7af9f9572c0f669167fa12e5c7e49668d439c1e47",
+      "publishedSha256": "bfcc285bd018fa6df382e876421b4251943b17fdad60f9f6779da0e390188f26",
+      "changed": true
+    }
+  ]
+}

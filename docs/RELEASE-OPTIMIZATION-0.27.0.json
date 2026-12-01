@@ -2,8 +2,8 @@
   "schema": "constellation-release-optimization-v1",
   "version": "0.27.0",
   "status": "final-code-assessment-complete-hosted-release-gates-pending",
-  "sourceCheckpoint": "c75189ff650f2cd9034210f90839848b28430bfe",
-  "sourceTree": "ab8d433c1d743ac40d503bc59e4c1487236e6ff7",
+  "sourceCheckpoint": "0f9876fc21d8177d15aa27ccc748f2d720afae07",
+  "sourceTree": "0b307f9342e1f52aa3994f6198653e61e1de7081",
   "scope": "Complete immutable Git source packaging and 500-session/5,000-message indexing plus complete query pagination and persistent restart. Synthetic inputs only; no test suite substituted for the profiled application workload.",
   "retainedImprovement": {
     "path": "docs/SOURCE-PACKAGING-PERFORMANCE-0.27.0.json",
@@ -80,5 +80,24 @@
     "shrinkVerify": "Actual npm test passed; Shrink reports 153 tests. This is not a count of every assertion across the project."
   },
   "noPrewarmingQualification": "No application index/cache prewarming. Fast calibration repeats are profiler-owned; OS filesystem cache is uncontrolled. The seven paired benchmark has its own complete protocol and is distinct from profiler timings.",
-  "sourceIdentityQualification": "The profiled checkpoint contains the final runtime, test and packaging changes. This receipt is committed separately to avoid self-referential source hashes; hosted release gates validate the final release commit including the evidence files."
+  "sourceIdentityQualification": "The profiled checkpoint contains the current runtime and packaging logic. Later edits are limited to public diagnostic redaction and the bounded UI test harness; runtime source, test assertions and timeouts are unchanged. Hosted release gates validate the exact final commit.",
+  "publicDiagnosticEvidence": {
+    "redacted": true,
+    "manifest": "docs/optimization/v0.27.0/PUBLICATION-REDACTIONS.json",
+    "removed": [
+      "Local workspace, tool and home paths",
+      "Derived local host IDs",
+      "Synthetic source-root settings",
+      "Reconciliation clock epochs",
+      "Unrelated agent-installation diagnostics"
+    ],
+    "preserved": [
+      "All measured timings/counts",
+      "Every query/inventory/archive hash",
+      "Exact source/tool pins",
+      "Original raw digests",
+      "Original diagnostics retained separately"
+    ]
+  },
+  "noRemovalQualification": "No product source or feature cuts. Public diagnostic copies omit local identifiers; the original diagnostic bytes are retained separately."
 }

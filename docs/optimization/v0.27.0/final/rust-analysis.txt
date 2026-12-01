@@ -6,7 +6,7 @@
     "source_files": 181,
     "test_files": 103,
     "ui_files": 0,
-    "loc": 105928,
+    "loc": 105941,
     "units": 51,
     "ready": 34,
     "caution": 15,
@@ -1232,9 +1232,9 @@
       "files": [
         "desktop/src/process-manager.mjs"
       ],
-      "loc": 262,
+      "loc": 275,
       "wave": 2,
-      "readiness": 63,
+      "readiness": 62,
       "status": "ready",
       "bridge": "napi-rs",
       "platforms": [
@@ -1281,7 +1281,7 @@
         {
           "risk": "exceptions",
           "severity": "low",
-          "count": 27,
+          "count": 32,
           "samples": [
             "desktop/src/process-manager.mjs:33",
             "desktop/src/process-manager.mjs:97",
@@ -1304,7 +1304,7 @@
           "count": 2,
           "samples": [
             "desktop/src/process-manager.mjs:17",
-            "desktop/src/process-manager.mjs:295"
+            "desktop/src/process-manager.mjs:313"
           ]
         },
         {
@@ -1324,8 +1324,8 @@
       "external_deps": [],
       "direct_tests": 7,
       "fan_in": 4,
-      "density": 5.0,
-      "priority": 66,
+      "density": 4.7,
+      "priority": 65,
       "exports": 10,
       "bridgeable": 10,
       "notes": [

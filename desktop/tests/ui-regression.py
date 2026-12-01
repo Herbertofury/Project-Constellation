@@ -1,17 +1,35 @@
 import asyncio,json,pathlib,threading,functools,re,os,tempfile
+from collections import deque
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 from playwright.async_api import async_playwright
 BASE=pathlib.Path(__file__).resolve().parents[1];E=BASE/'test-results';E.mkdir(exist_ok=True);TEMP=tempfile.TemporaryDirectory(prefix='commander-ui-');os.environ['COMMANDER_UI_TEST_HOME']=TEMP.name
 async def main():
  server=ThreadingHTTPServer(('127.0.0.1',0),functools.partial(SimpleHTTPRequestHandler,directory=str(BASE)));threading.Thread(target=server.serve_forever,daemon=True).start();origin=f'http://127.0.0.1:{server.server_port}'
- proc=await asyncio.create_subprocess_exec('node',str(BASE/'tests/ui-worker.mjs'),stdin=asyncio.subprocess.PIPE,stdout=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.PIPE)
- lock=asyncio.Lock();n=0;results=[]
+ # JSON evidence for 40 real sessions exceeds asyncio's 64 KiB default line
+ # limit. Also allow JSON escaping of a bounded 256 KiB terminal log page.
+ proc=await asyncio.create_subprocess_exec('node',str(BASE/'tests/ui-worker.mjs'),stdin=asyncio.subprocess.PIPE,stdout=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.PIPE,limit=2*1024*1024)
+ lock=asyncio.Lock();n=0;results=[];history_trace=deque(maxlen=32)
  async def rpc(op,args=None):
   nonlocal n
   async with lock:
-   n+=1;proc.stdin.write((json.dumps({'id':n,'op':op,'args':args or {}})+'\n').encode());await proc.stdin.drain()
+   n+=1;trace=None;tool=(args or {}).get('name','') if op=='runTool' else op
+   if tool.startswith('session_history_') or op=='session-fixtures':
+    arguments=(args or {}).get('args',{});trace={'id':n,'tool':tool,'state':'pending','arguments':{key:arguments[key] for key in ['query','scope','sort','limit','offset'] if key in arguments}}
+    trace['arguments'].update({key+'Count':len(arguments[key]) for key in ['agents','hosts','scopePaths'] if isinstance(arguments.get(key),list)})
+    trace['arguments']['hasCursor']=bool(arguments.get('cursor'));history_trace.append(trace)
+   proc.stdin.write((json.dumps({'id':n,'op':op,'args':args or {}})+'\n').encode());await proc.stdin.drain()
    response=json.loads(await proc.stdout.readline())
-   if 'error' in response:raise RuntimeError(response['error'])
+   if 'error' in response:
+    if trace is not None:trace.update(state='error',error=str(response['error'])[:1500])
+    raise RuntimeError(response['error'])
+   if trace is not None:
+    payload=response['result'];payload=payload.get('result',payload) if isinstance(payload,dict) else payload
+    trace['state']='returned'
+    if isinstance(payload,dict):
+     trace['response']={key:payload[key] for key in ['kind','enabled','total','nextOffset','hasMore'] if key in payload}
+     trace['response'].update({key+'Count':len(payload[key]) for key in ['hits','sessions','issues','hosts'] if isinstance(payload.get(key),list)})
+     trace['response']['pageHasMore']=(payload.get('page') or {}).get('hasMore')
+     if payload.get('reason'):trace['response']['reason']=str(payload['reason'])[:500]
    return response['result']
  try:
   native_status=await rpc('native-status')
@@ -20,6 +38,28 @@ async def main():
    browser=await p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH','/usr/bin/chromium'),headless=True,args=['--no-sandbox'])
    page=await browser.new_page(viewport={'width':1400,'height':1000})
    ui_errors=[];page.on('pageerror',lambda error:ui_errors.append(str(error)))
+   async def wait_for_history(expression,**kwargs):
+    try:return await page.wait_for_function(expression,**kwargs)
+    except Exception as error:
+     # Retain the original failing assertion. Capture only bounded synthetic
+     # fixture state, before Playwright closes the page, without a second query.
+     failure={'failed':[str(error)[:2000]],'passed':results,'pageErrors':[value[:1500] for value in ui_errors[-10:]],'historyTools':list(history_trace)}
+     try:
+      failure['renderer']=await asyncio.wait_for(page.evaluate('''()=>{
+       const byId=id=>document.getElementById(id),text=id=>(byId(id)?.textContent||'').slice(0,1500),value=id=>(byId(id)?.value||'').slice(0,512);
+       return {view:document.body.dataset.view,readyState:document.readyState,status:text('history-status'),issues:text('history-issues'),count:text('history-count'),
+        query:value('history-query'),scope:value('history-scope'),sort:value('history-sort'),group:value('history-group'),since:value('history-since'),
+        agents:[...document.querySelectorAll('#history-agents input:checked')].map(el=>el.value),hostsChecked:document.querySelectorAll('#history-hosts input:checked').length,
+        cards:document.querySelectorAll('.history-card').length,firstCards:[...document.querySelectorAll('.history-card')].slice(0,3).map(el=>el.textContent.slice(0,300)),
+        consentHidden:byId('history-consent')?.hidden,moreHidden:byId('history-more')?.hidden,moreDisabled:byId('history-more')?.disabled,
+        inputHandler:typeof byId('history-query')?.oninput,activeElement:document.activeElement?.id,terminalStatus:text('terminal-status'),
+        terminalPreviewChars:byId('terminal-output')?.textContent.length,retainedLogChars:byId('terminal-retained-output')?.textContent.length};
+      }'''),5)
+      await page.screenshot(path=str(E/'session-history-failure.png'),full_page=False,timeout=5000)
+     except Exception as capture_error:failure['captureError']=str(capture_error)[:1500]
+     (E/'browser-regression-failure.json').write_text(json.dumps(failure,indent=2))
+     print(json.dumps(failure,indent=2),flush=True)
+     raise
    await page.expose_function('__tool',rpc)
    mock=r'''window.__ui={theme:'dark',chatZoom:1,alwaysOnTop:false};
    window.__views=[];window.__overlay=false;window.__eventListeners=new Set();
@@ -153,48 +193,48 @@ async def main():
    # Production Session History renderer with real files, SQLite index and tool handler.
    fixture=await rpc('session-fixtures')
    await page.locator('.rail-button[data-view=sessions]').click()
-   await page.wait_for_function("document.querySelectorAll('#history-agents input:checked').length===24")
-   await page.wait_for_function("document.querySelectorAll('.history-card').length===40")
+   await wait_for_history("document.querySelectorAll('#history-agents input:checked').length===24")
+   await wait_for_history("document.querySelectorAll('.history-card').length===40")
    assert await page.locator('#history-consent').is_visible()
    assert 'UI fixture host' in await page.locator('.history-card').first.inner_text()
    results.append('Session History defaults to every provider and attributes real metadata to its host before indexing')
    await page.click('#history-enable')
-   await page.wait_for_function("document.getElementById('history-consent').hidden && document.getElementById('history-status').textContent.includes('ready')",timeout=30000)
-   await page.click('#history-more');await page.wait_for_function("document.querySelectorAll('.history-card').length===47")
+   await wait_for_history("document.getElementById('history-consent').hidden && document.getElementById('history-status').textContent.includes('ready')",timeout=30000)
+   await page.click('#history-more');await wait_for_history("document.querySelectorAll('.history-card').length===47")
    results.append('Session History lazy browse keeps all 47 real source sessions')
    await page.fill('#history-query','sessionbeacon')
-   await page.wait_for_function("document.getElementById('history-status').textContent.startsWith('Search complete') && document.querySelectorAll('.history-card').length===40")
+   await wait_for_history("document.getElementById('history-status').textContent.startsWith('Search complete') && document.querySelectorAll('.history-card').length===40")
    assert await page.locator('.history-snippet mark').count()>0
    assert '[[' not in await page.locator('.history-snippet').first.inner_text()
    assert await page.locator('#history-results script').count()==0
    await page.locator('.history-card').first.click()
-   await page.wait_for_function("document.querySelector('#history-transcript pre')?.textContent.includes('sessionbeacon first prompt')")
+   await wait_for_history("document.querySelector('#history-transcript pre')?.textContent.includes('sessionbeacon first prompt')")
    assert '<script>not executable</script>' in await page.locator('#history-transcript pre').first.inner_text()
    assert await page.locator('#history-copy-prompt').is_enabled()
    assert await page.locator('#history-open-file').is_enabled()
    results.append('Indexed evidence highlights use planner markers; full first prompt and source actions render safely')
    await page.click('#history-preview-close')
    await page.locator('#history-agents-all').evaluate("el=>el.closest('details').open=true")
-   await page.click('#history-agents-none');await page.wait_for_function("document.querySelectorAll('.history-card').length===0")
-   await page.click('#history-agents-all');await page.wait_for_function("document.querySelectorAll('.history-card').length===40")
-   await page.fill('#history-query','codexunique');await page.wait_for_function("document.querySelectorAll('.history-card').length===1 && document.querySelector('.history-card').textContent.includes('codex')")
+   await page.click('#history-agents-none');await wait_for_history("document.querySelectorAll('.history-card').length===0")
+   await page.click('#history-agents-all');await wait_for_history("document.querySelectorAll('.history-card').length===40")
+   await page.fill('#history-query','codexunique');await wait_for_history("document.querySelectorAll('.history-card').length===1 && document.querySelector('.history-card').textContent.includes('codex')")
    await page.click('#history-save')
    assert await page.locator('#history-saved option').count()==2
    await page.select_option('#history-group','agent')
    await page.locator('.history-group summary').click()
    await page.click('#history-form button[type=submit]')
-   await page.wait_for_function("document.getElementById('history-status').textContent.startsWith('Search complete')")
+   await wait_for_history("document.getElementById('history-status').textContent.startsWith('Search complete')")
    assert await page.locator('.history-group').evaluate('el=>el.open') is False
    route=await page.evaluate('location.hash');assert route.startswith('#sessions?') and 'codexunique' in route
    # A reload recreates scripts, preserves same-origin saved searches, and restores hash filters.
    page.on('dialog',lambda dialog:dialog.accept())
    await page.reload();await mount_shell_assets()
    await page.locator('.rail-button[data-view=sessions]').click()
-   await page.wait_for_function("document.getElementById('history-query').value==='codexunique' && document.querySelectorAll('.history-card').length===1")
+   await wait_for_history("document.getElementById('history-query').value==='codexunique' && document.querySelectorAll('.history-card').length===1")
    assert await page.locator('#history-saved option').count()==2
    results.append('All/clear provider filters, saved searches, group folds and URL state survive real rerenders/reload')
    await page.locator('.history-card').first.click()
-   await page.wait_for_function("document.querySelector('#history-transcript pre')?.textContent.includes('codexunique context')")
+   await wait_for_history("document.querySelector('#history-transcript pre')?.textContent.includes('codexunique context')")
    await page.set_viewport_size({'width':1440,'height':1000})
    await page.screenshot(path=str(E/'session-history-search.png'),full_page=True)
    await page.set_viewport_size({'width':950,'height':1000})
@@ -203,9 +243,9 @@ async def main():
    await page.set_viewport_size({'width':1440,'height':1000})
    await rpc('sql-session-fixture')
    await page.fill('#history-query','quasar')
-   await page.wait_for_function("document.querySelectorAll('.history-card').length===1 && document.querySelector('.history-card').textContent.includes('opencode2')")
+   await wait_for_history("document.querySelectorAll('.history-card').length===1 && document.querySelector('.history-card').textContent.includes('opencode2')")
    await page.locator('.history-card').first.click()
-   await page.wait_for_function("document.querySelector('#history-transcript pre')?.textContent.includes('quasar sqlite search')")
+   await wait_for_history("document.querySelector('#history-transcript pre')?.textContent.includes('quasar sqlite search')")
    assert await page.locator('#history-open-file').is_disabled()
    assert await page.locator('#history-open-folder').is_enabled()
    results.append('Real shared-SQLite session exposes its containing folder without fabricating a standalone log file')
@@ -219,12 +259,12 @@ async def main():
     if 'PTY_UI_TTY:true:true' in independently_read:break
    assert 'PTY_UI_TTY:true:true' in independently_read
    await page.evaluate("async result=>{await window.commanderNavigate('terminal');window.dispatchEvent(new CustomEvent('commander-session-resumed',{detail:result}));}",terminal)
-   await page.wait_for_function("document.getElementById('terminal-emulator').textContent.includes('PTY_UI_TTY:true:true')",timeout=15000)
+   await wait_for_history("document.getElementById('terminal-emulator').textContent.includes('PTY_UI_TTY:true:true')",timeout=15000)
    assert await page.locator('#terminal-emulator .xterm').is_visible()
    assert await page.locator('#terminal-output').is_hidden()
    await page.locator('#terminal-emulator .xterm-helper-textarea').focus()
    await page.keyboard.type('interactive-pty-input');await page.keyboard.press('Enter')
-   await page.wait_for_function("document.getElementById('terminal-emulator').textContent.includes('PTY_ECHO:interactive-pty-input')")
+   await wait_for_history("document.getElementById('terminal-emulator').textContent.includes('PTY_ECHO:interactive-pty-input')")
    independent=await rpc('runTool',{'name':'interact_with_process','args':{'session_id':terminal['session_id'],'input':'interleaved-reader-probe','wait_ms':100}})
    independently_read=independent['result']['output']
    for _ in range(20):
@@ -232,21 +272,21 @@ async def main():
     independent=await rpc('runTool',{'name':'read_process_output','args':{'session_id':terminal['session_id'],'wait_ms':100}})
     independently_read+=independent['result']['output']
    assert 'PTY_ECHO:interleaved-reader-probe' in independently_read
-   await page.wait_for_function("document.getElementById('terminal-emulator').textContent.includes('PTY_ECHO:interleaved-reader-probe')")
+   await wait_for_history("document.getElementById('terminal-emulator').textContent.includes('PTY_ECHO:interleaved-reader-probe')")
    await page.click('#terminal-retained-log summary')
-   await page.wait_for_function("document.getElementById('terminal-retained-output').textContent.includes('PTY_ECHO:interleaved-reader-probe')")
+   await wait_for_history("document.getElementById('terminal-retained-output').textContent.includes('PTY_ECHO:interleaved-reader-probe')")
    retained=await page.locator('#terminal-retained-output').inner_text()
    assert 'PTY_UI_TTY:true:true' in retained
    assert retained.count('PTY_ECHO:interactive-pty-input')==1
    assert retained.count('PTY_ECHO:interleaved-reader-probe')==1
    await page.fill('#terminal-stdin','form-input-with-independent-cursor');await page.click('#terminal-send')
-   await page.wait_for_function("document.getElementById('terminal-retained-output').textContent.includes('PTY_ECHO:form-input-with-independent-cursor')")
+   await wait_for_history("document.getElementById('terminal-retained-output').textContent.includes('PTY_ECHO:form-input-with-independent-cursor')")
    assert (await page.locator('#terminal-retained-output').inner_text()).count('PTY_ECHO:form-input-with-independent-cursor')==1
    await page.screenshot(path=str(E/'session-history-resume-terminal.png'),full_page=True)
    await page.fill('#terminal-stdin','log-burst');await page.click('#terminal-send')
-   await page.wait_for_function("document.getElementById('terminal-emulator').textContent.includes('FULL_LOG_LINE_10024')",timeout=15000)
+   await wait_for_history("document.getElementById('terminal-emulator').textContent.includes('FULL_LOG_LINE_10024')",timeout=15000)
    await page.click('#terminal-log-refresh')
-   await page.wait_for_function("!document.getElementById('terminal-log-refresh').disabled")
+   await wait_for_history("!document.getElementById('terminal-log-refresh').disabled")
    pages=[];expected_offset=0
    for _ in range(10):
     page_text=await page.locator('#terminal-retained-output').inner_text()
@@ -256,28 +296,28 @@ async def main():
     expected_offset=int(await page.locator('#terminal-retained-output').get_attribute('data-next-offset'))
     if await page.locator('#terminal-log-next').is_disabled():break
     await page.click('#terminal-log-next')
-    await page.wait_for_function("offset=>Number(document.getElementById('terminal-retained-output').dataset.offset)===offset && !document.getElementById('terminal-log-refresh').disabled",arg=expected_offset)
+    await wait_for_history("offset=>Number(document.getElementById('terminal-retained-output').dataset.offset)===offset && !document.getElementById('terminal-log-refresh').disabled",arg=expected_offset)
    assert await page.locator('#terminal-log-next').is_disabled()
    assert len(pages)>1
    retained=''.join(pages)
    assert 'PTY_UI_TTY:true:true' in retained and retained.count('FULL_LOG_LINE_')==10025
    await page.click('#terminal-log-first')
-   await page.wait_for_function("document.getElementById('terminal-retained-output').dataset.offset==='0' && !document.getElementById('terminal-log-refresh').disabled")
+   await wait_for_history("document.getElementById('terminal-retained-output').dataset.offset==='0' && !document.getElementById('terminal-log-refresh').disabled")
    assert 'PTY_UI_TTY:true:true' in await page.locator('#terminal-retained-output').inner_text()
-   await page.click('#terminal-stop');await page.wait_for_function("document.getElementById('terminal-status').textContent.includes('terminated')")
+   await page.click('#terminal-stop');await wait_for_history("document.getElementById('terminal-status').textContent.includes('terminated')")
    results.append('Real PTY reports TTY, renders ANSI, preserves independent readers/input paths, pages every byte of 10,025 lines with bounded DOM and confirms Stop')
    pipe=await rpc('pipe-fixture')
    assert pipe['terminal'] is False
    await page.evaluate("result=>window.dispatchEvent(new CustomEvent('commander-session-resumed',{detail:result}))",pipe)
-   await page.wait_for_function("!document.getElementById('terminal-output').hidden && document.getElementById('terminal-output').textContent.includes('PTY_UI_TTY:')")
+   await wait_for_history("!document.getElementById('terminal-output').hidden && document.getElementById('terminal-output').textContent.includes('PTY_UI_TTY:')")
    await page.fill('#terminal-stdin','log-burst');await page.click('#terminal-send')
-   await page.wait_for_function("document.getElementById('terminal-output').textContent.includes('FULL_LOG_LINE_10024')",timeout=15000)
+   await wait_for_history("document.getElementById('terminal-output').textContent.includes('FULL_LOG_LINE_10024')",timeout=15000)
    assert len(await page.locator('#terminal-output').inner_text())<=262144
    assert await page.locator('#terminal-preview-note').is_visible()
    await page.click('#terminal-log-refresh')
-   await page.wait_for_function("!document.getElementById('terminal-log-refresh').disabled && document.getElementById('terminal-retained-output').textContent.includes('PTY_UI_TTY:')")
+   await wait_for_history("!document.getElementById('terminal-log-refresh').disabled && document.getElementById('terminal-retained-output').textContent.includes('PTY_UI_TTY:')")
    assert await page.locator('#terminal-log-next').is_enabled()
-   await page.click('#terminal-stop');await page.wait_for_function("document.getElementById('terminal-status').textContent.includes('terminated')")
+   await page.click('#terminal-stop');await wait_for_history("document.getElementById('terminal-status').textContent.includes('terminated')")
    results.append('Ordinary process output preview stays bounded while its complete original log remains page-accessible')
    assert not ui_errors,ui_errors
    # Run the production preload in Chromium. Only the Electron IPC transport is substituted.
