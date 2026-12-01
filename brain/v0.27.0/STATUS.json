@@ -1,6 +1,6 @@
 {
   "version": "0.27.0",
-  "status": "release-candidate-awaiting-matching-hosted-acceptance",
+  "status": "published-prerelease",
   "publicationAuthorized": true,
   "branch": "upgrade/v0.27.0-search-continuity",
   "baselineCommit": "7059856cb0a49a5329894b31e6df357771861434",
@@ -34,5 +34,31 @@
     "docs/RELEASE-OPTIMIZATION-0.27.0.json"
   ],
   "sourceRecovery": "The earlier unpublished candidate was absent after workspace reconnection. This version was reconstructed from immutable source and retained requirements, tested again, and checkpointed to GitHub. Earlier transient test claims do not certify this reconstruction.",
-  "releaseRule": "Only the actual release tag, completed required workflow and matching artifact receipts establish publication."
+  "releaseRule": "Only the actual release tag, completed required workflow and matching artifact receipts establish publication.",
+  "releaseBranch": "release/v0.27.0",
+  "publication": {
+    "url": "https://github.com/Herbertofury/Project-Constellation/releases/tag/v0.27.0",
+    "releaseId": 464129812,
+    "tag": "v0.27.0",
+    "publishedAt": "2026-12-01T00:52:22Z",
+    "sourceCommit": "02be6690ddf4ff1bf53cbcb184eac15ed34bc001",
+    "sourceTree": "4f8f89883448bc1829e5638e9d0b18a67c1b8241",
+    "workflowRun": 46547249743,
+    "workflowResult": "success",
+    "requiredFamiliesPassed": 7,
+    "jobsPassed": 14,
+    "publishedAssetsVerified": 17,
+    "sourceFilesVerified": 1103,
+    "wikiCommit": "3917b3711beee1b3fe7d43904e0a011712dbc886",
+    "receipt": "releases/v0.27.0/PUBLICATION-RECEIPT.json",
+    "independentReadback": "releases/v0.27.0/INDEPENDENT-READBACK.json",
+    "githubImmutableRelease": false
+  },
+  "implementationPullRequestMerged": true,
+  "postPublicationNote": "Post-publication evidence for the published release tag. These closeout records were added after publication and are not claimed to be inside the published source archive.",
+  "separateRoadmapDecision": {
+    "pullRequest": 61,
+    "url": "https://github.com/Herbertofury/Project-Constellation/pull/61",
+    "merge": "Automatic approval review rejected its protected-default-branch merge during this session because the broader roadmap scope was not considered specifically authorized. Obtain the required specific authorization before that merge; this release does not include that proposal."
+  }
 }

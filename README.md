@@ -10,7 +10,19 @@ Source packaging now produces identical complete ZIPs with a measured 5.06× med
 
 The desktop runs Electron 45.5.0 with electron-builder 26.18.1. Current release jobs use Node 26.13.1, Rust 1.100.1 and Playwright 1.65.2; actual packaged Windows acceptance and published hashes remain mandatory.
 
-**Start with the Windows Setup executable in [GitHub Releases](https://github.com/Herbertofury/Project-Constellation/releases).** It installs the Rust browser hub, stages the browser extensions, and includes Constellation Computer Tools migrated from Computer-Link. Setup has Repair, diagnostics, rollback and uninstall controls. Enable a sensor in each browser/profile you want to monitor.
+**v0.27.0 is a published prerelease.** All seven release workflow families passed,
+and all 17 published assets were independently checked against their declared
+hashes. See the [publication receipt](releases/v0.27.0/PUBLICATION-RECEIPT.json).
+
+For **Session History, interactive terminals and the integrated workspace**, use
+[Windows Desktop Setup](https://github.com/Herbertofury/Project-Constellation/releases/download/v0.27.0/Project-Constellation-v0.27.0-Windows-Desktop-Setup.exe)
+or the [Windows Portable ZIP](https://github.com/Herbertofury/Project-Constellation/releases/download/v0.27.0/Project-Constellation-v0.27.0-Windows-Portable.zip).
+
+The compact [Windows browser-hub Setup](https://github.com/Herbertofury/Project-Constellation/releases/download/v0.27.0/Constellation-0.27.0-Windows-Setup.exe)
+installs the Rust browser hub, stages browser sensors, and includes Constellation
+Computer Tools migrated from Computer-Link. It includes Repair, diagnostics,
+rollback and uninstall controls. Enable a sensor in each browser/profile you
+want to monitor. [All downloads and checksums](https://github.com/Herbertofury/Project-Constellation/releases/tag/v0.27.0).
 
 **Agent Monitor** collects chat problems in a compact inbox with sound and desktop alerts, acknowledgement, snooze, search, filters and exact-chat review. Connected Chrome, Edge, Opera GX and Firefox profiles share one alert policy. Each browser needs its own sensor; a Chrome extension cannot read another browser's tabs by itself.
 

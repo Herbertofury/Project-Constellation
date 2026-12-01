@@ -1,0 +1,155 @@
+{
+  "acceptance": {
+    "monitorProductionReceiptAndBothPublishedArtifactBytes": true,
+    "setupCompiledSourceEntriesCompared": 259,
+    "windowsRuntimeChecks": [
+      "nativeComputerUse",
+      "nativeComputerTools",
+      "integratedElectron",
+      "packagedPortable",
+      "gracefulShutdown"
+    ],
+    "windowsSetupChecks": [
+      "install",
+      "repair",
+      "diagnostics",
+      "rollback",
+      "rollback-manager-repair",
+      "setup-gui",
+      "owner-gui",
+      "native-hub-lifecycle",
+      "idle-and-corrupt-state-diagnostics",
+      "uninstall",
+      "integrations-restored"
+    ]
+  },
+  "assets": {
+    "Constellation-0.27.0-Firefox-Sensor.zip": {
+      "assetId": 815130115,
+      "bytes": 81495,
+      "sha256": "f655ab42dda5ffc32ebd4c8953b1b142bac87088ceabd3f1cfb2a2933d12139e"
+    },
+    "Constellation-0.27.0-Linux-Browser-Hub.zip": {
+      "assetId": 815130106,
+      "bytes": 588667,
+      "sha256": "8796d39229fdc9b833f89ac0a94427476a72846eee10dfd3c71dbda86dfb7464"
+    },
+    "Constellation-0.27.0-Windows-Setup.exe": {
+      "assetId": 815130116,
+      "bytes": 9618432,
+      "sha256": "0898126c58f8431dc5da7dfd25bab2395a9cd79d032d5142d358e8d61a02d7b5"
+    },
+    "MONITOR-ARTIFACT-RECEIPT.json": {
+      "assetId": 815130107,
+      "bytes": 1265,
+      "sha256": "e6980275ced985ea8ed544a459b03d75c02e147087c0428acd4e8abf89a60d6a"
+    },
+    "Project-Constellation-v0.27.0-Extension.zip": {
+      "assetId": 815130108,
+      "bytes": 560728,
+      "sha256": "faba50f73603f9dd8220412f3d39772eeeb3b9e1ecb330e2c5696898b98c09cd"
+    },
+    "Project-Constellation-v0.27.0-Task-Recovery.zip": {
+      "assetId": 815130139,
+      "bytes": 22394,
+      "sha256": "ab0e797b3bb6fadb5bee9bf0bc4159d14c0e9b03f14ec148879f73224ae88e2c"
+    },
+    "Project-Constellation-v0.27.0-Windows-Desktop-Setup.exe": {
+      "assetId": 815130137,
+      "bytes": 129696079,
+      "sha256": "abf220a4bf8095a4703b9605ca46d87606668b21104b1dcd34e6287aecbb85d4"
+    },
+    "Project-Constellation-v0.27.0-Windows-Portable.zip": {
+      "assetId": 815136087,
+      "bytes": 164266945,
+      "sha256": "fcc692756b72c5da88d94e55decb062fcb974b6fd7ea21170448e7b072f559e3"
+    },
+    "Project-Constellation-v0.27.0-source.zip": {
+      "assetId": 815130141,
+      "bytes": 9846561,
+      "sha256": "2df326ec56a3b345b04bccd05112150589f4cfeb4fc9c4cceda1d0214f388206"
+    },
+    "RELEASE-RECEIPT-v0.27.0.json": {
+      "assetId": 815130188,
+      "bytes": 8186,
+      "sha256": "9c80690d4270d01ced819479530eae2b0d67c383deaba3751512047269951ee2"
+    },
+    "SHA256SUMS-v0.27.0.txt": {
+      "assetId": 815130195,
+      "bytes": 1647,
+      "sha256": "02b29d3997156ff2d619e960ab97c720c8473a305419aff72ef2d3c4417bd57f"
+    },
+    "Task-Recovery-README.md": {
+      "assetId": 815130208,
+      "bytes": 4636,
+      "sha256": "e165282486eb673f527b3a9d9384121d3b305b744a5fc63af2cc7f0f9139bc69"
+    },
+    "WINDOWS-RUNTIME-BUILD-RECEIPT.json": {
+      "assetId": 815130223,
+      "bytes": 856,
+      "sha256": "a91f51d92e0d52c8463ddbfdf64865b05bd35e2761572d72cb2f211ab3f33772"
+    },
+    "WINDOWS-RUNTIME-RECEIPT.json": {
+      "assetId": 815130236,
+      "bytes": 1067,
+      "sha256": "da89e27f576989b45c66a2578f22a66e537f2fbdee948a462058e86f0fc96214"
+    },
+    "v0.27.0-release-notes.md": {
+      "assetId": 815130244,
+      "bytes": 7979,
+      "sha256": "e4d1896ae3334a532449c03bc05d078598ccb3db8af4b50b17bd7c389e3ab474"
+    },
+    "windows-setup-acceptance.json": {
+      "assetId": 815130254,
+      "bytes": 3101,
+      "sha256": "89a4861b935a46e8dcc2251e0ac30b783c642c67768f0b62d311eedfbb2881f8"
+    },
+    "windows-setup-receipt.json": {
+      "assetId": 815130260,
+      "bytes": 77372,
+      "sha256": "3e02e8c421da499c0d3453d3820b14f1dd78ff23b5c3302c4f1012c8db917e5c"
+    }
+  },
+  "checksumEntries": 16,
+  "elapsedSeconds": 1.171984,
+  "exactAssetCount": 17,
+  "inputArtifactZip": {
+    "bytes": 307546411,
+    "sha256": "283b3b0ed516446457eedc35037b55cfe24c50fbf3a76368f26c8cb64b344dc0"
+  },
+  "inputLiveReleaseJson": {
+    "bytes": 44772,
+    "sha256": "3ecab65cd4ed333ad5683c879a0abc8d95f9a8c9ed04f59aa1252da919ce24e0"
+  },
+  "liveRelease": {
+    "id": 464129812,
+    "prerelease": true,
+    "publishedAt": "2026-12-01T00:52:22Z",
+    "tag": "v0.27.0",
+    "target": "02be6690ddf4ff1bf53cbcb184eac15ed34bc001",
+    "url": "https://github.com/Herbertofury/Project-Constellation/releases/tag/v0.27.0"
+  },
+  "observedAt": "2026-12-01T00:53:16.157673+00:00",
+  "qualifications": [
+    "Read-only comparison against saved live GitHub release JSON; no second asset download was needed.",
+    "Live tag resolution and same-source workflow completion are separately recorded by the release owner.",
+    "Monitor packaging receipts do not independently certify target runtime; actual native workflow gates remain the execution evidence.",
+    "Owner account OAuth, physical audio, browser enabling and signing limitations remain as stated in the release receipts."
+  ],
+  "result": "PASS",
+  "schema": "project-constellation-independent-release-readback-v1",
+  "sourceArchive": {
+    "bytes": 20261198,
+    "exactModesCompared": true,
+    "executablePaths": [],
+    "fileIndexSha256": "a78edec4b6c38d03ad9177588ce4c115e2aaf18a13df138042e42d46eb158c87",
+    "files": 1103,
+    "gitBlobBytesCompared": true,
+    "gitBlobObjectIdsRecomputed": true
+  },
+  "sourceCommit": "02be6690ddf4ff1bf53cbcb184eac15ed34bc001",
+  "sourceTree": "4f8f89883448bc1829e5638e9d0b18a67c1b8241",
+  "unifiedReceiptArtifacts": 15,
+  "verificationScriptSha256": "036d3dccbd6ffaa3f945e151af6afc1a946b09f37b8090b21134f8b28c17e1a2",
+  "version": "0.27.0"
+}
