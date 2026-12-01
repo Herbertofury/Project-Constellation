@@ -66,7 +66,7 @@ test('Computer Tools source verification preserves immutable import provenance',
     await fs.writeFile(path.join(provenance, 'INTEGRATION-DELTAS.json'), JSON.stringify({files:[]}));
     const manifest = {
       repository:publicSource.slice(0, -4),
-      refs:[{ref:'refs/remotes/origin/main', ...pinned}, {ref:'refs/remotes/origin/feature/history', ...feature}],
+      refs:[{ref:'refs/remotes/origin/main', ...pinned, files:[{path:'capability.mjs',blob:originalBlob,bytes:originalBytes.length}]}, {ref:'refs/remotes/origin/feature/history', ...feature, files:[]}],
       historyCommitCount:2,
       bundles:['Computer-Link-all-history.bundle','Computer-Link-wiki-history.bundle'].map(name => ({path:`recovery/computer-link/${name}`, bytes:1, sha256:'0'.repeat(64)})),
       importedFiles:[{sourceRef:pinned.commit, sourcePath:'capability.mjs', sourceBlob:originalBlob, targetPath:'computer-link/capability.mjs', bytes:originalBytes.length, sha256:sha256(originalBytes)}],
@@ -74,6 +74,8 @@ test('Computer Tools source verification preserves immutable import provenance',
       wiki:{repository:publicWiki, ref:'refs/heads/master', ...pinnedWiki, historyCommitCount:1,
         files:[{sourceRef:pinnedWiki.commit, sourcePath:'Home.md', sourceBlob:originalWikiBlob, targetPath:'recovery/computer-link/wiki/Home.md', bytes:originalWikiBytes.length, sha256:sha256(originalWikiBytes)}]},
     };
+    await fs.writeFile(path.join(provenance, 'INTEGRATION-RECEIPT.json'),
+      JSON.stringify({sourceRecovery:{importedFiles:1,restoredBranchTrees:2,reachableCommits:2}}));
     // Redirect only the two canonical public URLs in this child process. This
     // exercises the production allowlist/fetch route without network access,
     // changing the historical manifest, or adding an alternate product endpoint.
@@ -95,6 +97,43 @@ test('Computer Tools source verification preserves immutable import provenance',
       return true;
     });
 
+    await t.test('routine checkout verification needs neither Git nor either upstream repository', async () => {
+      await fs.writeFile(path.join(provenance, 'SOURCE-MANIFEST.json'), JSON.stringify(manifest));
+      const offlineEnv = {...env, PATH:'', Path:''};
+      const result = JSON.parse((await exec(process.execPath,[verifier],{cwd:candidate,env:offlineEnv,timeout:15000})).stdout);
+      assert.equal(result.mode,'checkout');
+      assert.equal(result.importedFiles,1);
+      assert.equal(result.wikiFiles,1);
+      assert.equal(result.unchangedFiles,2);
+      assert.equal(result.historicalRecoveryVerified,false);
+      assert.equal(result.upstreamAccessRequired,false);
+      const target=path.join(candidate,'computer-link/capability.mjs');
+      const deltaFile=path.join(provenance,'INTEGRATION-DELTAS.json');
+      const integrated=Buffer.from('export const capability = "integrated";\n');
+      const runOffline=()=>exec(process.execPath,[verifier,'--source','checkout'],{cwd:candidate,env:offlineEnv,timeout:15000});
+      try {
+        await fs.writeFile(target,integrated);
+        await assert.rejects(runOffline(),/Undocumented source divergence/);
+        await fs.writeFile(deltaFile,JSON.stringify({files:[{path:'computer-link/capability.mjs',upstreamSha256:sha256(originalBytes),sha256:sha256(integrated),reason:'Test integration'}]}));
+        const changed=JSON.parse((await runOffline()).stdout);
+        assert.equal(changed.integratedFiles,1);
+        assert.equal(changed.unchangedFiles,1);
+        await fs.writeFile(deltaFile,JSON.stringify({files:[{path:'computer-link/capability.mjs',upstreamSha256:'0'.repeat(64),sha256:sha256(integrated),reason:'Invalid origin'}]}));
+        await assert.rejects(runOffline(),/Invalid documented integration delta/);
+      } finally {
+        await fs.writeFile(target,originalBytes);
+        await fs.writeFile(deltaFile,JSON.stringify({files:[]}));
+      }
+      const incorrect=structuredClone(manifest);
+      incorrect.importedFiles[0].sourceBlob=originalWikiBlob;
+      await fs.writeFile(path.join(provenance,'SOURCE-MANIFEST.json'),JSON.stringify(incorrect));
+      await assert.rejects(runOffline(),/Original source inventory mismatch/);
+      const reduced=structuredClone(manifest);
+      reduced.refs.pop();
+      await fs.writeFile(path.join(provenance,'SOURCE-MANIFEST.json'),JSON.stringify(reduced));
+      await assert.rejects(runOffline(),/Recorded import coverage mismatch/);
+      await fs.writeFile(path.join(provenance,'SOURCE-MANIFEST.json'),JSON.stringify(manifest));
+    });
     await t.test('advanced source and Wiki branches still recover exact recorded trees and complete history', async () => {
       const result = JSON.parse((await run()).stdout);
       assert.equal(result.ok, true);

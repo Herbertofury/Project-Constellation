@@ -1,5 +1,11 @@
 # Computer-Link → Project Constellation migration
 
+## Retirement-ready routine verification
+
+Routine builds, pull-request CI, and the unified release gate use `node tools/computer-link/verify-import.mjs --source checkout` (also the default). The canonical checkout is checked against every recorded imported file and wiki page, including exact byte counts, Git blob identities for unchanged files, SHA-256 digests, and documented integration deltas. This is independent of the old repository and wiki, without a network fetch or a history archive. Native Linux and Windows builds, original tests, actual MCP exchange and standalone status gates remain mandatory. Offline fixtures exercise both checkout and the original full historical verification path.
+
+Historical recovery is a separate, explicit owner operation. `--source bundles --bundle-dir ABSOLUTE_DIR` still performs exact bundle, commit, tree, blob and reachable-history verification; `--source upstream` is a pre-retirement audit only. An offline checkout pass does **not** claim that original Git history has been restored or an independent private backup is durable. Do not delete the old repository until the latest full source and wiki history has been privately backed up and restored. See [retirement issue #62](https://github.com/Herbertofury/Project-Constellation/issues/62). The original import record below describes the November 28 checkpoint, not a new backup.
+
 ## Result and provenance
 
 Project Constellation 0.22.0 contains an active Computer Tools component, a native
@@ -34,9 +40,9 @@ release artifacts; this migration does not re-encode or upload their bytes by
 another route. Durable publication of the complete original history remains
 pending specific approval and verification.
 
-`node tools/computer-link/verify-import.mjs` checks private bundles when present.
-A public checkout instead fetches the recorded public branch heads and wiki into
-an automatically removed temporary bare repository. Both routes enforce the same
+The explicit historical `--source bundles` mode checks private bundles when present.
+The explicit pre-retirement `--source upstream` mode fetches the recorded public branch heads and wiki into
+an automatically removed temporary bare repository. These historical routes enforce the same
 exact commit/tree identities, reachable commit counts, original source path/blob
 and byte identities, and Git object integrity checks. `--source upstream` requires
 the public fetch route; `--source bundles --bundle-dir ABSOLUTE_DIR` verifies a
