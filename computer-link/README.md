@@ -71,10 +71,7 @@ and independent owned workers at `f55e056a7c0f20ce5e368b1cc82ddc7f2ea7b685`.
 All 26 source branch heads and 92 reachable commits, plus the wiki's two commits,
 are recoverable from verified complete Git bundles kept in private local recovery.
 Automatic approval review blocked publication of the full-history archive, so
-both bundles are excluded from public source and artifacts. Public checkout
-verification instead fetches the recorded public refs into disposable temporary
-Git state and enforces the same exact commit/tree/blob checks; it creates no
-history archive. Durable migration of the complete history remains pending
+both bundles are excluded from public source and artifacts. Routine checkout verification now uses `node tools/computer-link/verify-import.mjs --source checkout` (the default), checking the complete imported source and recorded integration deltas without contacting Computer-Link. Full historical Git recovery remains a separate explicit `--source bundles` operation; `--source upstream` is a pre-retirement audit, not a CI dependency. Durable migration of the complete history remains pending
 specific approval and verification. Branch-specific workspace and
 selection deltas are retained in the cumulative implementation. The separate
 SSE NIF Optimizer build and fixture recipes are available under `utilities/`;

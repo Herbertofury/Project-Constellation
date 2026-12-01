@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "reviewedUtc": "2026-11-30",
+  "sourceRepository": "Herbertofury/Computer-Link",
+  "previousMain": "4523fd6cb1ca65817b5bbca81fa2f5ee5411533b",
+  "reviewedMain": "afe2188eb67180829d78abd7ee22755b513844a2",
+  "reviewedDelta": "Two commits; AGENTS.md only. Entire storage governance block matches Constellation root AGENTS.md at 6fe68eca1d165f66ed0d7f09354da71d2c36e7fa.",
+  "branchHeads": 26,
+  "historicalImportedFiles": 123,
+  "historyBackupVerified": false,
+  "privateRecoveryRequiredBeforeDeletion": true
+}

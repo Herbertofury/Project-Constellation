@@ -4,8 +4,8 @@
     {
       "path": "computer-link/README.md",
       "upstreamSha256": "4f6241d405ddc193d2684440c34bbcf6885a44ebf395392fd7695154a0276c70",
-      "sha256": "edbf93140ed234d960b8341a70cda3596359d77f590d9f8cf8b099e33725fc87",
-      "reason": "Integrated Constellation entrypoint, capability/CLI and private-history publication boundary documentation; original exact bytes retained as UPSTREAM-README.md and in private all-history bundle."
+      "sha256": "32c35e1893c4c3dd4998d95d06b185c668dd0e8f80a3bbabb72758d4f7acff66",
+      "reason": "Integrated Constellation entrypoint, capability/CLI and private-history publication boundary documentation; original exact bytes retained as UPSTREAM-README.md and in private all-history bundle. Clarify checkout-only routine CI and explicit historical recovery."
     },
     {
       "path": "computer-link/windows-owner/src/main.rs",
