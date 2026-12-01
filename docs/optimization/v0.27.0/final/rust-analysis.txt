@@ -6,7 +6,7 @@
     "source_files": 181,
     "test_files": 103,
     "ui_files": 0,
-    "loc": 105925,
+    "loc": 105928,
     "units": 51,
     "ready": 34,
     "caution": 15,
@@ -2804,7 +2804,7 @@
         "extension/src/tab-supervisor.js",
         "extension/src/ui-qol.js"
       ],
-      "loc": 13959,
+      "loc": 13962,
       "wave": 0,
       "readiness": 0,
       "status": "caution",
@@ -2849,7 +2849,7 @@
           "count": 6,
           "samples": [
             "extension/src/closed-chat-watch.js:275",
-            "extension/src/content.js:1645",
+            "extension/src/content.js:1650",
             "extension/src/local-work-content.js:169"
           ]
         },
@@ -2858,7 +2858,7 @@
           "severity": "high",
           "count": 5,
           "samples": [
-            "extension/src/content.js:1390",
+            "extension/src/content.js:1395",
             "extension/src/knowledge-core.js:110",
             "extension/src/knowledge-core.js:113"
           ]

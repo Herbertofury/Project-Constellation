@@ -11,14 +11,14 @@
       "blockers": [],
       "calls": 0,
       "covered_by": null,
-      "cumtime": 0.314279,
+      "cumtime": 0.301358,
       "file": "desktop/src/session-history/upstream/engine.cjs",
       "id": "desktop.src.session-history.upstream.engine.traceSessionSearch",
       "line": 515,
       "portable": true,
-      "self_share": 0.000984921177576931,
-      "share": 0.15048130421375805,
-      "tottime": 0.002057,
+      "self_share": 0.0009255090881919845,
+      "share": 0.14029656327935616,
+      "tottime": 0.001988,
       "warnings": [
         "calls startSpan, they get ported together with it",
         "no TypeScript types, types are inferred from recorded calls"
@@ -30,14 +30,14 @@
       "blockers": [],
       "calls": 0,
       "covered_by": null,
-      "cumtime": 0.204685,
+      "cumtime": 0.223837,
       "file": "desktop/src/session-history/upstream/engine.cjs",
       "id": "desktop.src.session-history.upstream.engine.consumeClaudeSessionLine",
       "line": 37548,
       "portable": true,
-      "self_share": 0.011813787172754314,
-      "share": 0.09800612116302097,
-      "tottime": 0.024673,
+      "self_share": 0.009810023896570168,
+      "share": 0.10420682986601067,
+      "tottime": 0.021072,
       "warnings": [
         "calls readJsonObjectMembers, consumeClaudeSessionRecord, they get ported together with it",
         "no TypeScript types, types are inferred from recorded calls"
@@ -49,15 +49,16 @@
       "blockers": [],
       "calls": 0,
       "covered_by": null,
-      "cumtime": 0.148951,
+      "cumtime": 0.144626,
       "file": "desktop/src/session-history/upstream/engine.cjs",
-      "id": "desktop.src.session-history.upstream.engine.canonical",
-      "line": 784,
+      "id": "desktop.src.session-history.upstream.engine.insertSearchMessage",
+      "line": 1811,
       "portable": true,
-      "self_share": 0.002929386370644465,
-      "share": 0.0713198805645413,
-      "tottime": 0.006118,
+      "self_share": 0.00044692591783918766,
+      "share": 0.06733032061813578,
+      "tottime": 0.00096,
       "warnings": [
+        "calls identifierShadowText, set, they get ported together with it",
         "no TypeScript types, types are inferred from recorded calls"
       ],
       "why_not": null,
@@ -67,16 +68,15 @@
       "blockers": [],
       "calls": 0,
       "covered_by": null,
-      "cumtime": 0.142736,
+      "cumtime": 0.139736,
       "file": "desktop/src/session-history/upstream/engine.cjs",
-      "id": "desktop.src.session-history.upstream.engine.insertSearchMessage",
-      "line": 1811,
+      "id": "desktop.src.session-history.upstream.engine.canonical",
+      "line": 784,
       "portable": true,
-      "self_share": 0.0014393160232359042,
-      "share": 0.06834404919913507,
-      "tottime": 0.003006,
+      "self_share": 0.0021000862660130993,
+      "share": 0.06505379172414241,
+      "tottime": 0.004511,
       "warnings": [
-        "calls identifierShadowText, set, they get ported together with it",
         "no TypeScript types, types are inferred from recorded calls"
       ],
       "why_not": null,
@@ -88,16 +88,37 @@
       ],
       "calls": 0,
       "covered_by": null,
-      "cumtime": 0.555007,
+      "cumtime": 0.539064,
       "file": "desktop/src/session-history/upstream/engine.cjs",
       "id": "desktop.src.session-history.upstream.engine.readResumableTranscript",
       "line": 40251,
       "portable": false,
-      "self_share": 0.003246361489534075,
-      "share": 0.2657453320386193,
-      "tottime": 0.00678,
+      "self_share": 0.003460417028436127,
+      "share": 0.2509600760146498,
+      "tottime": 0.007433,
       "warnings": [
         "calls clone, finalize, throwIfAiVaultScanCancelled, they get ported together with it",
+        "no TypeScript types, types are inferred from recorded calls"
+      ],
+      "why_not": "async",
+      "worth_porting": false
+    },
+    {
+      "blockers": [
+        "async"
+      ],
+      "calls": 0,
+      "covered_by": null,
+      "cumtime": 0.321583,
+      "file": "desktop/src/session-history/upstream/engine.cjs",
+      "id": "desktop.src.session-history.upstream.engine.consumeCompleteJsonlLines",
+      "line": 32843,
+      "portable": false,
+      "self_share": 0.0023323946337232603,
+      "share": 0.14971226816299946,
+      "tottime": 0.00501,
+      "warnings": [
+        "calls throwIfAiVaultScanCancelled, waitForAiVaultScan, openTranscriptReadStream, they get ported together with it",
         "no TypeScript types, types are inferred from recorded calls"
       ],
       "why_not": "async",
@@ -110,14 +131,14 @@
       ],
       "calls": 0,
       "covered_by": null,
-      "cumtime": 0.340658,
+      "cumtime": 0.318487,
       "file": "desktop/src/session-history/upstream/engine.cjs",
       "id": "desktop.src.session-history.upstream.engine.finishRead",
       "line": 40231,
       "portable": false,
-      "self_share": 0.00032607259209036947,
-      "share": 0.16311194871706475,
-      "tottime": 0.000681,
+      "self_share": 0.00030586492502119407,
+      "share": 0.14827093207796807,
+      "tottime": 0.000657,
       "warnings": [
         "no TypeScript types, types are inferred from recorded calls"
       ],
@@ -131,14 +152,14 @@
       ],
       "calls": 0,
       "covered_by": null,
-      "cumtime": 0.339977,
+      "cumtime": 0.31783,
       "file": "desktop/src/session-history/upstream/engine.cjs",
       "id": "desktop.src.session-history.upstream.engine.finish",
       "line": 40958,
       "portable": false,
-      "self_share": 0.0,
-      "share": 0.16278587612497436,
-      "tottime": 0.0,
+      "self_share": 0.00014944085377747835,
+      "share": 0.14796506715294688,
+      "tottime": 0.000321,
       "warnings": [
         "calls traceSessionSearch, withoutTextTaskSession, they get ported together with it",
         "no TypeScript types, types are inferred from recorded calls"
@@ -152,14 +173,14 @@
       ],
       "calls": 0,
       "covered_by": null,
-      "cumtime": 0.314279,
+      "cumtime": 0.302814,
       "file": "desktop/src/session-history/upstream/engine.cjs",
       "id": "desktop.src.session-history.upstream.engine.write",
       "line": 1959,
       "portable": false,
-      "self_share": 0.0,
-      "share": 0.15048130421375805,
-      "tottime": 0.0,
+      "self_share": 0.0006778376420561012,
+      "share": 0.14097440092141225,
+      "tottime": 0.001456,
       "warnings": [
         "declared with const, it's declared with let while the port is switched on",
         "calls traceSessionSearch, they get ported together with it",
@@ -170,40 +191,19 @@
     },
     {
       "blockers": [
-        "async"
-      ],
-      "calls": 0,
-      "covered_by": null,
-      "cumtime": 0.302674,
-      "file": "desktop/src/session-history/upstream/engine.cjs",
-      "id": "desktop.src.session-history.upstream.engine.consumeCompleteJsonlLines",
-      "line": 32843,
-      "portable": false,
-      "self_share": 0.003174539332685976,
-      "share": 0.14492466334561013,
-      "tottime": 0.00663,
-      "warnings": [
-        "calls throwIfAiVaultScanCancelled, waitForAiVaultScan, openTranscriptReadStream, they get ported together with it",
-        "no TypeScript types, types are inferred from recorded calls"
-      ],
-      "why_not": "async",
-      "worth_porting": false
-    },
-    {
-      "blockers": [
         "async",
         "calls checkSessionPathBeforeAdmission, which does I/O: process"
       ],
       "calls": 0,
       "covered_by": null,
-      "cumtime": 0.211385,
+      "cumtime": 0.205384,
       "file": "desktop/src/session-history/upstream/engine.cjs",
       "id": "desktop.src.session-history.upstream.engine.runReusableFsOperation",
       "line": 28245,
       "portable": false,
-      "self_share": 0.0006157552913777022,
-      "share": 0.10121417750223606,
-      "tottime": 0.001286,
+      "self_share": 0.00045809906578516736,
+      "share": 0.09561607573904554,
+      "tottime": 0.000984,
       "warnings": [
         "calls checkSessionPathBeforeAdmission, isWslUncPath, throwIfSignalAborted, they get ported together with it",
         "no TypeScript types, types are inferred from recorded calls"
@@ -217,14 +217,14 @@
       ],
       "calls": 0,
       "covered_by": null,
-      "cumtime": 0.19998,
+      "cumtime": 0.186934,
       "file": "desktop/src/session-history/upstream/engine.cjs",
       "id": "desktop.src.session-history.upstream.engine.checkSessionPathBeforeAdmission",
       "line": 823,
       "portable": false,
-      "self_share": 0.0006100095188298542,
-      "share": 0.09575329950988559,
-      "tottime": 0.001274,
+      "self_share": 0.0006801653812115137,
+      "share": 0.08702671825557363,
+      "tottime": 0.001461,
       "warnings": [
         "calls policyRoots, denied, wslPath, they get ported together with it",
         "no TypeScript types, types are inferred from recorded calls"
@@ -238,19 +238,59 @@
       ],
       "calls": 0,
       "covered_by": null,
-      "cumtime": 0.198706,
+      "cumtime": 0.185141,
       "file": "desktop/src/session-history/upstream/engine.cjs",
       "id": "desktop.src.session-history.upstream.engine.checkSessionPath",
       "line": 837,
       "portable": false,
-      "self_share": 0.002965776263447502,
-      "share": 0.09514328999105574,
-      "tottime": 0.006194,
+      "self_share": 0.0021196392749185636,
+      "share": 0.08619199099444275,
+      "tottime": 0.004553,
       "warnings": [
         "calls canonical, contains, policyRoots, they get ported together with it",
         "no TypeScript types, types are inferred from recorded calls"
       ],
       "why_not": "does I/O: process, worker_threads.getEnvironmentData",
+      "worth_porting": false
+    },
+    {
+      "blockers": [],
+      "calls": 0,
+      "covered_by": "desktop.src.session-history.upstream.engine.consumeClaudeSessionLine",
+      "cumtime": 0.181671,
+      "file": "desktop/src/session-history/upstream/engine.cjs",
+      "id": "desktop.src.session-history.upstream.engine.consumeClaudeSessionRecord",
+      "line": 37569,
+      "portable": true,
+      "self_share": 0.001821688663025772,
+      "share": 0.08457654002058651,
+      "tottime": 0.003913,
+      "warnings": [
+        "calls extractString, asRecord, extractMessageText, they get ported together with it",
+        "no TypeScript types, types are inferred from recorded calls"
+      ],
+      "why_not": "ported inside desktop.src.session-history.upstream.engine.consumeClaudeSessionLine",
+      "worth_porting": false
+    },
+    {
+      "blockers": [
+        "async"
+      ],
+      "calls": 0,
+      "covered_by": null,
+      "cumtime": 0.179116,
+      "file": "desktop/src/session-history/worker.mjs",
+      "id": "desktop.src.session-history.worker.search",
+      "line": 125,
+      "portable": false,
+      "self_share": 0.0002974850640617093,
+      "share": 0.08338706531217076,
+      "tottime": 0.000639,
+      "warnings": [
+        "calls identity, allowed, wsl, they get ported together with it",
+        "no TypeScript types, types are inferred from recorded calls"
+      ],
+      "why_not": "async",
       "worth_porting": false
     },
     {
@@ -260,14 +300,14 @@
       ],
       "calls": 0,
       "covered_by": null,
-      "cumtime": 0.177319,
+      "cumtime": 0.162367,
       "file": "desktop/src/session-history/upstream/engine.cjs",
       "id": "desktop.src.session-history.upstream.engine.run",
       "line": 1087,
       "portable": false,
-      "self_share": 0.08342957502350978,
-      "share": 0.08490288686765379,
-      "tottime": 0.174242,
+      "self_share": 0.07459333233085366,
+      "share": 0.07558960468937019,
+      "tottime": 0.160227,
       "warnings": [
         "calls enterSyncCall, exitSyncCall, they get ported together with it",
         "takes ...rest parameters",
@@ -278,42 +318,24 @@
     },
     {
       "blockers": [
-        "async"
+        "async",
+        "does I/O: require, fs, worker_threads.setEnvironmentData"
       ],
       "calls": 0,
       "covered_by": null,
-      "cumtime": 0.173506,
+      "cumtime": 0.156761,
       "file": "desktop/src/session-history/worker.mjs",
-      "id": "desktop.src.session-history.worker.search",
-      "line": 125,
+      "id": "desktop.src.session-history.worker.initialize",
+      "line": 199,
       "portable": false,
-      "self_share": 0.0004452973724582139,
-      "share": 0.08307716764057511,
-      "tottime": 0.00093,
+      "self_share": 0.0004585646136162498,
+      "share": 0.07297974354832176,
+      "tottime": 0.000985,
       "warnings": [
-        "calls identity, allowed, wsl, they get ported together with it",
+        "calls counts, ensureIndex, installWatchers, they get ported together with it",
         "no TypeScript types, types are inferred from recorded calls"
       ],
       "why_not": "async",
-      "worth_porting": false
-    },
-    {
-      "blockers": [],
-      "calls": 0,
-      "covered_by": "desktop.src.session-history.upstream.engine.consumeClaudeSessionLine",
-      "cumtime": 0.160084,
-      "file": "desktop/src/session-history/upstream/engine.cjs",
-      "id": "desktop.src.session-history.upstream.engine.consumeClaudeSessionRecord",
-      "line": 37569,
-      "portable": true,
-      "self_share": 0.0025817671314996658,
-      "share": 0.07665052104580722,
-      "tottime": 0.005392,
-      "warnings": [
-        "calls extractString, asRecord, extractMessageText, they get ported together with it",
-        "no TypeScript types, types are inferred from recorded calls"
-      ],
-      "why_not": "ported inside desktop.src.session-history.upstream.engine.consumeClaudeSessionLine",
       "worth_porting": false
     },
     {
@@ -323,14 +345,14 @@
       ],
       "calls": 0,
       "covered_by": null,
-      "cumtime": 0.145491,
+      "cumtime": 0.148372,
       "file": "desktop/src/session-history/upstream/engine.cjs",
       "id": "desktop.src.session-history.upstream.engine.search",
       "line": 24352,
       "portable": false,
-      "self_share": 0.0001484324574860713,
-      "share": 0.06966318281324516,
-      "tottime": 0.00031,
+      "self_share": 0.0002835186291292346,
+      "share": 0.06907426279337078,
+      "tottime": 0.000609,
       "warnings": [
         "calls exec, they get ported together with it",
         "no TypeScript types, types are inferred from recorded calls"
@@ -346,14 +368,14 @@
       ],
       "calls": 0,
       "covered_by": null,
-      "cumtime": 0.144509,
+      "cumtime": 0.147763,
       "file": "desktop/src/session-history/upstream/engine.cjs",
       "id": "desktop.src.session-history.upstream.engine.readPage",
       "line": 24363,
       "portable": false,
-      "self_share": 0.0011280866768941418,
-      "share": 0.0691929870930796,
-      "tottime": 0.002356,
+      "self_share": 0.0009441310014352838,
+      "share": 0.06879074416424155,
+      "tottime": 0.002028,
       "warnings": [
         "calls readIndexGeneration, readIndexContentRevision, readIndexIncarnation, they get ported together with it",
         "no TypeScript types, types are inferred from recorded calls"
@@ -362,25 +384,22 @@
       "worth_porting": false
     },
     {
-      "blockers": [
-        "async",
-        "does I/O: require, fs, worker_threads.setEnvironmentData"
-      ],
+      "blockers": [],
       "calls": 0,
-      "covered_by": null,
-      "cumtime": 0.142881,
-      "file": "desktop/src/session-history/worker.mjs",
-      "id": "desktop.src.session-history.worker.initialize",
-      "line": 199,
-      "portable": false,
-      "self_share": 0.000464449947617707,
-      "share": 0.06841347728408824,
-      "tottime": 0.00097,
+      "covered_by": "desktop.src.session-history.upstream.engine.consumeClaudeSessionRecord",
+      "cumtime": 0.136257,
+      "file": "desktop/src/session-history/upstream/engine.cjs",
+      "id": "desktop.src.session-history.upstream.engine.addSessionContent",
+      "line": 32108,
+      "portable": true,
+      "self_share": 0.0015819315300182912,
+      "share": 0.06343415081980644,
+      "tottime": 0.003398,
       "warnings": [
-        "calls counts, ensureIndex, installWatchers, they get ported together with it",
+        "calls timestampIso, decodeSessionMessage, addDecodedSessionMessage, they get ported together with it",
         "no TypeScript types, types are inferred from recorded calls"
       ],
-      "why_not": "async",
+      "why_not": "ported inside desktop.src.session-history.upstream.engine.consumeClaudeSessionRecord",
       "worth_porting": false
     },
     {
@@ -390,14 +409,14 @@
       ],
       "calls": 0,
       "covered_by": null,
-      "cumtime": 0.140526,
+      "cumtime": 0.127562,
       "file": "desktop/src/session-history/upstream/engine.cjs",
       "id": "desktop.src.session-history.upstream.engine.exec",
       "line": 1171,
       "portable": false,
-      "self_share": 0.06582883726631464,
-      "share": 0.06728586942157308,
-      "tottime": 0.137483,
+      "self_share": 0.05908314079050952,
+      "share": 0.05938621242854423,
+      "tottime": 0.126911,
       "warnings": [
         "calls enterSyncCall, exitSyncCall, they get ported together with it",
         "no TypeScript types, types are inferred from recorded calls"
@@ -411,14 +430,14 @@
       ],
       "calls": 0,
       "covered_by": null,
-      "cumtime": 0.11933,
+      "cumtime": 0.124185,
       "file": "desktop/src/session-history/upstream/engine.cjs",
       "id": "desktop.src.session-history.upstream.engine.parseCachedInLane",
       "line": 40470,
       "portable": false,
-      "self_share": 0.0019171727734652562,
-      "share": 0.0571369198445577,
-      "tottime": 0.004004,
+      "self_share": 0.001566568451592569,
+      "share": 0.057814057402978666,
+      "tottime": 0.003365,
       "warnings": [
         "calls throwIfAiVaultScanCancelled, mergeSkippedTranscriptRecords, sessionParseCacheKey, they get ported together with it",
         "no TypeScript types, types are inferred from recorded calls"
@@ -429,42 +448,20 @@
     {
       "blockers": [],
       "calls": 0,
-      "covered_by": "desktop.src.session-history.upstream.engine.consumeClaudeSessionRecord",
-      "cumtime": 0.116526,
+      "covered_by": "desktop.src.session-history.upstream.engine.addSessionContent",
+      "cumtime": 0.120245,
       "file": "desktop/src/session-history/upstream/engine.cjs",
-      "id": "desktop.src.session-history.upstream.engine.addSessionContent",
-      "line": 32108,
+      "id": "desktop.src.session-history.upstream.engine.addDecodedSessionMessage",
+      "line": 32120,
       "portable": true,
-      "self_share": 0.0009662474167964252,
-      "share": 0.055794324325877234,
-      "tottime": 0.002018,
+      "self_share": 0.004503244170060898,
+      "share": 0.05597979894851367,
+      "tottime": 0.009673,
       "warnings": [
-        "calls timestampIso, decodeSessionMessage, addDecodedSessionMessage, they get ported together with it",
+        "calls extractPreviewContentText, shouldCaptureFullFirstUserPrompt, extractFullFirstUserPromptText, they get ported together with it",
         "no TypeScript types, types are inferred from recorded calls"
       ],
-      "why_not": "ported inside desktop.src.session-history.upstream.engine.consumeClaudeSessionRecord",
-      "worth_porting": false
-    },
-    {
-      "blockers": [
-        "async",
-        "calls countSubagentTranscripts, which calls wslGatedReaddir, which does I/O: fs.readdir"
-      ],
-      "calls": 0,
-      "covered_by": null,
-      "cumtime": 0.116028,
-      "file": "desktop/src/session-history/upstream/engine.cjs",
-      "id": "desktop.src.session-history.upstream.engine.finalizeClaudeSessionParseState",
-      "line": 37640,
-      "portable": false,
-      "self_share": 0.0015652442049095712,
-      "share": 0.05555587476514155,
-      "tottime": 0.003269,
-      "warnings": [
-        "calls finalizeSession, countSubagentTranscripts, cloneClaudeSessionParseState, they get ported together with it",
-        "no TypeScript types, types are inferred from recorded calls"
-      ],
-      "why_not": "async",
+      "why_not": "ported inside desktop.src.session-history.upstream.engine.addSessionContent",
       "worth_porting": false
     },
     {
@@ -474,14 +471,14 @@
       ],
       "calls": 0,
       "covered_by": null,
-      "cumtime": 0.10988,
+      "cumtime": 0.118654,
       "file": "desktop/src/session-history/upstream/engine.cjs",
       "id": "desktop.src.session-history.upstream.engine.get",
       "line": 1077,
       "portable": false,
-      "self_share": 0.05033871329169563,
-      "share": 0.05261212396312746,
-      "tottime": 0.105132,
+      "self_share": 0.05228428026538088,
+      "share": 0.055239112349261425,
+      "tottime": 0.112307,
       "warnings": [
         "calls enterSyncCall, exitSyncCall, they get ported together with it",
         "takes ...rest parameters",
@@ -493,18 +490,40 @@
     {
       "blockers": [
         "async",
+        "calls countSubagentTranscripts, which calls wslGatedReaddir, which does I/O: fs.readdir"
+      ],
+      "calls": 0,
+      "covered_by": null,
+      "cumtime": 0.115525,
+      "file": "desktop/src/session-history/upstream/engine.cjs",
+      "id": "desktop.src.session-history.upstream.engine.finalizeClaudeSessionParseState",
+      "line": 37640,
+      "portable": false,
+      "self_share": 0.0008989728618202826,
+      "share": 0.053782413185804324,
+      "tottime": 0.001931,
+      "warnings": [
+        "calls finalizeSession, countSubagentTranscripts, cloneClaudeSessionParseState, they get ported together with it",
+        "no TypeScript types, types are inferred from recorded calls"
+      ],
+      "why_not": "async",
+      "worth_porting": false
+    },
+    {
+      "blockers": [
+        "async",
         "calls wslGatedStat, which does I/O: fs.stat"
       ],
       "calls": 0,
       "covered_by": null,
-      "cumtime": 0.107027,
+      "cumtime": 0.103996,
       "file": "desktop/src/session-history/upstream/engine.cjs",
       "id": "desktop.src.session-history.upstream.engine.observeSessionFile",
       "line": 34490,
       "portable": false,
-      "self_share": 0.000982048291303007,
-      "share": 0.051246066539876615,
-      "tottime": 0.002051,
+      "self_share": 0.00031517588164284375,
+      "share": 0.04841511224125433,
+      "tottime": 0.000677,
       "warnings": [
         "calls wslGatedStat, scanIssueTextFromError, observeSessionSidecar, they get ported together with it",
         "no TypeScript types, types are inferred from recorded calls"
@@ -520,14 +539,14 @@
       ],
       "calls": 0,
       "covered_by": null,
-      "cumtime": 0.106335,
+      "cumtime": 0.103642,
       "file": "desktop/src/session-history/upstream/engine.cjs",
       "id": "desktop.src.session-history.upstream.engine.observe",
       "line": 34626,
       "portable": false,
-      "self_share": 0.0,
-      "share": 0.05091472698961739,
-      "tottime": 0.0,
+      "self_share": 0.00015037194943964333,
+      "share": 0.04825030830905113,
+      "tottime": 0.000323,
       "warnings": [
         "calls observeSessionFile, they get ported together with it",
         "no TypeScript types, types are inferred from recorded calls"
@@ -541,14 +560,14 @@
       ],
       "calls": 0,
       "covered_by": null,
-      "cumtime": 0.104976,
+      "cumtime": 0.103319,
       "file": "desktop/src/session-history/upstream/engine.cjs",
       "id": "desktop.src.session-history.upstream.engine.wslGatedStat",
       "line": 28269,
       "portable": false,
-      "self_share": 0.0001599240025817671,
-      "share": 0.050264018248573614,
-      "tottime": 0.000334,
+      "self_share": 0.0003123825946563489,
+      "share": 0.04809993635961148,
+      "tottime": 0.000671,
       "warnings": [
         "calls runReusableFsOperation, they get ported together with it",
         "no TypeScript types, types are inferred from recorded calls"
@@ -558,42 +577,45 @@
     },
     {
       "blockers": [
+        "method or nested function (top-level functions and static methods only for now)",
+        "uses this"
+      ],
+      "calls": 0,
+      "covered_by": null,
+      "cumtime": 0.101969,
+      "file": "desktop/src/session-history/upstream/engine.cjs",
+      "id": "desktop.src.session-history.upstream.engine.text",
+      "line": 24461,
+      "portable": false,
+      "self_share": 0.00028677746394681206,
+      "share": 0.04747144678765013,
+      "tottime": 0.000616,
+      "warnings": [
+        "calls set, rankSessionHits, they get ported together with it",
+        "no TypeScript types, types are inferred from recorded calls"
+      ],
+      "why_not": "method or nested function (top-level functions and static methods only for now)",
+      "worth_porting": false
+    },
+    {
+      "blockers": [
         "does I/O: fs.readdir"
       ],
       "calls": 0,
       "covered_by": null,
-      "cumtime": 0.104701,
+      "cumtime": 0.101692,
       "file": "desktop/src/session-history/upstream/engine.cjs",
       "id": "desktop.src.session-history.upstream.engine.wslGatedReaddir",
       "line": 28275,
       "portable": false,
-      "self_share": 0.0,
-      "share": 0.0501323442943521,
-      "tottime": 0.0,
+      "self_share": 0.00012337017523685907,
+      "share": 0.04734249003844028,
+      "tottime": 0.000265,
       "warnings": [
         "calls runReusableFsOperation, they get ported together with it",
         "no TypeScript types, types are inferred from recorded calls"
       ],
       "why_not": "does I/O: fs.readdir",
-      "worth_porting": false
-    },
-    {
-      "blockers": [],
-      "calls": 0,
-      "covered_by": "desktop.src.session-history.upstream.engine.addSessionContent",
-      "cumtime": 0.103012,
-      "file": "desktop/src/session-history/upstream/engine.cjs",
-      "id": "desktop.src.session-history.upstream.engine.addDecodedSessionMessage",
-      "line": 32120,
-      "portable": true,
-      "self_share": 0.0029595516765206667,
-      "share": 0.0493236268082425,
-      "tottime": 0.006181,
-      "warnings": [
-        "calls extractPreviewContentText, shouldCaptureFullFirstUserPrompt, extractFullFirstUserPromptText, they get ported together with it",
-        "no TypeScript types, types are inferred from recorded calls"
-      ],
-      "why_not": "ported inside desktop.src.session-history.upstream.engine.addSessionContent",
       "worth_porting": false
     },
     {
@@ -603,14 +625,14 @@
       ],
       "calls": 0,
       "covered_by": null,
-      "cumtime": 0.098032,
+      "cumtime": 0.098887,
       "file": "desktop/src/session-history/upstream/engine.cjs",
       "id": "desktop.src.session-history.upstream.engine.countSubagentTranscripts",
       "line": 33611,
       "portable": false,
-      "self_share": 0.0006449629684959292,
-      "share": 0.04693913120088561,
-      "tottime": 0.001347,
+      "self_share": 0.0006098676587180581,
+      "share": 0.046036628372253904,
+      "tottime": 0.00131,
       "warnings": [
         "calls throwIfAiVaultScanCancelled, waitForAiVaultScan, wslGatedReaddir, they get ported together with it",
         "no TypeScript types, types are inferred from recorded calls"
@@ -625,36 +647,14 @@
       ],
       "calls": 0,
       "covered_by": null,
-      "cumtime": 0.097831,
-      "file": "desktop/src/session-history/upstream/engine.cjs",
-      "id": "desktop.src.session-history.upstream.engine.text",
-      "line": 24461,
-      "portable": false,
-      "self_share": 0.00016231807447670378,
-      "share": 0.04684288951070916,
-      "tottime": 0.000339,
-      "warnings": [
-        "calls set, rankSessionHits, they get ported together with it",
-        "no TypeScript types, types are inferred from recorded calls"
-      ],
-      "why_not": "method or nested function (top-level functions and static methods only for now)",
-      "worth_porting": false
-    },
-    {
-      "blockers": [
-        "method or nested function (top-level functions and static methods only for now)",
-        "uses this"
-      ],
-      "calls": 0,
-      "covered_by": null,
-      "cumtime": 0.089995,
+      "cumtime": 0.093199,
       "file": "desktop/src/session-history/upstream/engine.cjs",
       "id": "desktop.src.session-history.upstream.engine.run",
       "line": 23973,
       "portable": false,
-      "self_share": 0.000457267731932897,
-      "share": 0.043090900036964475,
-      "tottime": 0.000955,
+      "self_share": 0.00030912375983877145,
+      "share": 0.04338859230905672,
+      "tottime": 0.000664,
       "warnings": [
         "calls orExpression, map, set, they get ported together with it",
         "no TypeScript types, types are inferred from recorded calls"
@@ -669,14 +669,14 @@
       ],
       "calls": 0,
       "covered_by": null,
-      "cumtime": 0.087409,
+      "cumtime": 0.091876,
       "file": "desktop/src/session-history/upstream/engine.cjs",
       "id": "desktop.src.session-history.upstream.engine.match",
       "line": 23982,
       "portable": false,
-      "self_share": 0.00016423333199265305,
-      "share": 0.041852686052903244,
-      "tottime": 0.000343,
+      "self_share": 0.0006014877977585733,
+      "share": 0.04277267252853459,
+      "tottime": 0.001292,
       "warnings": [
         "declared with const, it's declared with let while the port is switched on",
         "no TypeScript types, types are inferred from recorded calls"
@@ -691,14 +691,14 @@
       ],
       "calls": 0,
       "covered_by": null,
-      "cumtime": 0.087401,
+      "cumtime": 0.090584,
       "file": "desktop/src/session-history/upstream/engine.cjs",
       "id": "desktop.src.session-history.upstream.engine.match",
       "line": 24126,
       "portable": false,
-      "self_share": 0.0024539236923100498,
-      "share": 0.04184885553787135,
-      "tottime": 0.005125,
+      "self_share": 0.0020390995001412938,
+      "share": 0.04217118473077601,
+      "tottime": 0.00438,
       "warnings": [
         "calls scopedExpression, map, they get ported together with it",
         "no TypeScript types, types are inferred from recorded calls"
@@ -714,14 +714,14 @@
       ],
       "calls": 0,
       "covered_by": null,
-      "cumtime": 0.070874,
+      "cumtime": 0.073991,
       "file": "desktop/src/session-history/upstream/engine.cjs",
       "id": "desktop.src.session-history.upstream.engine.matching",
       "line": 23780,
       "portable": false,
-      "self_share": 0.0020043169904409497,
-      "share": 0.0339354902963478,
-      "tottime": 0.004186,
+      "self_share": 0.0030302508325159086,
+      "share": 0.03444634956962431,
+      "tottime": 0.006509,
       "warnings": [
         "calls scopedExpression, set, they get ported together with it",
         "no TypeScript types, types are inferred from recorded calls"
@@ -731,11 +731,11 @@
     }
   ],
   "notes": [
-    "only 24.7% of the run is in your own named functions; the rest went to node:internal 18%, V8 / native 14%, garbage collection 5%",
+    "only 23.0% of the run is in your own named functions; the rest went to node:internal 19%, V8 / native 15%, node:path 4%",
     "this profiler samples the stack instead of counting calls, so there are no call counts",
-    "your biggest function takes only 27% of the run: the rest is outside your functions (top-level code, the runtime, libraries, startup), which a port can't speed up"
+    "your biggest function takes only 25% of the run: the rest is outside your functions (top-level code, the runtime, libraries, startup), which a port can't speed up"
   ],
   "profiler_overhead": null,
   "unprofiled_seconds": null,
-  "wall_seconds": 2.088492
+  "wall_seconds": 2.148007
 }

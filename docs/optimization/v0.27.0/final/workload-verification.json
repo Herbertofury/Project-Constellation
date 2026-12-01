@@ -1,11 +1,11 @@
 {
   "schema": "constellation-final-workload-verification-v1",
-  "sourceCommit": "9eabe17b38783cefef9cd312b3cdd0b500193cc4",
-  "sourceTree": "4b68cb2c61b7a8c5a18c73bcb6a8ec7ad16b72e5",
+  "sourceCommit": "c75189ff650f2cd9034210f90839848b28430bfe",
+  "sourceTree": "ab8d433c1d743ac40d503bc59e4c1487236e6ff7",
   "archive": {
-    "files": 1088,
-    "bytes": 9803331,
-    "sha256": "d044500aea78a282b9fd251d371b07360bb646b49da1525f3242e755b8fcd87a",
+    "files": 1102,
+    "bytes": 9839620,
+    "sha256": "30cb3972a263e31f197beb6c7a941834a7380000e388dfc117ed4e803ae9c623",
     "fastAndRustApplicationOutputsMatch": true
   },
   "sessions": {
@@ -18,13 +18,14 @@
     "allExpectedQueryHashesVerified": true,
     "persistentRestartVerified": true,
     "fast": {
-      "coldIndexMs": 1171.5859180000002,
-      "persistedRestartMs": 511.1428820000001
+      "coldIndexMs": 1110.6810150000001,
+      "persistedRestartMs": 592.30079
     },
     "rust": {
-      "coldIndexMs": 1195.09836,
-      "persistedRestartMs": 567.7277289999997
+      "coldIndexMs": 1001.738779,
+      "persistedRestartMs": 517.0955920000001
     }
   },
-  "qualification": "Instrumented application observations, not a version-to-version latency claim. Source generation is outside the application indexing timer; each index starts empty. Fast calibration repeats are profiler-owned; filesystem caches are uncontrolled."
+  "qualification": "Instrumented application observations, not a version-to-version latency claim. Source generation is outside the application indexing timer; each index starts empty. Fast calibration repeats are profiler-owned; filesystem caches are uncontrolled.",
+  "complete": true
 }

@@ -2,8 +2,8 @@
   "schema": "constellation-release-optimization-v1",
   "version": "0.27.0",
   "status": "final-code-assessment-complete-hosted-release-gates-pending",
-  "sourceCheckpoint": "9eabe17b38783cefef9cd312b3cdd0b500193cc4",
-  "sourceTree": "4b68cb2c61b7a8c5a18c73bcb6a8ec7ad16b72e5",
+  "sourceCheckpoint": "c75189ff650f2cd9034210f90839848b28430bfe",
+  "sourceTree": "ab8d433c1d743ac40d503bc59e4c1487236e6ff7",
   "scope": "Complete immutable Git source packaging and 500-session/5,000-message indexing plus complete query pagination and persistent restart. Synthetic inputs only; no test suite substituted for the profiled application workload.",
   "retainedImprovement": {
     "path": "docs/SOURCE-PACKAGING-PERFORMANCE-0.27.0.json",
@@ -77,7 +77,8 @@
     "allExitZero": true,
     "sourceAndToolHashes": "source.json",
     "completeWorkloads": "workload-verification.json",
-    "shrinkVerify": "Actual npm test passed; Shrink reports 150 tests. This is not a count of every assertion across the project."
+    "shrinkVerify": "Actual npm test passed; Shrink reports 153 tests. This is not a count of every assertion across the project."
   },
-  "noPrewarmingQualification": "No application index/cache prewarming. Fast calibration repeats are profiler-owned; OS filesystem cache is uncontrolled. The seven paired benchmark has its own complete protocol and is distinct from profiler timings."
+  "noPrewarmingQualification": "No application index/cache prewarming. Fast calibration repeats are profiler-owned; OS filesystem cache is uncontrolled. The seven paired benchmark has its own complete protocol and is distinct from profiler timings.",
+  "sourceIdentityQualification": "The profiled checkpoint contains the final runtime, test and packaging changes. This receipt is committed separately to avoid self-referential source hashes; hosted release gates validate the final release commit including the evidence files."
 }

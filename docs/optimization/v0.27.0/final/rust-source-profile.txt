@@ -1,43 +1,43 @@
 {
   "target": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/complete-source.zip",
-  "files": 1088,
-  "sha256": "d044500aea78a282b9fd251d371b07360bb646b49da1525f3242e755b8fcd87a",
+  "files": 1102,
+  "sha256": "30cb3972a263e31f197beb6c7a941834a7380000e388dfc117ed4e803ae9c623",
   "commit": "HEAD"
 }
 # Profile: `node tools/source-archive.mjs . HEAD build/complete-source.zip`
 
-773 ms in all; 3% of it in the repository's own code.
+752 ms in all; 2% of it in the repository's own code.
 
 | Function | File | Total | Self | Calls | Unit |
 | --- | --- | ---: | ---: | ---: | --- |
-| `writeExactGitSourceZip` | `tools/source-archive.mjs:215` | 58% (445 ms) | 0 ms | - | `tools/` |
-| `run` | `tools/source-archive.mjs:10` | 54% (414 ms) | 0 ms | - | `tools/` |
-| `zipExact` | `tools/source-archive.mjs:143` | 52% (401 ms) | 0 ms | - | `tools/` |
-| `body` | `tools/source-archive.mjs:78` | 10% (76 ms) | 0 ms | - | `tools/` |
-| `(anonymous):117` | `tools/source-archive.mjs:117` | 10% (74 ms) | 1 ms | - | `tools/` |
-| `stageGitObjects` | `tools/source-archive.mjs:91` | 10% (74 ms) | 8 ms | - | `tools/` |
-| `(anonymous):106` | `tools/source-archive.mjs:106` | 4% (33 ms) | 0 ms | - | `tools/` |
-| `(anonymous):1` | `tools/source-archive.mjs:1` | 4% (28 ms) | 1 ms | - | `tools/` |
-| `sha256` | `tools/source-archive.mjs:20` | 1% (10 ms) | 0 ms | - | `tools/` |
-| `parseTree` | `tools/source-archive.mjs:30` | 1% (10 ms) | 0 ms | - | `tools/` |
+| `writeExactGitSourceZip` | `tools/source-archive.mjs:215` | 63% (476 ms) | 1 ms | - | `tools/` |
+| `run` | `tools/source-archive.mjs:10` | 60% (450 ms) | 0 ms | - | `tools/` |
+| `zipExact` | `tools/source-archive.mjs:143` | 58% (436 ms) | 0 ms | - | `tools/` |
+| `stageGitObjects` | `tools/source-archive.mjs:91` | 8% (62 ms) | 3 ms | - | `tools/` |
+| `(anonymous):117` | `tools/source-archive.mjs:117` | 8% (57 ms) | 2 ms | - | `tools/` |
+| `body` | `tools/source-archive.mjs:78` | 8% (57 ms) | 0 ms | - | `tools/` |
+| `(anonymous):1` | `tools/source-archive.mjs:1` | 4% (27 ms) | 0 ms | - | `tools/` |
+| `(anonymous):106` | `tools/source-archive.mjs:106` | 2% (15 ms) | 0 ms | - | `tools/` |
+| `parseTree` | `tools/source-archive.mjs:30` | 1% (9 ms) | 1 ms | - | `tools/` |
+| `sha256` | `tools/source-archive.mjs:20` | 1% (8 ms) | 0 ms | - | `tools/` |
 
 ## Child processes
 
-54% of the run waits on child processes (from `run` at `tools/source-archive.mjs:11`). Porting code will not speed this up: keep one long-lived process open, batch the commands, or call the API directly.
+60% of the run waits on child processes (from `run` at `tools/source-archive.mjs:11`). Porting code will not speed this up: keep one long-lived process open, batch the commands, or call the API directly.
 
 | Command | Called from | Time |
 | --- | --- | ---: |
-| - | `run` (`tools/source-archive.mjs:11`) | 54% (414 ms) |
+| - | `run` (`tools/source-archive.mjs:11`) | 60% (450 ms) |
 
 ## What to port
 
-- **`writeExactGitSourceZip`** (58%): Hot, but 93% of its time waits on child processes. Porting code will not speed this up: keep one long-lived process open, batch the commands, or call the API directly.
-- **`run`** (54%): Hot, but 100% of its time waits on child processes. Porting code will not speed this up: keep one long-lived process open, batch the commands, or call the API directly.
-- **`zipExact`** (52%): Hot, but 100% of its time waits on child processes. Porting code will not speed this up: keep one long-lived process open, batch the commands, or call the API directly.
-- **`body`** (10%): Hot inside `tools/`: port the exported function that calls it, with it.
-- **`(anonymous):117`** (10%): Hot inside `tools/`: port the exported function that calls it, with it.
-- **`stageGitObjects`** (10%): Hot inside `tools/`: port the exported function that calls it, with it.
-- **`(anonymous):106`** (4%): Hot inside `tools/`: port the exported function that calls it, with it.
-- **`sha256`** (1%): Hot inside `tools/`: port the exported function that calls it, with it.
+- **`writeExactGitSourceZip`** (63%): Hot, but 94% of its time waits on child processes. Porting code will not speed this up: keep one long-lived process open, batch the commands, or call the API directly.
+- **`run`** (60%): Hot, but 100% of its time waits on child processes. Porting code will not speed this up: keep one long-lived process open, batch the commands, or call the API directly.
+- **`zipExact`** (58%): Hot, but 100% of its time waits on child processes. Porting code will not speed this up: keep one long-lived process open, batch the commands, or call the API directly.
+- **`stageGitObjects`** (8%): Hot inside `tools/`: port the exported function that calls it, with it.
+- **`(anonymous):117`** (8%): Hot inside `tools/`: port the exported function that calls it, with it.
+- **`body`** (8%): Hot inside `tools/`: port the exported function that calls it, with it.
+- **`(anonymous):106`** (2%): Hot inside `tools/`: port the exported function that calls it, with it.
 - **`parseTree`** (1%): Hot inside `tools/`: port the exported function that calls it, with it.
+- **`sha256`** (1%): Hot inside `tools/`: port the exported function that calls it, with it.
 

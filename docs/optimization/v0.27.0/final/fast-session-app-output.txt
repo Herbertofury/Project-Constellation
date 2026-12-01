@@ -8,156 +8,156 @@
   "queries": [
     {
       "query": "topic0",
-      "milliseconds": 21.76274699999999,
+      "milliseconds": 20.200659000000087,
       "count": 20,
       "resultSha256": "917cbbf830ce122702e57271f5c37d16d6fbd5540075c5ad7f0da1af5302c1c4"
     },
     {
       "query": "topic1",
-      "milliseconds": 8.144524000000047,
+      "milliseconds": 7.264153999999962,
       "count": 20,
       "resultSha256": "90cfc8037da94e093ac2b5398870b82d1bbed9bbc053a3dbedf277beea4f4abe"
     },
     {
       "query": "topic2",
-      "milliseconds": 8.66244800000004,
+      "milliseconds": 9.882908000000043,
       "count": 20,
       "resultSha256": "96c078d0dc8ff450dda1b1f0e42290a2b54ac557258ebedbdaa6dd75fbf2b54f"
     },
     {
       "query": "topic3",
-      "milliseconds": 7.9240729999999076,
+      "milliseconds": 8.065281000000141,
       "count": 20,
       "resultSha256": "d764ac60591b38cc5d48e6b6e338909adc97e0ba1b0eb8782dcf9730f5ad8b9d"
     },
     {
       "query": "topic4",
-      "milliseconds": 6.549342999999908,
+      "milliseconds": 6.467984999999999,
       "count": 20,
       "resultSha256": "ff7b8b3c3bd4a15245aabe5088b09c65c671d08625ea42df628bac84da79b0e5"
     },
     {
       "query": "topic5",
-      "milliseconds": 7.376598000000058,
+      "milliseconds": 7.698429000000033,
       "count": 20,
       "resultSha256": "b911914ba1c740fda6c0cabf2647582d9dd0656e8448dcd991d95dbc94334006"
     },
     {
       "query": "topic6",
-      "milliseconds": 6.343257999999878,
+      "milliseconds": 7.742625999999973,
       "count": 20,
       "resultSha256": "6b37a50bd999bf9aff075fa026f1cbb2038dadb7f9a8222f6aa730f58f3d22a6"
     },
     {
       "query": "topic7",
-      "milliseconds": 6.195304999999962,
+      "milliseconds": 6.6954480000001695,
       "count": 20,
       "resultSha256": "1a1e234c6221c431fd57f7329c540dfc51ff1e58eb40657874cff123b78ea14b"
     },
     {
       "query": "topic8",
-      "milliseconds": 7.05299500000001,
+      "milliseconds": 7.93122900000003,
       "count": 20,
       "resultSha256": "2f5b270a689b99c8a8959222c8b17a6e6511c134d1cc9a6ca9632c022a52fa17"
     },
     {
       "query": "topic9",
-      "milliseconds": 6.370928999999933,
+      "milliseconds": 7.887644000000137,
       "count": 20,
       "resultSha256": "742929fd2b7d5f40f50cc503939baf414656051d4124baf4131694c1329e5c14"
     },
     {
       "query": "topic10",
-      "milliseconds": 5.807350999999926,
+      "milliseconds": 6.292220999999927,
       "count": 20,
       "resultSha256": "0ee59b3cae7f2cc80c940416eaa73a7ddb248e5a2bae63d2e526b982b2ee8b6b"
     },
     {
       "query": "topic11",
-      "milliseconds": 5.8499349999999595,
+      "milliseconds": 6.05327299999999,
       "count": 20,
       "resultSha256": "422cf65d92f0f0389e42037926150b80de8ad6335f670cf170fbe7289323e889"
     },
     {
       "query": "topic12",
-      "milliseconds": 6.823840000000018,
+      "milliseconds": 6.946466999999984,
       "count": 20,
       "resultSha256": "358002e2feab4a24aaf7596ba0c70fed0029a9df2004491ab4b85086c6791bf6"
     },
     {
       "query": "topic13",
-      "milliseconds": 6.583964999999807,
+      "milliseconds": 6.692143999999871,
       "count": 20,
       "resultSha256": "bf5a63597a3420efa8b09c6dc4489f9382085f05f3c14e3987e0a63d361202c9"
     },
     {
       "query": "topic14",
-      "milliseconds": 7.937967999999955,
+      "milliseconds": 7.434371000000056,
       "count": 20,
       "resultSha256": "ad3ccb7820ab8a203ecd1735c209019a659062408105a30f8a6b8bd0ac0aeb9d"
     },
     {
       "query": "topic15",
-      "milliseconds": 7.082529999999906,
+      "milliseconds": 7.18420500000002,
       "count": 20,
       "resultSha256": "0b09fb0c40d75b14e88aee73485d50869571d3a5cf1600b24b209c233e9fbd87"
     },
     {
       "query": "topic16",
-      "milliseconds": 7.241551000000072,
+      "milliseconds": 6.622769000000062,
       "count": 20,
       "resultSha256": "3f6889fc30044d1454c4518337a93656a8624ef34bae89810d023f2b1aef6d9d"
     },
     {
       "query": "topic17",
-      "milliseconds": 6.788067000000183,
+      "milliseconds": 6.035996000000068,
       "count": 20,
       "resultSha256": "ed9002f961a931fa6e2544572ff148acd6d1b77140307d8adda571f0824c398f"
     },
     {
       "query": "topic18",
-      "milliseconds": 6.772909000000027,
+      "milliseconds": 8.400765999999976,
       "count": 20,
       "resultSha256": "1988c9be13d8170375134b374d3f5155e1e19fa85b82b085140980b38bc33f6b"
     },
     {
       "query": "topic19",
-      "milliseconds": 7.1935419999999795,
+      "milliseconds": 7.560911000000033,
       "count": 20,
       "resultSha256": "a377ec0b779e34d50e28b60589784476d307509799e4420b50e4fe5ee8f698c3"
     },
     {
       "query": "topic20",
-      "milliseconds": 6.938724000000093,
+      "milliseconds": 6.766324999999824,
       "count": 20,
       "resultSha256": "c70f185a735eefe68723a6f1513abbfbde67e5997558289013a01788b5c90c90"
     },
     {
       "query": "topic21",
-      "milliseconds": 6.359181999999919,
+      "milliseconds": 6.529228999999987,
       "count": 20,
       "resultSha256": "bfd1914be880a84173911d46909b3c7116c5eb199af403b759c595cdb51cb90e"
     },
     {
       "query": "topic22",
-      "milliseconds": 6.6008200000001125,
+      "milliseconds": 6.357230000000072,
       "count": 20,
       "resultSha256": "41d40a8e37400ea24b4305f8176be039eaca339d1a9c430853d877442c0ce43d"
     },
     {
       "query": "topic23",
-      "milliseconds": 6.631992000000082,
+      "milliseconds": 6.928380000000061,
       "count": 20,
       "resultSha256": "b79d73729b5746cba8f758585c18d40f17902b0fa4670abac7b289e85d66e4e1"
     },
     {
       "query": "topic24",
-      "milliseconds": 6.392372000000023,
+      "milliseconds": 6.184349999999995,
       "count": 20,
       "resultSha256": "5573951f649fafa6d557580a1fd54cc08f585ad8231b6dfc26e912988612b68d"
     }
   ],
-  "coldIndexMs": 1171.5859180000002,
+  "coldIndexMs": 1110.6810150000001,
   "indexed": {
     "phase": "current",
     "filesIndexed": 500,
@@ -168,42 +168,42 @@
       "claude": 500
     },
     "degradedRoots": [],
-    "lastReconcileAt": 1796082534819,
-    "lastSweepCompletedAt": 1796082534819,
+    "lastReconcileAt": 1796083269905,
+    "lastSweepCompletedAt": 1796083269905,
     "generation": 1000,
     "enabled": true,
-    "hostId": "local-76b4160e3b36fd81",
+    "hostId": "local-ee438136376fb209",
     "settings": {
       "enabled": true,
       "historyDays": null,
       "roots": {
-        "codebuddyProjectsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-rcW7rd/empty/codebuddyProjectsDir",
-        "qoderProjectsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-rcW7rd/empty/qoderProjectsDir",
-        "codexSessionsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-rcW7rd/empty/codexSessionsDir",
-        "antigravityBrainDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-rcW7rd/empty/antigravityBrainDir",
-        "antigravityAppHome": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-rcW7rd/empty/antigravityAppHome",
-        "antigravityChatBrainDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-rcW7rd/empty/antigravityChatBrainDir",
-        "copilotSessionsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-rcW7rd/empty/copilotSessionsDir",
-        "cursorProjectsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-rcW7rd/empty/cursorProjectsDir",
-        "opencodeStorageDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-rcW7rd/empty/opencodeStorageDir",
-        "zcodeDbPath": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-rcW7rd/empty/zcodeDbPath",
-        "grokSessionsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-rcW7rd/empty/grokSessionsDir",
-        "devinTranscriptsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-rcW7rd/empty/devinTranscriptsDir",
-        "hermesHome": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-rcW7rd/empty/hermesHome",
-        "rovoSessionsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-rcW7rd/empty/rovoSessionsDir",
-        "openclawStateDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-rcW7rd/empty/openclawStateDir",
-        "openclawLegacyStateDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-rcW7rd/empty/openclawLegacyStateDir",
-        "piSessionsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-rcW7rd/empty/piSessionsDir",
-        "ompSessionsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-rcW7rd/empty/ompSessionsDir",
-        "primeAgentSessionsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-rcW7rd/empty/primeAgentSessionsDir",
-        "droidSessionsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-rcW7rd/empty/droidSessionsDir",
-        "droidProjectsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-rcW7rd/empty/droidProjectsDir",
-        "clineSessionsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-rcW7rd/empty/clineSessionsDir",
-        "kimiSessionsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-rcW7rd/empty/kimiSessionsDir",
-        "museSessionsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-rcW7rd/empty/museSessionsDir",
-        "jcodeSessionsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-rcW7rd/empty/jcodeSessionsDir",
-        "kiroSessionsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-rcW7rd/empty/kiroSessionsDir",
-        "claudeProjectsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-rcW7rd/claude",
+        "codebuddyProjectsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-Zb2MVR/empty/codebuddyProjectsDir",
+        "qoderProjectsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-Zb2MVR/empty/qoderProjectsDir",
+        "codexSessionsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-Zb2MVR/empty/codexSessionsDir",
+        "antigravityBrainDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-Zb2MVR/empty/antigravityBrainDir",
+        "antigravityAppHome": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-Zb2MVR/empty/antigravityAppHome",
+        "antigravityChatBrainDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-Zb2MVR/empty/antigravityChatBrainDir",
+        "copilotSessionsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-Zb2MVR/empty/copilotSessionsDir",
+        "cursorProjectsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-Zb2MVR/empty/cursorProjectsDir",
+        "opencodeStorageDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-Zb2MVR/empty/opencodeStorageDir",
+        "zcodeDbPath": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-Zb2MVR/empty/zcodeDbPath",
+        "grokSessionsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-Zb2MVR/empty/grokSessionsDir",
+        "devinTranscriptsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-Zb2MVR/empty/devinTranscriptsDir",
+        "hermesHome": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-Zb2MVR/empty/hermesHome",
+        "rovoSessionsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-Zb2MVR/empty/rovoSessionsDir",
+        "openclawStateDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-Zb2MVR/empty/openclawStateDir",
+        "openclawLegacyStateDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-Zb2MVR/empty/openclawLegacyStateDir",
+        "piSessionsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-Zb2MVR/empty/piSessionsDir",
+        "ompSessionsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-Zb2MVR/empty/ompSessionsDir",
+        "primeAgentSessionsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-Zb2MVR/empty/primeAgentSessionsDir",
+        "droidSessionsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-Zb2MVR/empty/droidSessionsDir",
+        "droidProjectsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-Zb2MVR/empty/droidProjectsDir",
+        "clineSessionsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-Zb2MVR/empty/clineSessionsDir",
+        "kimiSessionsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-Zb2MVR/empty/kimiSessionsDir",
+        "museSessionsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-Zb2MVR/empty/museSessionsDir",
+        "jcodeSessionsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-Zb2MVR/empty/jcodeSessionsDir",
+        "kiroSessionsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-Zb2MVR/empty/kiroSessionsDir",
+        "claudeProjectsDir": "/workspace/scratch/4fc15b9b2f8f/Project-Constellation/build/optimization-0.27.0/build/index-workload/run-Zb2MVR/claude",
         "additionalCodexSessionsDirs": [],
         "claudeProfileProjectsDirs": [],
         "opencodeDbPaths": [],
@@ -310,7 +310,7 @@
       }
     ]
   },
-  "persistedRestartMs": 511.1428820000001,
+  "persistedRestartMs": 592.30079,
   "sourceInventorySha256": "e7143bf250e0b25a9d2dcce7cdd4114ae24953efd1d94d250f92c15302a0a3a2",
   "complete": true
 }
