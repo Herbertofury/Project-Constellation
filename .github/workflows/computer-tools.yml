@@ -1,4 +1,4 @@
-name: Computer Tools source and native acceptance
+name: Computer Tools migration and native acceptance
 
 on:
   workflow_call:
@@ -10,6 +10,7 @@ on:
       - 'desktop/src/computer-link.mjs'
       - 'desktop/tests/computer-link.test.mjs'
       - 'tests/computer-link-source-verification.test.mjs'
+      - 'tests/computer-link-retirement.test.mjs'
       - '.github/workflows/computer-tools.yml'
   push:
     branches: [main, 'upgrade/**']
@@ -20,6 +21,7 @@ on:
       - 'desktop/src/computer-link.mjs'
       - 'desktop/tests/computer-link.test.mjs'
       - 'tests/computer-link-source-verification.test.mjs'
+      - 'tests/computer-link-retirement.test.mjs'
       - '.github/workflows/computer-tools.yml'
   workflow_dispatch:
 
@@ -51,7 +53,7 @@ jobs:
       - name: Verify imported source directly from canonical checkout
         run: node tools/computer-link/verify-import.mjs --source checkout
       - name: Exercise checkout-only and historical provenance regressions
-        run: node --test tests/computer-link-source-verification.test.mjs
+        run: node --test tests/computer-link-source-verification.test.mjs tests/computer-link-retirement.test.mjs
       - name: Run original capabilities and build integrated payload
         run: node tools/computer-link/build.mjs --test
       - name: Exercise actual native MCP through desktop adapter
