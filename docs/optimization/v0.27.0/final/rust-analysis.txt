@@ -1,0 +1,5192 @@
+{
+  "schema": "rust-anything/analyze@1",
+  "language": "ts",
+  "summary": {
+    "packages": 5,
+    "source_files": 181,
+    "test_files": 103,
+    "ui_files": 0,
+    "loc": 105941,
+    "units": 51,
+    "ready": 34,
+    "caution": 15,
+    "blocked": 2,
+    "keep": 0,
+    "parse_errors": 0
+  },
+  "packages": [
+    {
+      "name": "project-constellation-extension",
+      "dir": "",
+      "order": 1,
+      "runtime": "node",
+      "workspace_deps": [],
+      "test_files": 63,
+      "units": [
+        "extension/",
+        "extension/src/",
+        "recovery/imports/v0.13.0-local-unpacked/",
+        "recovery/imports/v0.13.0-local-unpacked/src/",
+        "recovery/imports/v0.7.0-local-unpacked/",
+        "recovery/imports/v0.7.0-local-unpacked/src/",
+        "recovery/projectdump-migration/browser-gate/",
+        "tools/",
+        "tools/computer-link/",
+        "watchdog/"
+      ]
+    },
+    {
+      "name": "project-constellation-desktop",
+      "dir": "desktop",
+      "order": 2,
+      "runtime": "node",
+      "workspace_deps": [],
+      "test_files": 39,
+      "units": [
+        "desktop/bin/",
+        "desktop/browser-companion/",
+        "desktop/electron/",
+        "desktop/relay/",
+        "desktop/scripts/",
+        "desktop/src/browser-bridge.mjs",
+        "desktop/src/computer-link.mjs",
+        "desktop/src/computer-use.mjs",
+        "desktop/src/config.mjs",
+        "desktop/src/file-operations.mjs",
+        "desktop/src/indexed-jsonl.mjs",
+        "desktop/src/policy.mjs",
+        "desktop/src/process-manager.mjs",
+        "desktop/src/pty-process.mjs",
+        "desktop/src/remote-device.mjs",
+        "desktop/src/runtime-feature-proof.mjs",
+        "desktop/src/search-engine.mjs",
+        "desktop/src/server.mjs",
+        "desktop/src/session-history/",
+        "desktop/src/session-history/upstream/",
+        "desktop/src/state.mjs",
+        "desktop/src/task-runner.mjs",
+        "desktop/src/tool-definitions.mjs",
+        "desktop/src/tools.mjs",
+        "desktop/src/update-service.mjs"
+      ]
+    },
+    {
+      "name": "pcx-029-pc-bridge",
+      "dir": "pc-bridge",
+      "order": 3,
+      "runtime": "node",
+      "workspace_deps": [],
+      "test_files": 1,
+      "units": [
+        "pc-bridge/src/process-tree.mjs",
+        "pc-bridge/src/server.mjs"
+      ]
+    },
+    {
+      "name": "chatgpt-ui-scheduler-rescue",
+      "dir": "tools/chatgpt-ui-rescue",
+      "order": 4,
+      "runtime": "node",
+      "workspace_deps": [],
+      "test_files": 0,
+      "units": [
+        "tools/chatgpt-ui-rescue/browser-companion/",
+        "tools/chatgpt-ui-rescue/capture-auth.mjs",
+        "tools/chatgpt-ui-rescue/capture-existing-chrome.mjs",
+        "tools/chatgpt-ui-rescue/cdp-integration-test.mjs",
+        "tools/chatgpt-ui-rescue/companion-tests/",
+        "tools/chatgpt-ui-rescue/local-agent.mjs",
+        "tools/chatgpt-ui-rescue/rescue.mjs"
+      ]
+    },
+    {
+      "name": "constellation-session-history-vendor-tools",
+      "dir": "tools/session-history",
+      "order": 5,
+      "runtime": "node",
+      "workspace_deps": [],
+      "test_files": 0,
+      "units": [
+        "tools/session-history/adapters/",
+        "tools/session-history/build.mjs",
+        "tools/session-history/fixtures-entry.ts",
+        "tools/session-history/guest-reader-entry.ts",
+        "tools/session-history/reader-entry.ts",
+        "tools/session-history/upstream-exports.ts",
+        "tools/session-history/wsl-filesystem-entry.ts"
+      ]
+    }
+  ],
+  "units": [
+    {
+      "id": "desktop/bin/",
+      "package": "project-constellation-desktop",
+      "files": [
+        "desktop/bin/constellation-commander-bridge.mjs",
+        "desktop/bin/constellation-commander-control-test.mjs",
+        "desktop/bin/constellation-commander-relay.mjs",
+        "desktop/bin/constellation-commander-remote.mjs",
+        "desktop/bin/constellation-commander.mjs",
+        "desktop/bin/constellation-session-history.mjs"
+      ],
+      "loc": 165,
+      "wave": 5,
+      "readiness": 66,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 5,
+          "samples": [
+            "desktop/bin/constellation-session-history.mjs:33",
+            "desktop/bin/constellation-session-history.mjs:45"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 37,
+          "samples": [
+            "desktop/bin/constellation-commander-bridge.mjs:3",
+            "desktop/bin/constellation-commander-bridge.mjs:4",
+            "desktop/bin/constellation-commander-bridge.mjs:7"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 4,
+          "samples": [
+            "desktop/bin/constellation-session-history.mjs:31",
+            "desktop/bin/constellation-session-history.mjs:32",
+            "desktop/bin/constellation-session-history.mjs:67"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "desktop/bin/constellation-session-history.mjs:42"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 15,
+          "samples": [
+            "desktop/bin/constellation-commander-control-test.mjs:9",
+            "desktop/bin/constellation-session-history.mjs:33",
+            "desktop/bin/constellation-session-history.mjs:34"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 7,
+          "samples": [
+            "desktop/bin/constellation-commander-control-test.mjs:5",
+            "desktop/bin/constellation-commander-control-test.mjs:30",
+            "desktop/bin/constellation-commander-control-test.mjs:39"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 1,
+          "samples": [
+            "desktop/bin/constellation-commander-control-test.mjs:23"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "desktop/relay/",
+        "desktop/src/browser-bridge.mjs",
+        "desktop/src/computer-use.mjs",
+        "desktop/src/config.mjs",
+        "desktop/src/policy.mjs",
+        "desktop/src/remote-device.mjs",
+        "desktop/src/server.mjs",
+        "desktop/src/session-history/"
+      ],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 0,
+      "fan_in": 0,
+      "density": 5.5,
+      "priority": 61,
+      "exports": 1,
+      "bridgeable": 1,
+      "notes": [
+        "Imports `desktop/relay/`, `desktop/src/browser-bridge.mjs`, `desktop/src/computer-use.mjs`, `desktop/src/config.mjs`, `desktop/src/policy.mjs`, `desktop/src/remote-device.mjs`, `desktop/src/server.mjs`, `desktop/src/session-history/`: port them first, or port them together."
+      ]
+    },
+    {
+      "id": "desktop/browser-companion/",
+      "package": "project-constellation-desktop",
+      "files": [
+        "desktop/browser-companion/page-hook.js"
+      ],
+      "loc": 104,
+      "wave": 0,
+      "readiness": 88,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "browser"
+      ],
+      "risks": [
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 4,
+          "samples": [
+            "desktop/browser-companion/page-hook.js:78",
+            "desktop/browser-companion/page-hook.js:86",
+            "desktop/browser-companion/page-hook.js:89"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "desktop/browser-companion/page-hook.js:31"
+          ]
+        },
+        {
+          "risk": "web-apis",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "desktop/browser-companion/page-hook.js:39"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 6,
+          "samples": [
+            "desktop/browser-companion/page-hook.js:6",
+            "desktop/browser-companion/page-hook.js:37",
+            "desktop/browser-companion/page-hook.js:50"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 2,
+          "samples": [
+            "desktop/browser-companion/page-hook.js:50",
+            "desktop/browser-companion/page-hook.js:59"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 2,
+          "samples": [
+            "desktop/browser-companion/page-hook.js:44",
+            "desktop/browser-companion/page-hook.js:74"
+          ]
+        }
+      ],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 0,
+      "fan_in": 0,
+      "density": 1.9,
+      "priority": 65,
+      "exports": 0,
+      "bridgeable": 0,
+      "notes": [
+        "Leaf: imports no other unit."
+      ]
+    },
+    {
+      "id": "desktop/electron/",
+      "package": "project-constellation-desktop",
+      "files": [
+        "desktop/electron/call-ledger.cjs",
+        "desktop/electron/chat-preload.cjs",
+        "desktop/electron/chrome.js",
+        "desktop/electron/computer-link.js",
+        "desktop/electron/main.cjs",
+        "desktop/electron/session-history.js",
+        "desktop/electron/shell-preload.cjs",
+        "desktop/electron/shell.js",
+        "desktop/electron/tasks.js",
+        "desktop/electron/ui-state.cjs",
+        "desktop/electron/workspace.js"
+      ],
+      "loc": 2359,
+      "wave": 0,
+      "readiness": 0,
+      "status": "blocked",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node",
+        "browser"
+      ],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 28,
+          "samples": [
+            "desktop/electron/chat-preload.cjs:149",
+            "desktop/electron/chat-preload.cjs:183",
+            "desktop/electron/chat-preload.cjs:314"
+          ]
+        },
+        {
+          "risk": "regex-syntax",
+          "severity": "high",
+          "count": 14,
+          "samples": [
+            "desktop/electron/chat-preload.cjs:145",
+            "desktop/electron/chat-preload.cjs:150",
+            "desktop/electron/chat-preload.cjs:160"
+          ]
+        },
+        {
+          "risk": "intl",
+          "severity": "high",
+          "count": 7,
+          "samples": [
+            "desktop/electron/session-history.js:17",
+            "desktop/electron/shell.js:25",
+            "desktop/electron/workspace.js:20"
+          ]
+        },
+        {
+          "risk": "date-parsing",
+          "severity": "high",
+          "count": 6,
+          "samples": [
+            "desktop/electron/chat-preload.cjs:170",
+            "desktop/electron/main.cjs:658",
+            "desktop/electron/session-history.js:17"
+          ]
+        },
+        {
+          "risk": "dynamic-regex",
+          "severity": "high",
+          "count": 1,
+          "samples": [
+            "desktop/electron/session-history.js:38"
+          ]
+        },
+        {
+          "risk": "dynamic-code",
+          "severity": "high",
+          "count": 1,
+          "samples": [
+            "desktop/electron/main.cjs:78"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 396,
+          "samples": [
+            "desktop/electron/call-ledger.cjs:14",
+            "desktop/electron/chat-preload.cjs:25",
+            "desktop/electron/chat-preload.cjs:31"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 26,
+          "samples": [
+            "desktop/electron/call-ledger.cjs:3",
+            "desktop/electron/call-ledger.cjs:11",
+            "desktop/electron/chat-preload.cjs:14"
+          ]
+        },
+        {
+          "risk": "web-apis",
+          "severity": "medium",
+          "count": 10,
+          "samples": [
+            "desktop/electron/chat-preload.cjs:65",
+            "desktop/electron/chat-preload.cjs:182",
+            "desktop/electron/chat-preload.cjs:524"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "desktop/electron/chrome.js:15"
+          ]
+        },
+        {
+          "risk": "reflection",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "desktop/electron/ui-state.cjs:2"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 195,
+          "samples": [
+            "desktop/electron/call-ledger.cjs:7",
+            "desktop/electron/call-ledger.cjs:8",
+            "desktop/electron/call-ledger.cjs:9"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 44,
+          "samples": [
+            "desktop/electron/call-ledger.cjs:10",
+            "desktop/electron/chat-preload.cjs:177",
+            "desktop/electron/chat-preload.cjs:389"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 28,
+          "samples": [
+            "desktop/electron/call-ledger.cjs:7",
+            "desktop/electron/chat-preload.cjs:170",
+            "desktop/electron/chat-preload.cjs:202"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 3,
+          "samples": [
+            "desktop/electron/chrome.js:65",
+            "desktop/electron/session-history.js:56"
+          ]
+        }
+      ],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [
+        "electron"
+      ],
+      "direct_tests": 2,
+      "fan_in": 0,
+      "density": 3.6,
+      "priority": 27,
+      "exports": 0,
+      "bridgeable": 0,
+      "notes": [
+        "Uses dynamic code (eval, new Function or computed imports).",
+        "1 npm dependency not in the crate table: check it by hand.",
+        "1 import uses aliases or virtual modules and was not followed.",
+        "Leaf: imports no other unit.",
+        "2 test files import it directly."
+      ]
+    },
+    {
+      "id": "desktop/relay/",
+      "package": "project-constellation-desktop",
+      "files": [
+        "desktop/relay/relay-server.mjs"
+      ],
+      "loc": 722,
+      "wave": 1,
+      "readiness": 26,
+      "status": "caution",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node",
+        "browser"
+      ],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 17,
+          "samples": [
+            "desktop/relay/relay-server.mjs:55",
+            "desktop/relay/relay-server.mjs:134",
+            "desktop/relay/relay-server.mjs:315"
+          ]
+        },
+        {
+          "risk": "date-parsing",
+          "severity": "high",
+          "count": 11,
+          "samples": [
+            "desktop/relay/relay-server.mjs:50",
+            "desktop/relay/relay-server.mjs:224",
+            "desktop/relay/relay-server.mjs:252"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 50,
+          "samples": [
+            "desktop/relay/relay-server.mjs:20",
+            "desktop/relay/relay-server.mjs:58",
+            "desktop/relay/relay-server.mjs:80"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 14,
+          "samples": [
+            "desktop/relay/relay-server.mjs:51",
+            "desktop/relay/relay-server.mjs:52",
+            "desktop/relay/relay-server.mjs:53"
+          ]
+        },
+        {
+          "risk": "web-apis",
+          "severity": "medium",
+          "count": 3,
+          "samples": [
+            "desktop/relay/relay-server.mjs:92",
+            "desktop/relay/relay-server.mjs:127",
+            "desktop/relay/relay-server.mjs:402"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 19,
+          "samples": [
+            "desktop/relay/relay-server.mjs:66",
+            "desktop/relay/relay-server.mjs:72",
+            "desktop/relay/relay-server.mjs:76"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 16,
+          "samples": [
+            "desktop/relay/relay-server.mjs:11",
+            "desktop/relay/relay-server.mjs:49",
+            "desktop/relay/relay-server.mjs:224"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 6,
+          "samples": [
+            "desktop/relay/relay-server.mjs:72",
+            "desktop/relay/relay-server.mjs:96",
+            "desktop/relay/relay-server.mjs:182"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "desktop/src/config.mjs",
+        "desktop/src/tool-definitions.mjs"
+      ],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 2,
+      "fan_in": 1,
+      "density": 3.9,
+      "priority": 41,
+      "exports": 1,
+      "bridgeable": 1,
+      "notes": [
+        "Imports `desktop/src/config.mjs`, `desktop/src/tool-definitions.mjs`: port them first, or port them together.",
+        "2 test files import it directly."
+      ]
+    },
+    {
+      "id": "desktop/scripts/",
+      "package": "project-constellation-desktop",
+      "files": [
+        "desktop/scripts/node-pty-windows-patches.cjs",
+        "desktop/scripts/patch-node-pty-output.cjs",
+        "desktop/scripts/run-node-tests.mjs",
+        "desktop/scripts/verify-native-resources.cjs",
+        "desktop/scripts/verify-packaged-native.cjs"
+      ],
+      "loc": 390,
+      "wave": 0,
+      "readiness": 70,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 3,
+          "samples": [
+            "desktop/scripts/run-node-tests.mjs:57",
+            "desktop/scripts/run-node-tests.mjs:58",
+            "desktop/scripts/run-node-tests.mjs:59"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 28,
+          "samples": [
+            "desktop/scripts/run-node-tests.mjs:12",
+            "desktop/scripts/run-node-tests.mjs:13",
+            "desktop/scripts/run-node-tests.mjs:17"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 3,
+          "samples": [
+            "desktop/scripts/patch-node-pty-output.cjs:70",
+            "desktop/scripts/run-node-tests.mjs:73",
+            "desktop/scripts/verify-native-resources.cjs:13"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 26,
+          "samples": [
+            "desktop/scripts/patch-node-pty-output.cjs:53",
+            "desktop/scripts/patch-node-pty-output.cjs:59",
+            "desktop/scripts/patch-node-pty-output.cjs:60"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 4,
+          "samples": [
+            "desktop/scripts/patch-node-pty-output.cjs:52",
+            "desktop/scripts/patch-node-pty-output.cjs:75",
+            "desktop/scripts/verify-native-resources.cjs:10"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 2,
+          "samples": [
+            "desktop/scripts/run-node-tests.mjs:33",
+            "desktop/scripts/run-node-tests.mjs:47"
+          ]
+        }
+      ],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 3,
+      "fan_in": 1,
+      "density": 3.1,
+      "priority": 66,
+      "exports": 3,
+      "bridgeable": 3,
+      "notes": [
+        "1 import uses aliases or virtual modules and was not followed.",
+        "Leaf: imports no other unit.",
+        "3 test files import it directly."
+      ]
+    },
+    {
+      "id": "desktop/src/browser-bridge.mjs",
+      "package": "project-constellation-desktop",
+      "files": [
+        "desktop/src/browser-bridge.mjs"
+      ],
+      "loc": 278,
+      "wave": 4,
+      "readiness": 64,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 3,
+          "samples": [
+            "desktop/src/browser-bridge.mjs:138",
+            "desktop/src/browser-bridge.mjs:143",
+            "desktop/src/browser-bridge.mjs:207"
+          ]
+        },
+        {
+          "risk": "date-parsing",
+          "severity": "high",
+          "count": 3,
+          "samples": [
+            "desktop/src/browser-bridge.mjs:171",
+            "desktop/src/browser-bridge.mjs:224",
+            "desktop/src/browser-bridge.mjs:241"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 20,
+          "samples": [
+            "desktop/src/browser-bridge.mjs:98",
+            "desktop/src/browser-bridge.mjs:111",
+            "desktop/src/browser-bridge.mjs:112"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 4,
+          "samples": [
+            "desktop/src/browser-bridge.mjs:19",
+            "desktop/src/browser-bridge.mjs:66",
+            "desktop/src/browser-bridge.mjs:116"
+          ]
+        },
+        {
+          "risk": "web-apis",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "desktop/src/browser-bridge.mjs:160"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 10,
+          "samples": [
+            "desktop/src/browser-bridge.mjs:17",
+            "desktop/src/browser-bridge.mjs:128",
+            "desktop/src/browser-bridge.mjs:137"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 5,
+          "samples": [
+            "desktop/src/browser-bridge.mjs:103",
+            "desktop/src/browser-bridge.mjs:107",
+            "desktop/src/browser-bridge.mjs:108"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 2,
+          "samples": [
+            "desktop/src/browser-bridge.mjs:88",
+            "desktop/src/browser-bridge.mjs:107"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "desktop/src/config.mjs",
+        "desktop/src/state.mjs",
+        "desktop/src/tool-definitions.mjs",
+        "desktop/src/tools.mjs"
+      ],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 3,
+      "fan_in": 1,
+      "density": 2.2,
+      "priority": 61,
+      "exports": 1,
+      "bridgeable": 1,
+      "notes": [
+        "Imports `desktop/src/config.mjs`, `desktop/src/state.mjs`, `desktop/src/tool-definitions.mjs`, `desktop/src/tools.mjs`: port them first, or port them together.",
+        "3 test files import it directly."
+      ]
+    },
+    {
+      "id": "desktop/src/computer-link.mjs",
+      "package": "project-constellation-desktop",
+      "files": [
+        "desktop/src/computer-link.mjs"
+      ],
+      "loc": 199,
+      "wave": 0,
+      "readiness": 79,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 29,
+          "samples": [
+            "desktop/src/computer-link.mjs:49",
+            "desktop/src/computer-link.mjs:50",
+            "desktop/src/computer-link.mjs:53"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 4,
+          "samples": [
+            "desktop/src/computer-link.mjs:19",
+            "desktop/src/computer-link.mjs:46",
+            "desktop/src/computer-link.mjs:91"
+          ]
+        },
+        {
+          "risk": "reflection",
+          "severity": "medium",
+          "count": 2,
+          "samples": [
+            "desktop/src/computer-link.mjs:9",
+            "desktop/src/computer-link.mjs:14"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 16,
+          "samples": [
+            "desktop/src/computer-link.mjs:26",
+            "desktop/src/computer-link.mjs:30",
+            "desktop/src/computer-link.mjs:38"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 3,
+          "samples": [
+            "desktop/src/computer-link.mjs:59",
+            "desktop/src/computer-link.mjs:132",
+            "desktop/src/computer-link.mjs:170"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 1,
+          "samples": [
+            "desktop/src/computer-link.mjs:25"
+          ]
+        }
+      ],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 2,
+      "fan_in": 2,
+      "density": 1.5,
+      "priority": 67,
+      "exports": 6,
+      "bridgeable": 6,
+      "notes": [
+        "Leaf: imports no other unit.",
+        "2 test files import it directly."
+      ]
+    },
+    {
+      "id": "desktop/src/computer-use.mjs",
+      "package": "project-constellation-desktop",
+      "files": [
+        "desktop/src/computer-use.mjs"
+      ],
+      "loc": 81,
+      "wave": 0,
+      "readiness": 81,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 4,
+          "samples": [
+            "desktop/src/computer-use.mjs:43",
+            "desktop/src/computer-use.mjs:45",
+            "desktop/src/computer-use.mjs:53"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 6,
+          "samples": [
+            "desktop/src/computer-use.mjs:59",
+            "desktop/src/computer-use.mjs:62",
+            "desktop/src/computer-use.mjs:71"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "desktop/src/computer-use.mjs:13"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 6,
+          "samples": [
+            "desktop/src/computer-use.mjs:21",
+            "desktop/src/computer-use.mjs:26",
+            "desktop/src/computer-use.mjs:28"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 2,
+          "samples": [
+            "desktop/src/computer-use.mjs:47",
+            "desktop/src/computer-use.mjs:65"
+          ]
+        }
+      ],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 1,
+      "fan_in": 4,
+      "density": 7.4,
+      "priority": 80,
+      "exports": 2,
+      "bridgeable": 2,
+      "notes": [
+        "Leaf: imports no other unit.",
+        "1 test file imports it directly."
+      ]
+    },
+    {
+      "id": "desktop/src/config.mjs",
+      "package": "project-constellation-desktop",
+      "files": [
+        "desktop/src/config.mjs"
+      ],
+      "loc": 79,
+      "wave": 0,
+      "readiness": 83,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 11,
+          "samples": [
+            "desktop/src/config.mjs:24",
+            "desktop/src/config.mjs:26",
+            "desktop/src/config.mjs:27"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 2,
+          "samples": [
+            "desktop/src/config.mjs:32",
+            "desktop/src/config.mjs:38"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 2,
+          "samples": [
+            "desktop/src/config.mjs:33",
+            "desktop/src/config.mjs:85"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 1,
+          "samples": [
+            "desktop/src/config.mjs:36"
+          ]
+        }
+      ],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 0,
+      "fan_in": 6,
+      "density": 0.0,
+      "priority": 59,
+      "exports": 3,
+      "bridgeable": 3,
+      "notes": [
+        "Leaf: imports no other unit."
+      ]
+    },
+    {
+      "id": "desktop/src/file-operations.mjs",
+      "package": "project-constellation-desktop",
+      "files": [
+        "desktop/src/file-operations.mjs"
+      ],
+      "loc": 56,
+      "wave": 0,
+      "readiness": 82,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 27,
+          "samples": [
+            "desktop/src/file-operations.mjs:7",
+            "desktop/src/file-operations.mjs:13",
+            "desktop/src/file-operations.mjs:14"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "desktop/src/file-operations.mjs:4"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 13,
+          "samples": [
+            "desktop/src/file-operations.mjs:15",
+            "desktop/src/file-operations.mjs:16",
+            "desktop/src/file-operations.mjs:21"
+          ]
+        }
+      ],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 0,
+      "fan_in": 4,
+      "density": 0.0,
+      "priority": 55,
+      "exports": 4,
+      "bridgeable": 4,
+      "notes": [
+        "Leaf: imports no other unit."
+      ]
+    },
+    {
+      "id": "desktop/src/indexed-jsonl.mjs",
+      "package": "project-constellation-desktop",
+      "files": [
+        "desktop/src/indexed-jsonl.mjs"
+      ],
+      "loc": 61,
+      "wave": 0,
+      "readiness": 85,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 2,
+          "samples": [
+            "desktop/src/indexed-jsonl.mjs:15",
+            "desktop/src/indexed-jsonl.mjs:56"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 34,
+          "samples": [
+            "desktop/src/indexed-jsonl.mjs:7",
+            "desktop/src/indexed-jsonl.mjs:8",
+            "desktop/src/indexed-jsonl.mjs:9"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 7,
+          "samples": [
+            "desktop/src/indexed-jsonl.mjs:14",
+            "desktop/src/indexed-jsonl.mjs:16",
+            "desktop/src/indexed-jsonl.mjs:39"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 4,
+          "samples": [
+            "desktop/src/indexed-jsonl.mjs:26",
+            "desktop/src/indexed-jsonl.mjs:44",
+            "desktop/src/indexed-jsonl.mjs:56"
+          ]
+        }
+      ],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 2,
+      "fan_in": 2,
+      "density": 9.8,
+      "priority": 84,
+      "exports": 3,
+      "bridgeable": 2,
+      "notes": [
+        "Leaf: imports no other unit.",
+        "2 test files import it directly."
+      ]
+    },
+    {
+      "id": "desktop/src/policy.mjs",
+      "package": "project-constellation-desktop",
+      "files": [
+        "desktop/src/policy.mjs"
+      ],
+      "loc": 45,
+      "wave": 0,
+      "readiness": 85,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "regex-syntax",
+          "severity": "high",
+          "count": 1,
+          "samples": [
+            "desktop/src/policy.mjs:7"
+          ]
+        },
+        {
+          "risk": "dynamic-regex",
+          "severity": "high",
+          "count": 1,
+          "samples": [
+            "desktop/src/policy.mjs:45"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 11,
+          "samples": [
+            "desktop/src/policy.mjs:6",
+            "desktop/src/policy.mjs:14",
+            "desktop/src/policy.mjs:16"
+          ]
+        }
+      ],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 0,
+      "fan_in": 5,
+      "density": 4.4,
+      "priority": 64,
+      "exports": 3,
+      "bridgeable": 3,
+      "notes": [
+        "Leaf: imports no other unit."
+      ]
+    },
+    {
+      "id": "desktop/src/process-manager.mjs",
+      "package": "project-constellation-desktop",
+      "files": [
+        "desktop/src/process-manager.mjs"
+      ],
+      "loc": 275,
+      "wave": 2,
+      "readiness": 62,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 4,
+          "samples": [
+            "desktop/src/process-manager.mjs:82",
+            "desktop/src/process-manager.mjs:93",
+            "desktop/src/process-manager.mjs:112"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 54,
+          "samples": [
+            "desktop/src/process-manager.mjs:11",
+            "desktop/src/process-manager.mjs:15",
+            "desktop/src/process-manager.mjs:17"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 2,
+          "samples": [
+            "desktop/src/process-manager.mjs:12",
+            "desktop/src/process-manager.mjs:97"
+          ]
+        },
+        {
+          "risk": "reflection",
+          "severity": "medium",
+          "count": 2,
+          "samples": [
+            "desktop/src/process-manager.mjs:105"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 32,
+          "samples": [
+            "desktop/src/process-manager.mjs:33",
+            "desktop/src/process-manager.mjs:97",
+            "desktop/src/process-manager.mjs:99"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 3,
+          "samples": [
+            "desktop/src/process-manager.mjs:168",
+            "desktop/src/process-manager.mjs:194",
+            "desktop/src/process-manager.mjs:201"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 2,
+          "samples": [
+            "desktop/src/process-manager.mjs:17",
+            "desktop/src/process-manager.mjs:313"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 1,
+          "samples": [
+            "desktop/src/process-manager.mjs:225"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "desktop/src/policy.mjs",
+        "desktop/src/pty-process.mjs"
+      ],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 7,
+      "fan_in": 4,
+      "density": 4.7,
+      "priority": 65,
+      "exports": 10,
+      "bridgeable": 10,
+      "notes": [
+        "Imports `desktop/src/policy.mjs`, `desktop/src/pty-process.mjs`: port them first, or port them together.",
+        "7 test files import it directly."
+      ]
+    },
+    {
+      "id": "desktop/src/pty-process.mjs",
+      "package": "project-constellation-desktop",
+      "files": [
+        "desktop/src/pty-process.mjs"
+      ],
+      "loc": 60,
+      "wave": 1,
+      "readiness": 94,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 4,
+          "samples": [
+            "desktop/src/pty-process.mjs:7",
+            "desktop/src/pty-process.mjs:17",
+            "desktop/src/pty-process.mjs:18"
+          ]
+        },
+        {
+          "risk": "reflection",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "desktop/src/pty-process.mjs:38"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 4,
+          "samples": [
+            "desktop/src/pty-process.mjs:11",
+            "desktop/src/pty-process.mjs:31",
+            "desktop/src/pty-process.mjs:32"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "desktop/scripts/"
+      ],
+      "workspace_deps": [],
+      "external_deps": [
+        "node-pty"
+      ],
+      "direct_tests": 1,
+      "fan_in": 1,
+      "density": 0.0,
+      "priority": 70,
+      "exports": 3,
+      "bridgeable": 3,
+      "notes": [
+        "1 npm dependency not in the crate table: check it by hand.",
+        "Imports `desktop/scripts/`: port it first, or port them together.",
+        "1 test file imports it directly."
+      ]
+    },
+    {
+      "id": "desktop/src/remote-device.mjs",
+      "package": "project-constellation-desktop",
+      "files": [
+        "desktop/src/remote-device.mjs"
+      ],
+      "loc": 257,
+      "wave": 4,
+      "readiness": 71,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 2,
+          "samples": [
+            "desktop/src/remote-device.mjs:55",
+            "desktop/src/remote-device.mjs:65"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 48,
+          "samples": [
+            "desktop/src/remote-device.mjs:12",
+            "desktop/src/remote-device.mjs:23",
+            "desktop/src/remote-device.mjs:26"
+          ]
+        },
+        {
+          "risk": "web-apis",
+          "severity": "medium",
+          "count": 3,
+          "samples": [
+            "desktop/src/remote-device.mjs:16",
+            "desktop/src/remote-device.mjs:108"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "desktop/src/remote-device.mjs:81"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 19,
+          "samples": [
+            "desktop/src/remote-device.mjs:17",
+            "desktop/src/remote-device.mjs:18",
+            "desktop/src/remote-device.mjs:19"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 6,
+          "samples": [
+            "desktop/src/remote-device.mjs:40",
+            "desktop/src/remote-device.mjs:103",
+            "desktop/src/remote-device.mjs:121"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 3,
+          "samples": [
+            "desktop/src/remote-device.mjs:113",
+            "desktop/src/remote-device.mjs:115",
+            "desktop/src/remote-device.mjs:125"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "desktop/src/computer-use.mjs",
+        "desktop/src/config.mjs",
+        "desktop/src/process-manager.mjs",
+        "desktop/src/state.mjs",
+        "desktop/src/tools.mjs"
+      ],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 1,
+      "fan_in": 1,
+      "density": 2.7,
+      "priority": 66,
+      "exports": 1,
+      "bridgeable": 1,
+      "notes": [
+        "Imports `desktop/src/computer-use.mjs`, `desktop/src/config.mjs`, `desktop/src/process-manager.mjs`, `desktop/src/state.mjs`, `desktop/src/tools.mjs`: port them first, or port them together.",
+        "1 test file imports it directly."
+      ]
+    },
+    {
+      "id": "desktop/src/runtime-feature-proof.mjs",
+      "package": "project-constellation-desktop",
+      "files": [
+        "desktop/src/runtime-feature-proof.mjs"
+      ],
+      "loc": 173,
+      "wave": 3,
+      "readiness": 78,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 1,
+          "samples": [
+            "desktop/src/runtime-feature-proof.mjs:28"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 56,
+          "samples": [
+            "desktop/src/runtime-feature-proof.mjs:9",
+            "desktop/src/runtime-feature-proof.mjs:17",
+            "desktop/src/runtime-feature-proof.mjs:18"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 4,
+          "samples": [
+            "desktop/src/runtime-feature-proof.mjs:15",
+            "desktop/src/runtime-feature-proof.mjs:110",
+            "desktop/src/runtime-feature-proof.mjs:131"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 13,
+          "samples": [
+            "desktop/src/runtime-feature-proof.mjs:11",
+            "desktop/src/runtime-feature-proof.mjs:27",
+            "desktop/src/runtime-feature-proof.mjs:73"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 7,
+          "samples": [
+            "desktop/src/runtime-feature-proof.mjs:17",
+            "desktop/src/runtime-feature-proof.mjs:30",
+            "desktop/src/runtime-feature-proof.mjs:102"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 4,
+          "samples": [
+            "desktop/src/runtime-feature-proof.mjs:75",
+            "desktop/src/runtime-feature-proof.mjs:79",
+            "desktop/src/runtime-feature-proof.mjs:87"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "desktop/src/process-manager.mjs",
+        "desktop/src/session-history/"
+      ],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 1,
+      "fan_in": 0,
+      "density": 3.5,
+      "priority": 71,
+      "exports": 1,
+      "bridgeable": 1,
+      "notes": [
+        "Imports `desktop/src/process-manager.mjs`, `desktop/src/session-history/`: port them first, or port them together.",
+        "1 test file imports it directly."
+      ]
+    },
+    {
+      "id": "desktop/src/search-engine.mjs",
+      "package": "project-constellation-desktop",
+      "files": [
+        "desktop/src/search-engine.mjs"
+      ],
+      "loc": 63,
+      "wave": 1,
+      "readiness": 69,
+      "status": "caution",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 5,
+          "samples": [
+            "desktop/src/search-engine.mjs:48",
+            "desktop/src/search-engine.mjs:49",
+            "desktop/src/search-engine.mjs:51"
+          ]
+        },
+        {
+          "risk": "dynamic-regex",
+          "severity": "high",
+          "count": 2,
+          "samples": [
+            "desktop/src/search-engine.mjs:20",
+            "desktop/src/search-engine.mjs:26"
+          ]
+        },
+        {
+          "risk": "intl",
+          "severity": "high",
+          "count": 1,
+          "samples": [
+            "desktop/src/search-engine.mjs:33"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 35,
+          "samples": [
+            "desktop/src/search-engine.mjs:12",
+            "desktop/src/search-engine.mjs:14",
+            "desktop/src/search-engine.mjs:15"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "desktop/src/search-engine.mjs:26"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 6,
+          "samples": [
+            "desktop/src/search-engine.mjs:14",
+            "desktop/src/search-engine.mjs:23",
+            "desktop/src/search-engine.mjs:32"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 2,
+          "samples": [
+            "desktop/src/search-engine.mjs:14",
+            "desktop/src/search-engine.mjs:19"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 1,
+          "samples": [
+            "desktop/src/search-engine.mjs:9"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "desktop/src/file-operations.mjs",
+        "desktop/src/indexed-jsonl.mjs",
+        "desktop/src/policy.mjs"
+      ],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 1,
+      "fan_in": 1,
+      "density": 12.7,
+      "priority": 82,
+      "exports": 1,
+      "bridgeable": 0,
+      "notes": [
+        "Every export is JS-shaped (functions, plugin objects, iterators): porting the logic means adding a data-only function, an API change.",
+        "Imports `desktop/src/file-operations.mjs`, `desktop/src/indexed-jsonl.mjs`, `desktop/src/policy.mjs`: port them first, or port them together.",
+        "1 test file imports it directly."
+      ]
+    },
+    {
+      "id": "desktop/src/server.mjs",
+      "package": "project-constellation-desktop",
+      "files": [
+        "desktop/src/server.mjs"
+      ],
+      "loc": 94,
+      "wave": 4,
+      "readiness": 89,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 18,
+          "samples": [
+            "desktop/src/server.mjs:16",
+            "desktop/src/server.mjs:18",
+            "desktop/src/server.mjs:19"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "desktop/src/server.mjs:19"
+          ]
+        },
+        {
+          "risk": "web-apis",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "desktop/src/server.mjs:57"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 7,
+          "samples": [
+            "desktop/src/server.mjs:35",
+            "desktop/src/server.mjs:43",
+            "desktop/src/server.mjs:47"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 3,
+          "samples": [
+            "desktop/src/server.mjs:13",
+            "desktop/src/server.mjs:16",
+            "desktop/src/server.mjs:86"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 1,
+          "samples": [
+            "desktop/src/server.mjs:74"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "desktop/src/computer-use.mjs",
+        "desktop/src/config.mjs",
+        "desktop/src/process-manager.mjs",
+        "desktop/src/state.mjs",
+        "desktop/src/tool-definitions.mjs",
+        "desktop/src/tools.mjs"
+      ],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 3,
+      "fan_in": 1,
+      "density": 3.2,
+      "priority": 76,
+      "exports": 1,
+      "bridgeable": 1,
+      "notes": [
+        "Imports `desktop/src/computer-use.mjs`, `desktop/src/config.mjs`, `desktop/src/process-manager.mjs`, `desktop/src/state.mjs`, `desktop/src/tool-definitions.mjs`, `desktop/src/tools.mjs`: port them first, or port them together.",
+        "3 test files import it directly."
+      ]
+    },
+    {
+      "id": "desktop/src/session-history/",
+      "package": "project-constellation-desktop",
+      "files": [
+        "desktop/src/session-history/federation.mjs",
+        "desktop/src/session-history/service.mjs",
+        "desktop/src/session-history/worker.mjs",
+        "desktop/src/session-history/wsl-runtime.mjs"
+      ],
+      "loc": 614,
+      "wave": 1,
+      "readiness": 0,
+      "status": "caution",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 8,
+          "samples": [
+            "desktop/src/session-history/federation.mjs:28",
+            "desktop/src/session-history/federation.mjs:78",
+            "desktop/src/session-history/federation.mjs:141"
+          ]
+        },
+        {
+          "risk": "date-parsing",
+          "severity": "high",
+          "count": 7,
+          "samples": [
+            "desktop/src/session-history/federation.mjs:19",
+            "desktop/src/session-history/service.mjs:27",
+            "desktop/src/session-history/worker.mjs:121"
+          ]
+        },
+        {
+          "risk": "regex-syntax",
+          "severity": "high",
+          "count": 3,
+          "samples": [
+            "desktop/src/session-history/worker.mjs:185",
+            "desktop/src/session-history/wsl-runtime.mjs:14"
+          ]
+        },
+        {
+          "risk": "intl",
+          "severity": "high",
+          "count": 3,
+          "samples": [
+            "desktop/src/session-history/federation.mjs:19",
+            "desktop/src/session-history/federation.mjs:23"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 174,
+          "samples": [
+            "desktop/src/session-history/federation.mjs:32",
+            "desktop/src/session-history/federation.mjs:35",
+            "desktop/src/session-history/federation.mjs:41"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 28,
+          "samples": [
+            "desktop/src/session-history/federation.mjs:8",
+            "desktop/src/session-history/federation.mjs:32",
+            "desktop/src/session-history/federation.mjs:38"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 5,
+          "samples": [
+            "desktop/src/session-history/federation.mjs:78",
+            "desktop/src/session-history/service.mjs:87",
+            "desktop/src/session-history/service.mjs:88"
+          ]
+        },
+        {
+          "risk": "reflection",
+          "severity": "medium",
+          "count": 4,
+          "samples": [
+            "desktop/src/session-history/service.mjs:9",
+            "desktop/src/session-history/service.mjs:11",
+            "desktop/src/session-history/wsl-runtime.mjs:39"
+          ]
+        },
+        {
+          "risk": "web-apis",
+          "severity": "medium",
+          "count": 3,
+          "samples": [
+            "desktop/src/session-history/federation.mjs:11",
+            "desktop/src/session-history/service.mjs:56",
+            "desktop/src/session-history/wsl-runtime.mjs:55"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 102,
+          "samples": [
+            "desktop/src/session-history/federation.mjs:10",
+            "desktop/src/session-history/federation.mjs:11",
+            "desktop/src/session-history/federation.mjs:13"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 9,
+          "samples": [
+            "desktop/src/session-history/federation.mjs:39",
+            "desktop/src/session-history/federation.mjs:71",
+            "desktop/src/session-history/federation.mjs:105"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 8,
+          "samples": [
+            "desktop/src/session-history/federation.mjs:18",
+            "desktop/src/session-history/federation.mjs:71",
+            "desktop/src/session-history/federation.mjs:78"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "desktop/src/policy.mjs",
+        "desktop/src/session-history/upstream/"
+      ],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 6,
+      "fan_in": 4,
+      "density": 6.8,
+      "priority": 34,
+      "exports": 13,
+      "bridgeable": 11,
+      "notes": [
+        "Imports `desktop/src/policy.mjs`, `desktop/src/session-history/upstream/`: port them first, or port them together.",
+        "6 test files import it directly."
+      ]
+    },
+    {
+      "id": "desktop/src/session-history/upstream/",
+      "package": "project-constellation-desktop",
+      "files": [
+        "desktop/src/session-history/upstream/engine.cjs",
+        "desktop/src/session-history/upstream/foreign-sqlite-reader-entry.cjs",
+        "desktop/src/session-history/upstream/wsl-filesystem-reader.cjs",
+        "desktop/src/session-history/upstream/wsl-sqlite-reader.cjs"
+      ],
+      "loc": 63202,
+      "wave": 0,
+      "readiness": 0,
+      "status": "caution",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node",
+        "browser"
+      ],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 619,
+          "samples": [
+            "desktop/src/session-history/upstream/engine.cjs:133",
+            "desktop/src/session-history/upstream/engine.cjs:134",
+            "desktop/src/session-history/upstream/engine.cjs:160"
+          ]
+        },
+        {
+          "risk": "regex-syntax",
+          "severity": "high",
+          "count": 67,
+          "samples": [
+            "desktop/src/session-history/upstream/engine.cjs:124",
+            "desktop/src/session-history/upstream/engine.cjs:125",
+            "desktop/src/session-history/upstream/engine.cjs:126"
+          ]
+        },
+        {
+          "risk": "dynamic-regex",
+          "severity": "high",
+          "count": 61,
+          "samples": [
+            "desktop/src/session-history/upstream/engine.cjs:4903",
+            "desktop/src/session-history/upstream/engine.cjs:4911",
+            "desktop/src/session-history/upstream/engine.cjs:4924"
+          ]
+        },
+        {
+          "risk": "date-parsing",
+          "severity": "high",
+          "count": 36,
+          "samples": [
+            "desktop/src/session-history/upstream/engine.cjs:6258",
+            "desktop/src/session-history/upstream/engine.cjs:20935",
+            "desktop/src/session-history/upstream/engine.cjs:20939"
+          ]
+        },
+        {
+          "risk": "intl",
+          "severity": "high",
+          "count": 11,
+          "samples": [
+            "desktop/src/session-history/upstream/engine.cjs:1487",
+            "desktop/src/session-history/upstream/engine.cjs:23483",
+            "desktop/src/session-history/upstream/engine.cjs:23602"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 869,
+          "samples": [
+            "desktop/src/session-history/upstream/engine.cjs:419",
+            "desktop/src/session-history/upstream/engine.cjs:422",
+            "desktop/src/session-history/upstream/engine.cjs:572"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 563,
+          "samples": [
+            "desktop/src/session-history/upstream/engine.cjs:9",
+            "desktop/src/session-history/upstream/engine.cjs:212",
+            "desktop/src/session-history/upstream/engine.cjs:229"
+          ]
+        },
+        {
+          "risk": "reflection",
+          "severity": "medium",
+          "count": 272,
+          "samples": [
+            "desktop/src/session-history/upstream/engine.cjs:3640",
+            "desktop/src/session-history/upstream/engine.cjs:3643",
+            "desktop/src/session-history/upstream/engine.cjs:3655"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 141,
+          "samples": [
+            "desktop/src/session-history/upstream/engine.cjs:113",
+            "desktop/src/session-history/upstream/engine.cjs:1147",
+            "desktop/src/session-history/upstream/engine.cjs:1150"
+          ]
+        },
+        {
+          "risk": "generators",
+          "severity": "medium",
+          "count": 65,
+          "samples": [
+            "desktop/src/session-history/upstream/engine.cjs:1095",
+            "desktop/src/session-history/upstream/engine.cjs:1113",
+            "desktop/src/session-history/upstream/engine.cjs:1369"
+          ]
+        },
+        {
+          "risk": "class-inheritance",
+          "severity": "medium",
+          "count": 24,
+          "samples": [
+            "desktop/src/session-history/upstream/engine.cjs:4427",
+            "desktop/src/session-history/upstream/engine.cjs:4457",
+            "desktop/src/session-history/upstream/engine.cjs:4462"
+          ]
+        },
+        {
+          "risk": "web-apis",
+          "severity": "medium",
+          "count": 24,
+          "samples": [
+            "desktop/src/session-history/upstream/engine.cjs:4200",
+            "desktop/src/session-history/upstream/engine.cjs:4212",
+            "desktop/src/session-history/upstream/engine.cjs:5713"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 811,
+          "samples": [
+            "desktop/src/session-history/upstream/engine.cjs:114",
+            "desktop/src/session-history/upstream/engine.cjs:421",
+            "desktop/src/session-history/upstream/engine.cjs:430"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 143,
+          "samples": [
+            "desktop/src/session-history/upstream/engine.cjs:3760",
+            "desktop/src/session-history/upstream/engine.cjs:4479",
+            "desktop/src/session-history/upstream/engine.cjs:4646"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 47,
+          "samples": [
+            "desktop/src/session-history/upstream/engine.cjs:417",
+            "desktop/src/session-history/upstream/engine.cjs:580",
+            "desktop/src/session-history/upstream/engine.cjs:598"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 30,
+          "samples": [
+            "desktop/src/session-history/upstream/engine.cjs:3634",
+            "desktop/src/session-history/upstream/engine.cjs:4147",
+            "desktop/src/session-history/upstream/engine.cjs:4196"
+          ]
+        }
+      ],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 0,
+      "fan_in": 1,
+      "density": 2.4,
+      "priority": 17,
+      "exports": 0,
+      "bridgeable": 0,
+      "notes": [
+        "Leaf: imports no other unit."
+      ]
+    },
+    {
+      "id": "desktop/src/state.mjs",
+      "package": "project-constellation-desktop",
+      "files": [
+        "desktop/src/state.mjs"
+      ],
+      "loc": 18,
+      "wave": 1,
+      "readiness": 91,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 7,
+          "samples": [
+            "desktop/src/state.mjs:6",
+            "desktop/src/state.mjs:9",
+            "desktop/src/state.mjs:10"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 2,
+          "samples": [
+            "desktop/src/state.mjs:6"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 3,
+          "samples": [
+            "desktop/src/state.mjs:11",
+            "desktop/src/state.mjs:13",
+            "desktop/src/state.mjs:16"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 1,
+          "samples": [
+            "desktop/src/state.mjs:13"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 1,
+          "samples": [
+            "desktop/src/state.mjs:11"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "desktop/src/file-operations.mjs"
+      ],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 6,
+      "fan_in": 4,
+      "density": 0.0,
+      "priority": 63,
+      "exports": 2,
+      "bridgeable": 2,
+      "notes": [
+        "Imports `desktop/src/file-operations.mjs`: port it first, or port them together.",
+        "6 test files import it directly."
+      ]
+    },
+    {
+      "id": "desktop/src/task-runner.mjs",
+      "package": "project-constellation-desktop",
+      "files": [
+        "desktop/src/task-runner.mjs"
+      ],
+      "loc": 113,
+      "wave": 1,
+      "readiness": 77,
+      "status": "caution",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "intl",
+          "severity": "high",
+          "count": 1,
+          "samples": [
+            "desktop/src/task-runner.mjs:44"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 48,
+          "samples": [
+            "desktop/src/task-runner.mjs:7",
+            "desktop/src/task-runner.mjs:30",
+            "desktop/src/task-runner.mjs:31"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 11,
+          "samples": [
+            "desktop/src/task-runner.mjs:8",
+            "desktop/src/task-runner.mjs:9",
+            "desktop/src/task-runner.mjs:14"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 22,
+          "samples": [
+            "desktop/src/task-runner.mjs:16",
+            "desktop/src/task-runner.mjs:17",
+            "desktop/src/task-runner.mjs:25"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 2,
+          "samples": [
+            "desktop/src/task-runner.mjs:33",
+            "desktop/src/task-runner.mjs:39"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 1,
+          "samples": [
+            "desktop/src/task-runner.mjs:10"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "desktop/src/file-operations.mjs"
+      ],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 1,
+      "fan_in": 1,
+      "density": 8.8,
+      "priority": 81,
+      "exports": 1,
+      "bridgeable": 0,
+      "notes": [
+        "Every export is JS-shaped (functions, plugin objects, iterators): porting the logic means adding a data-only function, an API change.",
+        "Imports `desktop/src/file-operations.mjs`: port it first, or port them together.",
+        "1 test file imports it directly."
+      ]
+    },
+    {
+      "id": "desktop/src/tool-definitions.mjs",
+      "package": "project-constellation-desktop",
+      "files": [
+        "desktop/src/tool-definitions.mjs"
+      ],
+      "loc": 84,
+      "wave": 0,
+      "readiness": 100,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [],
+      "risks": [],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 2,
+      "fan_in": 4,
+      "density": 0.0,
+      "priority": 75,
+      "exports": 1,
+      "bridgeable": 1,
+      "notes": [
+        "Leaf: imports no other unit.",
+        "2 test files import it directly."
+      ]
+    },
+    {
+      "id": "desktop/src/tools.mjs",
+      "package": "project-constellation-desktop",
+      "files": [
+        "desktop/src/tools.mjs"
+      ],
+      "loc": 384,
+      "wave": 3,
+      "readiness": 34,
+      "status": "caution",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 7,
+          "samples": [
+            "desktop/src/tools.mjs:36",
+            "desktop/src/tools.mjs:39",
+            "desktop/src/tools.mjs:70"
+          ]
+        },
+        {
+          "risk": "regex-syntax",
+          "severity": "high",
+          "count": 3,
+          "samples": [
+            "desktop/src/tools.mjs:29",
+            "desktop/src/tools.mjs:111",
+            "desktop/src/tools.mjs:316"
+          ]
+        },
+        {
+          "risk": "dynamic-regex",
+          "severity": "high",
+          "count": 2,
+          "samples": [
+            "desktop/src/tools.mjs:56",
+            "desktop/src/tools.mjs:260"
+          ]
+        },
+        {
+          "risk": "intl",
+          "severity": "high",
+          "count": 1,
+          "samples": [
+            "desktop/src/tools.mjs:44"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 117,
+          "samples": [
+            "desktop/src/tools.mjs:21",
+            "desktop/src/tools.mjs:42",
+            "desktop/src/tools.mjs:43"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 7,
+          "samples": [
+            "desktop/src/tools.mjs:28",
+            "desktop/src/tools.mjs:78",
+            "desktop/src/tools.mjs:162"
+          ]
+        },
+        {
+          "risk": "web-apis",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "desktop/src/tools.mjs:273"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 47,
+          "samples": [
+            "desktop/src/tools.mjs:49",
+            "desktop/src/tools.mjs:105",
+            "desktop/src/tools.mjs:107"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 4,
+          "samples": [
+            "desktop/src/tools.mjs:22",
+            "desktop/src/tools.mjs:186",
+            "desktop/src/tools.mjs:398"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 2,
+          "samples": [
+            "desktop/src/tools.mjs:379"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 2,
+          "samples": [
+            "desktop/src/tools.mjs:139",
+            "desktop/src/tools.mjs:389"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "desktop/src/computer-link.mjs",
+        "desktop/src/computer-use.mjs",
+        "desktop/src/config.mjs",
+        "desktop/src/file-operations.mjs",
+        "desktop/src/indexed-jsonl.mjs",
+        "desktop/src/policy.mjs",
+        "desktop/src/process-manager.mjs",
+        "desktop/src/search-engine.mjs",
+        "desktop/src/session-history/",
+        "desktop/src/state.mjs",
+        "desktop/src/task-runner.mjs",
+        "desktop/src/tool-definitions.mjs"
+      ],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 5,
+      "fan_in": 3,
+      "density": 4.9,
+      "priority": 52,
+      "exports": 1,
+      "bridgeable": 1,
+      "notes": [
+        "Imports `desktop/src/computer-link.mjs`, `desktop/src/computer-use.mjs`, `desktop/src/config.mjs`, `desktop/src/file-operations.mjs`, `desktop/src/indexed-jsonl.mjs`, `desktop/src/policy.mjs`, `desktop/src/process-manager.mjs`, `desktop/src/search-engine.mjs`, `desktop/src/session-history/`, `desktop/src/state.mjs`, `desktop/src/task-runner.mjs`, `desktop/src/tool-definitions.mjs`: port them first, or port them together.",
+        "5 test files import it directly."
+      ]
+    },
+    {
+      "id": "desktop/src/update-service.mjs",
+      "package": "project-constellation-desktop",
+      "files": [
+        "desktop/src/update-service.mjs"
+      ],
+      "loc": 71,
+      "wave": 0,
+      "readiness": 74,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "regex-syntax",
+          "severity": "high",
+          "count": 4,
+          "samples": [
+            "desktop/src/update-service.mjs:33",
+            "desktop/src/update-service.mjs:34",
+            "desktop/src/update-service.mjs:35"
+          ]
+        },
+        {
+          "risk": "intl",
+          "severity": "high",
+          "count": 1,
+          "samples": [
+            "desktop/src/update-service.mjs:16"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 37,
+          "samples": [
+            "desktop/src/update-service.mjs:26",
+            "desktop/src/update-service.mjs:27",
+            "desktop/src/update-service.mjs:29"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "desktop/src/update-service.mjs:20"
+          ]
+        },
+        {
+          "risk": "reflection",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "desktop/src/update-service.mjs:72"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 13,
+          "samples": [
+            "desktop/src/update-service.mjs:30",
+            "desktop/src/update-service.mjs:39",
+            "desktop/src/update-service.mjs:40"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 5,
+          "samples": [
+            "desktop/src/update-service.mjs:52",
+            "desktop/src/update-service.mjs:53",
+            "desktop/src/update-service.mjs:65"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 2,
+          "samples": [
+            "desktop/src/update-service.mjs:29",
+            "desktop/src/update-service.mjs:43"
+          ]
+        }
+      ],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 1,
+      "fan_in": 0,
+      "density": 2.8,
+      "priority": 66,
+      "exports": 6,
+      "bridgeable": 6,
+      "notes": [
+        "Leaf: imports no other unit.",
+        "1 test file imports it directly."
+      ]
+    },
+    {
+      "id": "extension/",
+      "package": "project-constellation-extension",
+      "files": [
+        "extension/agent-monitor.js",
+        "extension/background-entry.js",
+        "extension/background.js",
+        "extension/chat-vault.js",
+        "extension/home.js",
+        "extension/offscreen.js",
+        "extension/popup-organizer.js",
+        "extension/popup.js",
+        "extension/sensor-background.js",
+        "extension/service-worker.js",
+        "extension/sidepanel.js"
+      ],
+      "loc": 8965,
+      "wave": 1,
+      "readiness": 0,
+      "status": "caution",
+      "bridge": "napi-rs",
+      "platforms": [
+        "browser"
+      ],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 246,
+          "samples": [
+            "extension/agent-monitor.js:86",
+            "extension/agent-monitor.js:87",
+            "extension/agent-monitor.js:103"
+          ]
+        },
+        {
+          "risk": "intl",
+          "severity": "high",
+          "count": 32,
+          "samples": [
+            "extension/agent-monitor.js:89",
+            "extension/agent-monitor.js:294",
+            "extension/agent-monitor.js:340"
+          ]
+        },
+        {
+          "risk": "date-parsing",
+          "severity": "high",
+          "count": 18,
+          "samples": [
+            "extension/agent-monitor.js:294",
+            "extension/agent-monitor.js:340",
+            "extension/agent-monitor.js:411"
+          ]
+        },
+        {
+          "risk": "regex-syntax",
+          "severity": "high",
+          "count": 17,
+          "samples": [
+            "extension/background.js:502",
+            "extension/background.js:3046",
+            "extension/background.js:4968"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 1999,
+          "samples": [
+            "extension/agent-monitor.js:24",
+            "extension/agent-monitor.js:27",
+            "extension/agent-monitor.js:43"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 174,
+          "samples": [
+            "extension/agent-monitor.js:7",
+            "extension/agent-monitor.js:8",
+            "extension/agent-monitor.js:9"
+          ]
+        },
+        {
+          "risk": "web-apis",
+          "severity": "medium",
+          "count": 22,
+          "samples": [
+            "extension/agent-monitor.js:350",
+            "extension/background.js:1315",
+            "extension/background.js:2715"
+          ]
+        },
+        {
+          "risk": "reflection",
+          "severity": "medium",
+          "count": 17,
+          "samples": [
+            "extension/background.js:106",
+            "extension/background.js:135",
+            "extension/background.js:170"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 2,
+          "samples": [
+            "extension/background.js:4467"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 318,
+          "samples": [
+            "extension/agent-monitor.js:25",
+            "extension/agent-monitor.js:27",
+            "extension/agent-monitor.js:33"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 274,
+          "samples": [
+            "extension/agent-monitor.js:20",
+            "extension/agent-monitor.js:98",
+            "extension/agent-monitor.js:101"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 31,
+          "samples": [
+            "extension/agent-monitor.js:60",
+            "extension/agent-monitor.js:194",
+            "extension/agent-monitor.js:220"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 26,
+          "samples": [
+            "extension/agent-monitor.js:404",
+            "extension/background.js:429",
+            "extension/background.js:582"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "extension/src/"
+      ],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 0,
+      "fan_in": 0,
+      "density": 4.7,
+      "priority": 22,
+      "exports": 0,
+      "bridgeable": 0,
+      "notes": [
+        "Imports `extension/src/`: port it first, or port them together."
+      ]
+    },
+    {
+      "id": "extension/src/",
+      "package": "project-constellation-extension",
+      "files": [
+        "extension/src/approval-continuity-background.js",
+        "extension/src/approval-continuity-core.js",
+        "extension/src/approval-supervisor-background.js",
+        "extension/src/attention-audio.js",
+        "extension/src/attention-background.js",
+        "extension/src/attention-service.js",
+        "extension/src/background-message-router-core.js",
+        "extension/src/brain-core.js",
+        "extension/src/brain-db-core.js",
+        "extension/src/browser-monitor-sensor.js",
+        "extension/src/chat-guardian-core.js",
+        "extension/src/chat-organizer.js",
+        "extension/src/chat-vault-core.js",
+        "extension/src/chatgpt-page-probe.js",
+        "extension/src/closed-chat-vault-bridge.js",
+        "extension/src/closed-chat-watch-core.js",
+        "extension/src/closed-chat-watch-ui.js",
+        "extension/src/closed-chat-watch.js",
+        "extension/src/command-center-action-core.js",
+        "extension/src/command-center-actions.js",
+        "extension/src/content.js",
+        "extension/src/core.js",
+        "extension/src/drive-sync-guard.js",
+        "extension/src/drive-sync-policy.js",
+        "extension/src/health-core.js",
+        "extension/src/hidden-download-capture.js",
+        "extension/src/incident-brain-core.js",
+        "extension/src/integrity-core.js",
+        "extension/src/knowledge-core.js",
+        "extension/src/live-sentinel.js",
+        "extension/src/local-work-content.js",
+        "extension/src/local-work-controller.js",
+        "extension/src/local-work-page-hook.js",
+        "extension/src/native-monitor-bridge.js",
+        "extension/src/notification-repair.js",
+        "extension/src/popup-attention-qol.js",
+        "extension/src/project-identity-core.js",
+        "extension/src/project-intelligence-core.js",
+        "extension/src/project-memory-core.js",
+        "extension/src/project-router-core.js",
+        "extension/src/provider-core.js",
+        "extension/src/provider-health-core.js",
+        "extension/src/pulse-ux.js",
+        "extension/src/route-observer.js",
+        "extension/src/scheduled-task-guardian-core.js",
+        "extension/src/scheduled-task-observer.js",
+        "extension/src/scheduled-task-page-probe.js",
+        "extension/src/scheduled-task-recovery-controller.js",
+        "extension/src/scheduled-task-recovery-page.js",
+        "extension/src/scheduled-task-recovery-policy.js",
+        "extension/src/sensor-api.js",
+        "extension/src/state-event-bus-core.js",
+        "extension/src/tab-beacon.js",
+        "extension/src/tab-supervisor-background.js",
+        "extension/src/tab-supervisor-core.js",
+        "extension/src/tab-supervisor.js",
+        "extension/src/ui-qol.js"
+      ],
+      "loc": 13962,
+      "wave": 0,
+      "readiness": 0,
+      "status": "caution",
+      "bridge": "napi-rs",
+      "platforms": [
+        "browser"
+      ],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 329,
+          "samples": [
+            "extension/src/attention-background.js:97",
+            "extension/src/attention-background.js:115",
+            "extension/src/attention-service.js:49"
+          ]
+        },
+        {
+          "risk": "regex-syntax",
+          "severity": "high",
+          "count": 178,
+          "samples": [
+            "extension/src/approval-continuity-core.js:6",
+            "extension/src/approval-continuity-core.js:19",
+            "extension/src/approval-continuity-core.js:22"
+          ]
+        },
+        {
+          "risk": "intl",
+          "severity": "high",
+          "count": 38,
+          "samples": [
+            "extension/src/brain-core.js:11",
+            "extension/src/brain-core.js:90",
+            "extension/src/chat-organizer.js:143"
+          ]
+        },
+        {
+          "risk": "date-parsing",
+          "severity": "high",
+          "count": 6,
+          "samples": [
+            "extension/src/closed-chat-watch.js:275",
+            "extension/src/content.js:1650",
+            "extension/src/local-work-content.js:169"
+          ]
+        },
+        {
+          "risk": "dynamic-regex",
+          "severity": "high",
+          "count": 5,
+          "samples": [
+            "extension/src/content.js:1395",
+            "extension/src/knowledge-core.js:110",
+            "extension/src/knowledge-core.js:113"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 855,
+          "samples": [
+            "extension/src/approval-continuity-background.js:7",
+            "extension/src/approval-continuity-background.js:9",
+            "extension/src/approval-continuity-background.js:12"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 244,
+          "samples": [
+            "extension/src/approval-continuity-background.js:33",
+            "extension/src/approval-continuity-background.js:40",
+            "extension/src/approval-supervisor-background.js:4"
+          ]
+        },
+        {
+          "risk": "reflection",
+          "severity": "medium",
+          "count": 78,
+          "samples": [
+            "extension/src/approval-continuity-core.js:5",
+            "extension/src/approval-continuity-core.js:43",
+            "extension/src/attention-service.js:10"
+          ]
+        },
+        {
+          "risk": "web-apis",
+          "severity": "medium",
+          "count": 24,
+          "samples": [
+            "extension/src/approval-continuity-core.js:9",
+            "extension/src/approval-continuity-core.js:40",
+            "extension/src/approval-supervisor-background.js:9"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "extension/src/chatgpt-page-probe.js:133"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 250,
+          "samples": [
+            "extension/src/approval-continuity-background.js:34",
+            "extension/src/approval-continuity-background.js:41",
+            "extension/src/approval-continuity-background.js:42"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 226,
+          "samples": [
+            "extension/src/approval-continuity-background.js:11",
+            "extension/src/approval-continuity-background.js:13",
+            "extension/src/approval-continuity-background.js:16"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 79,
+          "samples": [
+            "extension/src/attention-service.js:56",
+            "extension/src/brain-core.js:9",
+            "extension/src/brain-core.js:35"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 27,
+          "samples": [
+            "extension/src/approval-continuity-core.js:41",
+            "extension/src/attention-service.js:51",
+            "extension/src/brain-core.js:24"
+          ]
+        }
+      ],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 21,
+      "fan_in": 1,
+      "density": 4.8,
+      "priority": 30,
+      "exports": 3,
+      "bridgeable": 3,
+      "notes": [
+        "Leaf: imports no other unit.",
+        "21 test files import it directly."
+      ]
+    },
+    {
+      "id": "pc-bridge/src/process-tree.mjs",
+      "package": "pcx-029-pc-bridge",
+      "files": [
+        "pc-bridge/src/process-tree.mjs"
+      ],
+      "loc": 119,
+      "wave": 0,
+      "readiness": 77,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 4,
+          "samples": [
+            "pc-bridge/src/process-tree.mjs:11",
+            "pc-bridge/src/process-tree.mjs:12",
+            "pc-bridge/src/process-tree.mjs:82"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 22,
+          "samples": [
+            "pc-bridge/src/process-tree.mjs:7",
+            "pc-bridge/src/process-tree.mjs:10",
+            "pc-bridge/src/process-tree.mjs:27"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 5,
+          "samples": [
+            "pc-bridge/src/process-tree.mjs:28",
+            "pc-bridge/src/process-tree.mjs:53",
+            "pc-bridge/src/process-tree.mjs:105"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 9,
+          "samples": [
+            "pc-bridge/src/process-tree.mjs:38",
+            "pc-bridge/src/process-tree.mjs:51",
+            "pc-bridge/src/process-tree.mjs:56"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 6,
+          "samples": [
+            "pc-bridge/src/process-tree.mjs:9",
+            "pc-bridge/src/process-tree.mjs:19",
+            "pc-bridge/src/process-tree.mjs:58"
+          ]
+        }
+      ],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 1,
+      "fan_in": 1,
+      "density": 11.8,
+      "priority": 87,
+      "exports": 4,
+      "bridgeable": 4,
+      "notes": [
+        "Leaf: imports no other unit.",
+        "1 test file imports it directly."
+      ]
+    },
+    {
+      "id": "pc-bridge/src/server.mjs",
+      "package": "pcx-029-pc-bridge",
+      "files": [
+        "pc-bridge/src/server.mjs"
+      ],
+      "loc": 492,
+      "wave": 1,
+      "readiness": 58,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 3,
+          "samples": [
+            "pc-bridge/src/server.mjs:150",
+            "pc-bridge/src/server.mjs:433",
+            "pc-bridge/src/server.mjs:501"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 49,
+          "samples": [
+            "pc-bridge/src/server.mjs:41",
+            "pc-bridge/src/server.mjs:44",
+            "pc-bridge/src/server.mjs:89"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 3,
+          "samples": [
+            "pc-bridge/src/server.mjs:53",
+            "pc-bridge/src/server.mjs:126",
+            "pc-bridge/src/server.mjs:349"
+          ]
+        },
+        {
+          "risk": "generators",
+          "severity": "medium",
+          "count": 3,
+          "samples": [
+            "pc-bridge/src/server.mjs:428",
+            "pc-bridge/src/server.mjs:440",
+            "pc-bridge/src/server.mjs:446"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 19,
+          "samples": [
+            "pc-bridge/src/server.mjs:45",
+            "pc-bridge/src/server.mjs:48",
+            "pc-bridge/src/server.mjs:52"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 7,
+          "samples": [
+            "pc-bridge/src/server.mjs:17",
+            "pc-bridge/src/server.mjs:44",
+            "pc-bridge/src/server.mjs:451"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 1,
+          "samples": [
+            "pc-bridge/src/server.mjs:17"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "pc-bridge/src/process-tree.mjs"
+      ],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 0,
+      "fan_in": 0,
+      "density": 2.0,
+      "priority": 50,
+      "exports": 0,
+      "bridgeable": 0,
+      "notes": [
+        "Imports `pc-bridge/src/process-tree.mjs`: port it first, or port them together."
+      ]
+    },
+    {
+      "id": "recovery/imports/v0.13.0-local-unpacked/",
+      "package": "project-constellation-extension",
+      "files": [
+        "recovery/imports/v0.13.0-local-unpacked/background.js",
+        "recovery/imports/v0.13.0-local-unpacked/home.js",
+        "recovery/imports/v0.13.0-local-unpacked/offscreen.js",
+        "recovery/imports/v0.13.0-local-unpacked/popup.js",
+        "recovery/imports/v0.13.0-local-unpacked/sidepanel.js"
+      ],
+      "loc": 4043,
+      "wave": 1,
+      "readiness": 0,
+      "status": "caution",
+      "bridge": "napi-rs",
+      "platforms": [
+        "browser"
+      ],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 100,
+          "samples": [
+            "recovery/imports/v0.13.0-local-unpacked/background.js:286",
+            "recovery/imports/v0.13.0-local-unpacked/background.js:322",
+            "recovery/imports/v0.13.0-local-unpacked/background.js:404"
+          ]
+        },
+        {
+          "risk": "intl",
+          "severity": "high",
+          "count": 18,
+          "samples": [
+            "recovery/imports/v0.13.0-local-unpacked/background.js:401",
+            "recovery/imports/v0.13.0-local-unpacked/background.js:405",
+            "recovery/imports/v0.13.0-local-unpacked/background.js:406"
+          ]
+        },
+        {
+          "risk": "regex-syntax",
+          "severity": "high",
+          "count": 11,
+          "samples": [
+            "recovery/imports/v0.13.0-local-unpacked/background.js:272",
+            "recovery/imports/v0.13.0-local-unpacked/background.js:1952",
+            "recovery/imports/v0.13.0-local-unpacked/background.js:2171"
+          ]
+        },
+        {
+          "risk": "date-parsing",
+          "severity": "high",
+          "count": 8,
+          "samples": [
+            "recovery/imports/v0.13.0-local-unpacked/background.js:515",
+            "recovery/imports/v0.13.0-local-unpacked/background.js:1977",
+            "recovery/imports/v0.13.0-local-unpacked/background.js:2121"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 1302,
+          "samples": [
+            "recovery/imports/v0.13.0-local-unpacked/background.js:127",
+            "recovery/imports/v0.13.0-local-unpacked/background.js:150",
+            "recovery/imports/v0.13.0-local-unpacked/background.js:156"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 73,
+          "samples": [
+            "recovery/imports/v0.13.0-local-unpacked/background.js:41",
+            "recovery/imports/v0.13.0-local-unpacked/background.js:42",
+            "recovery/imports/v0.13.0-local-unpacked/background.js:131"
+          ]
+        },
+        {
+          "risk": "web-apis",
+          "severity": "medium",
+          "count": 11,
+          "samples": [
+            "recovery/imports/v0.13.0-local-unpacked/background.js:1690",
+            "recovery/imports/v0.13.0-local-unpacked/background.js:1693",
+            "recovery/imports/v0.13.0-local-unpacked/background.js:1752"
+          ]
+        },
+        {
+          "risk": "reflection",
+          "severity": "medium",
+          "count": 5,
+          "samples": [
+            "recovery/imports/v0.13.0-local-unpacked/background.js:44",
+            "recovery/imports/v0.13.0-local-unpacked/background.js:77",
+            "recovery/imports/v0.13.0-local-unpacked/background.js:645"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 184,
+          "samples": [
+            "recovery/imports/v0.13.0-local-unpacked/background.js:158",
+            "recovery/imports/v0.13.0-local-unpacked/background.js:164",
+            "recovery/imports/v0.13.0-local-unpacked/background.js:173"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 151,
+          "samples": [
+            "recovery/imports/v0.13.0-local-unpacked/background.js:121",
+            "recovery/imports/v0.13.0-local-unpacked/background.js:265",
+            "recovery/imports/v0.13.0-local-unpacked/background.js:277"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 13,
+          "samples": [
+            "recovery/imports/v0.13.0-local-unpacked/background.js:893",
+            "recovery/imports/v0.13.0-local-unpacked/background.js:1827",
+            "recovery/imports/v0.13.0-local-unpacked/background.js:1830"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 9,
+          "samples": [
+            "recovery/imports/v0.13.0-local-unpacked/background.js:410",
+            "recovery/imports/v0.13.0-local-unpacked/background.js:514",
+            "recovery/imports/v0.13.0-local-unpacked/background.js:538"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "recovery/imports/v0.13.0-local-unpacked/src/"
+      ],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 0,
+      "fan_in": 0,
+      "density": 4.0,
+      "priority": 21,
+      "exports": 0,
+      "bridgeable": 0,
+      "notes": [
+        "Imports `recovery/imports/v0.13.0-local-unpacked/src/`: port it first, or port them together."
+      ]
+    },
+    {
+      "id": "recovery/imports/v0.13.0-local-unpacked/src/",
+      "package": "project-constellation-extension",
+      "files": [
+        "recovery/imports/v0.13.0-local-unpacked/src/brain-core.js",
+        "recovery/imports/v0.13.0-local-unpacked/src/content.js",
+        "recovery/imports/v0.13.0-local-unpacked/src/core.js",
+        "recovery/imports/v0.13.0-local-unpacked/src/health-core.js",
+        "recovery/imports/v0.13.0-local-unpacked/src/integrity-core.js",
+        "recovery/imports/v0.13.0-local-unpacked/src/knowledge-core.js",
+        "recovery/imports/v0.13.0-local-unpacked/src/provider-core.js"
+      ],
+      "loc": 1913,
+      "wave": 0,
+      "readiness": 0,
+      "status": "caution",
+      "bridge": "napi-rs",
+      "platforms": [
+        "browser"
+      ],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 66,
+          "samples": [
+            "recovery/imports/v0.13.0-local-unpacked/src/brain-core.js:5",
+            "recovery/imports/v0.13.0-local-unpacked/src/brain-core.js:6",
+            "recovery/imports/v0.13.0-local-unpacked/src/brain-core.js:9"
+          ]
+        },
+        {
+          "risk": "regex-syntax",
+          "severity": "high",
+          "count": 61,
+          "samples": [
+            "recovery/imports/v0.13.0-local-unpacked/src/brain-core.js:17",
+            "recovery/imports/v0.13.0-local-unpacked/src/brain-core.js:18",
+            "recovery/imports/v0.13.0-local-unpacked/src/brain-core.js:19"
+          ]
+        },
+        {
+          "risk": "intl",
+          "severity": "high",
+          "count": 5,
+          "samples": [
+            "recovery/imports/v0.13.0-local-unpacked/src/brain-core.js:6",
+            "recovery/imports/v0.13.0-local-unpacked/src/brain-core.js:35",
+            "recovery/imports/v0.13.0-local-unpacked/src/integrity-core.js:8"
+          ]
+        },
+        {
+          "risk": "dynamic-regex",
+          "severity": "high",
+          "count": 2,
+          "samples": [
+            "recovery/imports/v0.13.0-local-unpacked/src/knowledge-core.js:110",
+            "recovery/imports/v0.13.0-local-unpacked/src/knowledge-core.js:113"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 53,
+          "samples": [
+            "recovery/imports/v0.13.0-local-unpacked/src/content.js:74",
+            "recovery/imports/v0.13.0-local-unpacked/src/content.js:362",
+            "recovery/imports/v0.13.0-local-unpacked/src/content.js:365"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 32,
+          "samples": [
+            "recovery/imports/v0.13.0-local-unpacked/src/brain-core.js:6",
+            "recovery/imports/v0.13.0-local-unpacked/src/brain-core.js:30",
+            "recovery/imports/v0.13.0-local-unpacked/src/content.js:31"
+          ]
+        },
+        {
+          "risk": "reflection",
+          "severity": "medium",
+          "count": 13,
+          "samples": [
+            "recovery/imports/v0.13.0-local-unpacked/src/brain-core.js:4",
+            "recovery/imports/v0.13.0-local-unpacked/src/brain-core.js:41",
+            "recovery/imports/v0.13.0-local-unpacked/src/core.js:3"
+          ]
+        },
+        {
+          "risk": "web-apis",
+          "severity": "medium",
+          "count": 4,
+          "samples": [
+            "recovery/imports/v0.13.0-local-unpacked/src/content.js:270",
+            "recovery/imports/v0.13.0-local-unpacked/src/knowledge-core.js:25",
+            "recovery/imports/v0.13.0-local-unpacked/src/knowledge-core.js:36"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 55,
+          "samples": [
+            "recovery/imports/v0.13.0-local-unpacked/src/brain-core.js:11",
+            "recovery/imports/v0.13.0-local-unpacked/src/brain-core.js:32",
+            "recovery/imports/v0.13.0-local-unpacked/src/content.js:25"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 17,
+          "samples": [
+            "recovery/imports/v0.13.0-local-unpacked/src/content.js:125",
+            "recovery/imports/v0.13.0-local-unpacked/src/content.js:438",
+            "recovery/imports/v0.13.0-local-unpacked/src/content.js:722"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 15,
+          "samples": [
+            "recovery/imports/v0.13.0-local-unpacked/src/content.js:135",
+            "recovery/imports/v0.13.0-local-unpacked/src/content.js:270",
+            "recovery/imports/v0.13.0-local-unpacked/src/content.js:368"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 1,
+          "samples": [
+            "recovery/imports/v0.13.0-local-unpacked/src/knowledge-core.js:158"
+          ]
+        }
+      ],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 0,
+      "fan_in": 1,
+      "density": 6.6,
+      "priority": 26,
+      "exports": 0,
+      "bridgeable": 0,
+      "notes": [
+        "Leaf: imports no other unit."
+      ]
+    },
+    {
+      "id": "recovery/imports/v0.7.0-local-unpacked/",
+      "package": "project-constellation-extension",
+      "files": [
+        "recovery/imports/v0.7.0-local-unpacked/background.js",
+        "recovery/imports/v0.7.0-local-unpacked/home.js",
+        "recovery/imports/v0.7.0-local-unpacked/offscreen.js",
+        "recovery/imports/v0.7.0-local-unpacked/popup.js",
+        "recovery/imports/v0.7.0-local-unpacked/sidepanel.js"
+      ],
+      "loc": 2402,
+      "wave": 1,
+      "readiness": 0,
+      "status": "caution",
+      "bridge": "napi-rs",
+      "platforms": [
+        "browser"
+      ],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 65,
+          "samples": [
+            "recovery/imports/v0.7.0-local-unpacked/background.js:198",
+            "recovery/imports/v0.7.0-local-unpacked/background.js:271",
+            "recovery/imports/v0.7.0-local-unpacked/background.js:273"
+          ]
+        },
+        {
+          "risk": "intl",
+          "severity": "high",
+          "count": 18,
+          "samples": [
+            "recovery/imports/v0.7.0-local-unpacked/background.js:272",
+            "recovery/imports/v0.7.0-local-unpacked/background.js:274",
+            "recovery/imports/v0.7.0-local-unpacked/background.js:275"
+          ]
+        },
+        {
+          "risk": "regex-syntax",
+          "severity": "high",
+          "count": 8,
+          "samples": [
+            "recovery/imports/v0.7.0-local-unpacked/background.js:865",
+            "recovery/imports/v0.7.0-local-unpacked/home.js:437",
+            "recovery/imports/v0.7.0-local-unpacked/home.js:477"
+          ]
+        },
+        {
+          "risk": "date-parsing",
+          "severity": "high",
+          "count": 6,
+          "samples": [
+            "recovery/imports/v0.7.0-local-unpacked/background.js:890",
+            "recovery/imports/v0.7.0-local-unpacked/background.js:1034",
+            "recovery/imports/v0.7.0-local-unpacked/home.js:7"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 747,
+          "samples": [
+            "recovery/imports/v0.7.0-local-unpacked/background.js:88",
+            "recovery/imports/v0.7.0-local-unpacked/background.js:111",
+            "recovery/imports/v0.7.0-local-unpacked/background.js:117"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 38,
+          "samples": [
+            "recovery/imports/v0.7.0-local-unpacked/background.js:92",
+            "recovery/imports/v0.7.0-local-unpacked/background.js:174",
+            "recovery/imports/v0.7.0-local-unpacked/background.js:271"
+          ]
+        },
+        {
+          "risk": "web-apis",
+          "severity": "medium",
+          "count": 7,
+          "samples": [
+            "recovery/imports/v0.7.0-local-unpacked/background.js:721",
+            "recovery/imports/v0.7.0-local-unpacked/background.js:724",
+            "recovery/imports/v0.7.0-local-unpacked/home.js:432"
+          ]
+        },
+        {
+          "risk": "reflection",
+          "severity": "medium",
+          "count": 2,
+          "samples": [
+            "recovery/imports/v0.7.0-local-unpacked/background.js:23",
+            "recovery/imports/v0.7.0-local-unpacked/background.js:44"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 105,
+          "samples": [
+            "recovery/imports/v0.7.0-local-unpacked/background.js:119",
+            "recovery/imports/v0.7.0-local-unpacked/background.js:125",
+            "recovery/imports/v0.7.0-local-unpacked/background.js:134"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 70,
+          "samples": [
+            "recovery/imports/v0.7.0-local-unpacked/background.js:82",
+            "recovery/imports/v0.7.0-local-unpacked/background.js:301",
+            "recovery/imports/v0.7.0-local-unpacked/background.js:302"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 12,
+          "samples": [
+            "recovery/imports/v0.7.0-local-unpacked/background.js:740",
+            "recovery/imports/v0.7.0-local-unpacked/background.js:743",
+            "recovery/imports/v0.7.0-local-unpacked/background.js:789"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 5,
+          "samples": [
+            "recovery/imports/v0.7.0-local-unpacked/background.js:1619",
+            "recovery/imports/v0.7.0-local-unpacked/home.js:13",
+            "recovery/imports/v0.7.0-local-unpacked/home.js:274"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "recovery/imports/v0.7.0-local-unpacked/src/"
+      ],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 0,
+      "fan_in": 0,
+      "density": 4.5,
+      "priority": 22,
+      "exports": 0,
+      "bridgeable": 0,
+      "notes": [
+        "Imports `recovery/imports/v0.7.0-local-unpacked/src/`: port it first, or port them together."
+      ]
+    },
+    {
+      "id": "recovery/imports/v0.7.0-local-unpacked/src/",
+      "package": "project-constellation-extension",
+      "files": [
+        "recovery/imports/v0.7.0-local-unpacked/src/brain-core.js",
+        "recovery/imports/v0.7.0-local-unpacked/src/content.js",
+        "recovery/imports/v0.7.0-local-unpacked/src/core.js",
+        "recovery/imports/v0.7.0-local-unpacked/src/provider-core.js"
+      ],
+      "loc": 750,
+      "wave": 0,
+      "readiness": 9,
+      "status": "caution",
+      "bridge": "napi-rs",
+      "platforms": [
+        "browser"
+      ],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 15,
+          "samples": [
+            "recovery/imports/v0.7.0-local-unpacked/src/brain-core.js:5",
+            "recovery/imports/v0.7.0-local-unpacked/src/brain-core.js:6",
+            "recovery/imports/v0.7.0-local-unpacked/src/brain-core.js:9"
+          ]
+        },
+        {
+          "risk": "regex-syntax",
+          "severity": "high",
+          "count": 15,
+          "samples": [
+            "recovery/imports/v0.7.0-local-unpacked/src/brain-core.js:17",
+            "recovery/imports/v0.7.0-local-unpacked/src/brain-core.js:18",
+            "recovery/imports/v0.7.0-local-unpacked/src/brain-core.js:19"
+          ]
+        },
+        {
+          "risk": "intl",
+          "severity": "high",
+          "count": 3,
+          "samples": [
+            "recovery/imports/v0.7.0-local-unpacked/src/brain-core.js:6",
+            "recovery/imports/v0.7.0-local-unpacked/src/brain-core.js:33"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 21,
+          "samples": [
+            "recovery/imports/v0.7.0-local-unpacked/src/content.js:57",
+            "recovery/imports/v0.7.0-local-unpacked/src/content.js:340",
+            "recovery/imports/v0.7.0-local-unpacked/src/content.js:341"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 12,
+          "samples": [
+            "recovery/imports/v0.7.0-local-unpacked/src/brain-core.js:6",
+            "recovery/imports/v0.7.0-local-unpacked/src/brain-core.js:28",
+            "recovery/imports/v0.7.0-local-unpacked/src/content.js:25"
+          ]
+        },
+        {
+          "risk": "reflection",
+          "severity": "medium",
+          "count": 7,
+          "samples": [
+            "recovery/imports/v0.7.0-local-unpacked/src/brain-core.js:4",
+            "recovery/imports/v0.7.0-local-unpacked/src/brain-core.js:38",
+            "recovery/imports/v0.7.0-local-unpacked/src/core.js:3"
+          ]
+        },
+        {
+          "risk": "web-apis",
+          "severity": "medium",
+          "count": 2,
+          "samples": [
+            "recovery/imports/v0.7.0-local-unpacked/src/content.js:213",
+            "recovery/imports/v0.7.0-local-unpacked/src/provider-core.js:55"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 33,
+          "samples": [
+            "recovery/imports/v0.7.0-local-unpacked/src/brain-core.js:11",
+            "recovery/imports/v0.7.0-local-unpacked/src/brain-core.js:30",
+            "recovery/imports/v0.7.0-local-unpacked/src/content.js:19"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 4,
+          "samples": [
+            "recovery/imports/v0.7.0-local-unpacked/src/content.js:118",
+            "recovery/imports/v0.7.0-local-unpacked/src/content.js:213",
+            "recovery/imports/v0.7.0-local-unpacked/src/content.js:341"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 3,
+          "samples": [
+            "recovery/imports/v0.7.0-local-unpacked/src/content.js:108",
+            "recovery/imports/v0.7.0-local-unpacked/src/core.js:12",
+            "recovery/imports/v0.7.0-local-unpacked/src/provider-core.js:115"
+          ]
+        }
+      ],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 0,
+      "fan_in": 1,
+      "density": 4.9,
+      "priority": 27,
+      "exports": 0,
+      "bridgeable": 0,
+      "notes": [
+        "Leaf: imports no other unit."
+      ]
+    },
+    {
+      "id": "recovery/projectdump-migration/browser-gate/",
+      "package": "project-constellation-extension",
+      "files": [
+        "recovery/projectdump-migration/browser-gate/verify-quick-view.mjs"
+      ],
+      "loc": 121,
+      "wave": 0,
+      "readiness": 82,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "regex-syntax",
+          "severity": "high",
+          "count": 1,
+          "samples": [
+            "recovery/projectdump-migration/browser-gate/verify-quick-view.mjs:36"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 67,
+          "samples": [
+            "recovery/projectdump-migration/browser-gate/verify-quick-view.mjs:8",
+            "recovery/projectdump-migration/browser-gate/verify-quick-view.mjs:9",
+            "recovery/projectdump-migration/browser-gate/verify-quick-view.mjs:10"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 3,
+          "samples": [
+            "recovery/projectdump-migration/browser-gate/verify-quick-view.mjs:91",
+            "recovery/projectdump-migration/browser-gate/verify-quick-view.mjs:102",
+            "recovery/projectdump-migration/browser-gate/verify-quick-view.mjs:114"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 2,
+          "samples": [
+            "recovery/projectdump-migration/browser-gate/verify-quick-view.mjs:20",
+            "recovery/projectdump-migration/browser-gate/verify-quick-view.mjs:26"
+          ]
+        }
+      ],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [
+        "playwright"
+      ],
+      "direct_tests": 0,
+      "fan_in": 0,
+      "density": 0.8,
+      "priority": 60,
+      "exports": 0,
+      "bridgeable": 0,
+      "notes": [
+        "Leaf: imports no other unit."
+      ]
+    },
+    {
+      "id": "tools/",
+      "package": "project-constellation-extension",
+      "files": [
+        "tools/benchmark-native-bridge.mjs",
+        "tools/benchmark-session-history.mjs",
+        "tools/build-browser-sensors.mjs",
+        "tools/build.mjs",
+        "tools/message-contract.mjs",
+        "tools/package-release.mjs",
+        "tools/package-unified-release.mjs",
+        "tools/release-artifacts.mjs",
+        "tools/run-smokes.mjs",
+        "tools/source-archive.mjs",
+        "tools/ui-contract.mjs",
+        "tools/validate.mjs"
+      ],
+      "loc": 975,
+      "wave": 2,
+      "readiness": 0,
+      "status": "caution",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 23,
+          "samples": [
+            "tools/benchmark-native-bridge.mjs:14",
+            "tools/benchmark-native-bridge.mjs:15",
+            "tools/benchmark-session-history.mjs:37"
+          ]
+        },
+        {
+          "risk": "regex-syntax",
+          "severity": "high",
+          "count": 7,
+          "samples": [
+            "tools/build.mjs:18",
+            "tools/release-artifacts.mjs:47",
+            "tools/ui-contract.mjs:51"
+          ]
+        },
+        {
+          "risk": "dynamic-regex",
+          "severity": "high",
+          "count": 5,
+          "samples": [
+            "tools/ui-contract.mjs:30",
+            "tools/ui-contract.mjs:31",
+            "tools/ui-contract.mjs:32"
+          ]
+        },
+        {
+          "risk": "intl",
+          "severity": "high",
+          "count": 2,
+          "samples": [
+            "tools/source-archive.mjs:50",
+            "tools/source-archive.mjs:203"
+          ]
+        },
+        {
+          "risk": "date-parsing",
+          "severity": "high",
+          "count": 2,
+          "samples": [
+            "tools/benchmark-session-history.mjs:23",
+            "tools/source-archive.mjs:226"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 71,
+          "samples": [
+            "tools/benchmark-native-bridge.mjs:21",
+            "tools/benchmark-native-bridge.mjs:39",
+            "tools/benchmark-native-bridge.mjs:41"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 11,
+          "samples": [
+            "tools/benchmark-native-bridge.mjs:89",
+            "tools/benchmark-native-bridge.mjs:91",
+            "tools/benchmark-native-bridge.mjs:93"
+          ]
+        },
+        {
+          "risk": "web-apis",
+          "severity": "medium",
+          "count": 2,
+          "samples": [
+            "tools/benchmark-native-bridge.mjs:13",
+            "tools/source-archive.mjs:31"
+          ]
+        },
+        {
+          "risk": "reflection",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "tools/source-archive.mjs:56"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 140,
+          "samples": [
+            "tools/benchmark-session-history.mjs:10",
+            "tools/benchmark-session-history.mjs:20",
+            "tools/benchmark-session-history.mjs:32"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 30,
+          "samples": [
+            "tools/benchmark-native-bridge.mjs:22",
+            "tools/benchmark-native-bridge.mjs:101",
+            "tools/benchmark-native-bridge.mjs:102"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 11,
+          "samples": [
+            "tools/benchmark-native-bridge.mjs:38",
+            "tools/benchmark-native-bridge.mjs:39",
+            "tools/benchmark-session-history.mjs:28"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 2,
+          "samples": [
+            "tools/benchmark-native-bridge.mjs:85",
+            "tools/source-archive.mjs:163"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "desktop/src/session-history/"
+      ],
+      "workspace_deps": [],
+      "external_deps": [
+        "yazl"
+      ],
+      "direct_tests": 2,
+      "fan_in": 0,
+      "density": 10.5,
+      "priority": 41,
+      "exports": 9,
+      "bridgeable": 9,
+      "notes": [
+        "1 npm dependency not in the crate table: check it by hand.",
+        "Imports `desktop/src/session-history/`: port it first, or port them together.",
+        "2 test files import it directly."
+      ]
+    },
+    {
+      "id": "tools/chatgpt-ui-rescue/browser-companion/",
+      "package": "chatgpt-ui-scheduler-rescue",
+      "files": [
+        "tools/chatgpt-ui-rescue/browser-companion/background.js",
+        "tools/chatgpt-ui-rescue/browser-companion/content.js",
+        "tools/chatgpt-ui-rescue/browser-companion/core.js",
+        "tools/chatgpt-ui-rescue/browser-companion/page.js",
+        "tools/chatgpt-ui-rescue/browser-companion/popup.js"
+      ],
+      "loc": 647,
+      "wave": 0,
+      "readiness": 4,
+      "status": "caution",
+      "bridge": "napi-rs",
+      "platforms": [
+        "browser"
+      ],
+      "risks": [
+        {
+          "risk": "regex-syntax",
+          "severity": "high",
+          "count": 32,
+          "samples": [
+            "tools/chatgpt-ui-rescue/browser-companion/page.js:17",
+            "tools/chatgpt-ui-rescue/browser-companion/page.js:18",
+            "tools/chatgpt-ui-rescue/browser-companion/page.js:27"
+          ]
+        },
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 5,
+          "samples": [
+            "tools/chatgpt-ui-rescue/browser-companion/background.js:5",
+            "tools/chatgpt-ui-rescue/browser-companion/core.js:17",
+            "tools/chatgpt-ui-rescue/browser-companion/page.js:41"
+          ]
+        },
+        {
+          "risk": "date-parsing",
+          "severity": "high",
+          "count": 2,
+          "samples": [
+            "tools/chatgpt-ui-rescue/browser-companion/background.js:117",
+            "tools/chatgpt-ui-rescue/browser-companion/popup.js:13"
+          ]
+        },
+        {
+          "risk": "intl",
+          "severity": "high",
+          "count": 1,
+          "samples": [
+            "tools/chatgpt-ui-rescue/browser-companion/popup.js:13"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 89,
+          "samples": [
+            "tools/chatgpt-ui-rescue/browser-companion/background.js:10",
+            "tools/chatgpt-ui-rescue/browser-companion/background.js:11",
+            "tools/chatgpt-ui-rescue/browser-companion/background.js:18"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 15,
+          "samples": [
+            "tools/chatgpt-ui-rescue/browser-companion/background.js:27",
+            "tools/chatgpt-ui-rescue/browser-companion/background.js:183",
+            "tools/chatgpt-ui-rescue/browser-companion/background.js:188"
+          ]
+        },
+        {
+          "risk": "web-apis",
+          "severity": "medium",
+          "count": 9,
+          "samples": [
+            "tools/chatgpt-ui-rescue/browser-companion/background.js:5",
+            "tools/chatgpt-ui-rescue/browser-companion/background.js:101",
+            "tools/chatgpt-ui-rescue/browser-companion/core.js:14"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 21,
+          "samples": [
+            "tools/chatgpt-ui-rescue/browser-companion/background.js:9",
+            "tools/chatgpt-ui-rescue/browser-companion/background.js:26",
+            "tools/chatgpt-ui-rescue/browser-companion/background.js:33"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 15,
+          "samples": [
+            "tools/chatgpt-ui-rescue/browser-companion/background.js:36",
+            "tools/chatgpt-ui-rescue/browser-companion/background.js:38",
+            "tools/chatgpt-ui-rescue/browser-companion/background.js:42"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 6,
+          "samples": [
+            "tools/chatgpt-ui-rescue/browser-companion/background.js:165",
+            "tools/chatgpt-ui-rescue/browser-companion/page.js:7",
+            "tools/chatgpt-ui-rescue/browser-companion/page.js:124"
+          ]
+        },
+        {
+          "risk": "number-semantics",
+          "severity": "low",
+          "count": 1,
+          "samples": [
+            "tools/chatgpt-ui-rescue/browser-companion/core.js:17"
+          ]
+        }
+      ],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 0,
+      "fan_in": 0,
+      "density": 2.5,
+      "priority": 12,
+      "exports": 0,
+      "bridgeable": 0,
+      "notes": [
+        "Leaf: imports no other unit.",
+        "No tests found: write characterization tests against the original code first."
+      ]
+    },
+    {
+      "id": "tools/chatgpt-ui-rescue/capture-auth.mjs",
+      "package": "chatgpt-ui-scheduler-rescue",
+      "files": [
+        "tools/chatgpt-ui-rescue/capture-auth.mjs"
+      ],
+      "loc": 23,
+      "wave": 0,
+      "readiness": 93,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 7,
+          "samples": [
+            "tools/chatgpt-ui-rescue/capture-auth.mjs:9",
+            "tools/chatgpt-ui-rescue/capture-auth.mjs:10",
+            "tools/chatgpt-ui-rescue/capture-auth.mjs:11"
+          ]
+        }
+      ],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [
+        "playwright"
+      ],
+      "direct_tests": 0,
+      "fan_in": 0,
+      "density": 0.0,
+      "priority": 49,
+      "exports": 0,
+      "bridgeable": 0,
+      "notes": [
+        "Leaf: imports no other unit.",
+        "No tests found: write characterization tests against the original code first."
+      ]
+    },
+    {
+      "id": "tools/chatgpt-ui-rescue/capture-existing-chrome.mjs",
+      "package": "chatgpt-ui-scheduler-rescue",
+      "files": [
+        "tools/chatgpt-ui-rescue/capture-existing-chrome.mjs"
+      ],
+      "loc": 38,
+      "wave": 0,
+      "readiness": 83,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "regex-syntax",
+          "severity": "high",
+          "count": 3,
+          "samples": [
+            "tools/chatgpt-ui-rescue/capture-existing-chrome.mjs:31",
+            "tools/chatgpt-ui-rescue/capture-existing-chrome.mjs:32",
+            "tools/chatgpt-ui-rescue/capture-existing-chrome.mjs:33"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 8,
+          "samples": [
+            "tools/chatgpt-ui-rescue/capture-existing-chrome.mjs:24",
+            "tools/chatgpt-ui-rescue/capture-existing-chrome.mjs:27",
+            "tools/chatgpt-ui-rescue/capture-existing-chrome.mjs:28"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 1,
+          "samples": [
+            "tools/chatgpt-ui-rescue/capture-existing-chrome.mjs:26"
+          ]
+        }
+      ],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [
+        "playwright"
+      ],
+      "direct_tests": 0,
+      "fan_in": 0,
+      "density": 0.0,
+      "priority": 46,
+      "exports": 0,
+      "bridgeable": 0,
+      "notes": [
+        "Leaf: imports no other unit.",
+        "No tests found: write characterization tests against the original code first."
+      ]
+    },
+    {
+      "id": "tools/chatgpt-ui-rescue/cdp-integration-test.mjs",
+      "package": "chatgpt-ui-scheduler-rescue",
+      "files": [
+        "tools/chatgpt-ui-rescue/cdp-integration-test.mjs"
+      ],
+      "loc": 135,
+      "wave": 0,
+      "readiness": 86,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 9,
+          "samples": [
+            "tools/chatgpt-ui-rescue/cdp-integration-test.mjs:77",
+            "tools/chatgpt-ui-rescue/cdp-integration-test.mjs:91",
+            "tools/chatgpt-ui-rescue/cdp-integration-test.mjs:95"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 7,
+          "samples": [
+            "tools/chatgpt-ui-rescue/cdp-integration-test.mjs:94",
+            "tools/chatgpt-ui-rescue/cdp-integration-test.mjs:100",
+            "tools/chatgpt-ui-rescue/cdp-integration-test.mjs:119"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 2,
+          "samples": [
+            "tools/chatgpt-ui-rescue/cdp-integration-test.mjs:92",
+            "tools/chatgpt-ui-rescue/cdp-integration-test.mjs:93"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 1,
+          "samples": [
+            "tools/chatgpt-ui-rescue/cdp-integration-test.mjs:138"
+          ]
+        }
+      ],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [
+        "playwright"
+      ],
+      "direct_tests": 0,
+      "fan_in": 0,
+      "density": 0.7,
+      "priority": 54,
+      "exports": 0,
+      "bridgeable": 0,
+      "notes": [
+        "Leaf: imports no other unit.",
+        "No tests found: write characterization tests against the original code first."
+      ]
+    },
+    {
+      "id": "tools/chatgpt-ui-rescue/companion-tests/",
+      "package": "chatgpt-ui-scheduler-rescue",
+      "files": [
+        "tools/chatgpt-ui-rescue/companion-tests/controller.cjs",
+        "tools/chatgpt-ui-rescue/companion-tests/policy.cjs"
+      ],
+      "loc": 110,
+      "wave": 0,
+      "readiness": 64,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 1,
+          "samples": [
+            "tools/chatgpt-ui-rescue/companion-tests/policy.cjs:28"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 143,
+          "samples": [
+            "tools/chatgpt-ui-rescue/companion-tests/controller.cjs:7",
+            "tools/chatgpt-ui-rescue/companion-tests/controller.cjs:14",
+            "tools/chatgpt-ui-rescue/companion-tests/controller.cjs:15"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 16,
+          "samples": [
+            "tools/chatgpt-ui-rescue/companion-tests/controller.cjs:9",
+            "tools/chatgpt-ui-rescue/companion-tests/controller.cjs:39",
+            "tools/chatgpt-ui-rescue/companion-tests/controller.cjs:51"
+          ]
+        },
+        {
+          "risk": "class-inheritance",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "tools/chatgpt-ui-rescue/companion-tests/controller.cjs:22"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 3,
+          "samples": [
+            "tools/chatgpt-ui-rescue/companion-tests/controller.cjs:17",
+            "tools/chatgpt-ui-rescue/companion-tests/controller.cjs:42",
+            "tools/chatgpt-ui-rescue/companion-tests/controller.cjs:65"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 2,
+          "samples": [
+            "tools/chatgpt-ui-rescue/companion-tests/controller.cjs:6"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 2,
+          "samples": [
+            "tools/chatgpt-ui-rescue/companion-tests/controller.cjs:8",
+            "tools/chatgpt-ui-rescue/companion-tests/controller.cjs:38"
+          ]
+        }
+      ],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 0,
+      "fan_in": 0,
+      "density": 8.2,
+      "priority": 58,
+      "exports": 0,
+      "bridgeable": 0,
+      "notes": [
+        "Leaf: imports no other unit.",
+        "No tests found: write characterization tests against the original code first."
+      ]
+    },
+    {
+      "id": "tools/chatgpt-ui-rescue/local-agent.mjs",
+      "package": "chatgpt-ui-scheduler-rescue",
+      "files": [
+        "tools/chatgpt-ui-rescue/local-agent.mjs"
+      ],
+      "loc": 227,
+      "wave": 0,
+      "readiness": 60,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 3,
+          "samples": [
+            "tools/chatgpt-ui-rescue/local-agent.mjs:180",
+            "tools/chatgpt-ui-rescue/local-agent.mjs:231"
+          ]
+        },
+        {
+          "risk": "regex-syntax",
+          "severity": "high",
+          "count": 1,
+          "samples": [
+            "tools/chatgpt-ui-rescue/local-agent.mjs:89"
+          ]
+        },
+        {
+          "risk": "date-parsing",
+          "severity": "high",
+          "count": 1,
+          "samples": [
+            "tools/chatgpt-ui-rescue/local-agent.mjs:40"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 14,
+          "samples": [
+            "tools/chatgpt-ui-rescue/local-agent.mjs:94",
+            "tools/chatgpt-ui-rescue/local-agent.mjs:98",
+            "tools/chatgpt-ui-rescue/local-agent.mjs:106"
+          ]
+        },
+        {
+          "risk": "web-apis",
+          "severity": "medium",
+          "count": 2,
+          "samples": [
+            "tools/chatgpt-ui-rescue/local-agent.mjs:121",
+            "tools/chatgpt-ui-rescue/local-agent.mjs:129"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 15,
+          "samples": [
+            "tools/chatgpt-ui-rescue/local-agent.mjs:25",
+            "tools/chatgpt-ui-rescue/local-agent.mjs:31",
+            "tools/chatgpt-ui-rescue/local-agent.mjs:46"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 6,
+          "samples": [
+            "tools/chatgpt-ui-rescue/local-agent.mjs:14",
+            "tools/chatgpt-ui-rescue/local-agent.mjs:38",
+            "tools/chatgpt-ui-rescue/local-agent.mjs:96"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 4,
+          "samples": [
+            "tools/chatgpt-ui-rescue/local-agent.mjs:18",
+            "tools/chatgpt-ui-rescue/local-agent.mjs:19",
+            "tools/chatgpt-ui-rescue/local-agent.mjs:25"
+          ]
+        }
+      ],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 0,
+      "fan_in": 0,
+      "density": 2.2,
+      "priority": 44,
+      "exports": 0,
+      "bridgeable": 0,
+      "notes": [
+        "Leaf: imports no other unit.",
+        "No tests found: write characterization tests against the original code first."
+      ]
+    },
+    {
+      "id": "tools/chatgpt-ui-rescue/rescue.mjs",
+      "package": "chatgpt-ui-scheduler-rescue",
+      "files": [
+        "tools/chatgpt-ui-rescue/rescue.mjs"
+      ],
+      "loc": 383,
+      "wave": 0,
+      "readiness": 45,
+      "status": "caution",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "regex-syntax",
+          "severity": "high",
+          "count": 23,
+          "samples": [
+            "tools/chatgpt-ui-rescue/rescue.mjs:79",
+            "tools/chatgpt-ui-rescue/rescue.mjs:80",
+            "tools/chatgpt-ui-rescue/rescue.mjs:81"
+          ]
+        },
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 2,
+          "samples": [
+            "tools/chatgpt-ui-rescue/rescue.mjs:32",
+            "tools/chatgpt-ui-rescue/rescue.mjs:239"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 79,
+          "samples": [
+            "tools/chatgpt-ui-rescue/rescue.mjs:41",
+            "tools/chatgpt-ui-rescue/rescue.mjs:43",
+            "tools/chatgpt-ui-rescue/rescue.mjs:50"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "tools/chatgpt-ui-rescue/rescue.mjs:221"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 7,
+          "samples": [
+            "tools/chatgpt-ui-rescue/rescue.mjs:42",
+            "tools/chatgpt-ui-rescue/rescue.mjs:120",
+            "tools/chatgpt-ui-rescue/rescue.mjs:277"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 2,
+          "samples": [
+            "tools/chatgpt-ui-rescue/rescue.mjs:38",
+            "tools/chatgpt-ui-rescue/rescue.mjs:431"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 2,
+          "samples": [
+            "tools/chatgpt-ui-rescue/rescue.mjs:19",
+            "tools/chatgpt-ui-rescue/rescue.mjs:37"
+          ]
+        }
+      ],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [
+        "playwright"
+      ],
+      "direct_tests": 0,
+      "fan_in": 0,
+      "density": 3.9,
+      "priority": 40,
+      "exports": 0,
+      "bridgeable": 0,
+      "notes": [
+        "Leaf: imports no other unit.",
+        "No tests found: write characterization tests against the original code first."
+      ]
+    },
+    {
+      "id": "tools/computer-link/",
+      "package": "project-constellation-extension",
+      "files": [
+        "tools/computer-link/build-provenance.mjs",
+        "tools/computer-link/build.mjs",
+        "tools/computer-link/run.mjs",
+        "tools/computer-link/verify-import.mjs"
+      ],
+      "loc": 293,
+      "wave": 1,
+      "readiness": 65,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 4,
+          "samples": [
+            "tools/computer-link/build.mjs:11",
+            "tools/computer-link/build.mjs:12",
+            "tools/computer-link/run.mjs:8"
+          ]
+        },
+        {
+          "risk": "regex-syntax",
+          "severity": "high",
+          "count": 1,
+          "samples": [
+            "tools/computer-link/build.mjs:75"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 69,
+          "samples": [
+            "tools/computer-link/build-provenance.mjs:10",
+            "tools/computer-link/build-provenance.mjs:11",
+            "tools/computer-link/build-provenance.mjs:19"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 5,
+          "samples": [
+            "tools/computer-link/build-provenance.mjs:18",
+            "tools/computer-link/build.mjs:15",
+            "tools/computer-link/build.mjs:67"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 40,
+          "samples": [
+            "tools/computer-link/build-provenance.mjs:24",
+            "tools/computer-link/build.mjs:14",
+            "tools/computer-link/build.mjs:16"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 11,
+          "samples": [
+            "tools/computer-link/build-provenance.mjs:22",
+            "tools/computer-link/build-provenance.mjs:27",
+            "tools/computer-link/build.mjs:70"
+          ]
+        }
+      ],
+      "internal_deps": [
+        "desktop/src/computer-link.mjs"
+      ],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 1,
+      "fan_in": 0,
+      "density": 5.5,
+      "priority": 68,
+      "exports": 1,
+      "bridgeable": 1,
+      "notes": [
+        "Imports `desktop/src/computer-link.mjs`: port it first, or port them together.",
+        "1 test file imports it directly."
+      ]
+    },
+    {
+      "id": "tools/session-history/adapters/",
+      "package": "constellation-session-history-vendor-tools",
+      "files": [
+        "tools/session-history/adapters/path-policy.ts",
+        "tools/session-history/adapters/scoped-fs-promises.ts",
+        "tools/session-history/adapters/scoped-fs.ts",
+        "tools/session-history/adapters/wsl-watch.ts"
+      ],
+      "loc": 85,
+      "wave": 0,
+      "readiness": 63,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 1,
+          "samples": [
+            "tools/session-history/adapters/path-policy.ts:13"
+          ]
+        },
+        {
+          "risk": "regex-syntax",
+          "severity": "high",
+          "count": 1,
+          "samples": [
+            "tools/session-history/adapters/path-policy.ts:13"
+          ]
+        },
+        {
+          "risk": "dynamic-typing",
+          "severity": "medium",
+          "count": 46,
+          "samples": [
+            "tools/session-history/adapters/path-policy.ts:5",
+            "tools/session-history/adapters/path-policy.ts:12",
+            "tools/session-history/adapters/path-policy.ts:29"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 8,
+          "samples": [
+            "tools/session-history/adapters/scoped-fs-promises.ts:6",
+            "tools/session-history/adapters/scoped-fs-promises.ts:7",
+            "tools/session-history/adapters/scoped-fs-promises.ts:8"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 2,
+          "samples": [
+            "tools/session-history/adapters/wsl-watch.ts:6",
+            "tools/session-history/adapters/wsl-watch.ts:17"
+          ]
+        },
+        {
+          "risk": "callbacks",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "tools/session-history/adapters/wsl-watch.ts:6"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 15,
+          "samples": [
+            "tools/session-history/adapters/path-policy.ts:5",
+            "tools/session-history/adapters/path-policy.ts:9",
+            "tools/session-history/adapters/path-policy.ts:12"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 1,
+          "samples": [
+            "tools/session-history/adapters/path-policy.ts:39"
+          ]
+        }
+      ],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 0,
+      "fan_in": 0,
+      "density": 3.5,
+      "priority": 48,
+      "exports": 19,
+      "bridgeable": 19,
+      "notes": [
+        "Leaf: imports no other unit.",
+        "No tests found: write characterization tests against the original code first."
+      ]
+    },
+    {
+      "id": "tools/session-history/build.mjs",
+      "package": "constellation-session-history-vendor-tools",
+      "files": [
+        "tools/session-history/build.mjs"
+      ],
+      "loc": 48,
+      "wave": 0,
+      "readiness": 61,
+      "status": "blocked",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "string-offsets",
+          "severity": "high",
+          "count": 3,
+          "samples": [
+            "tools/session-history/build.mjs:8",
+            "tools/session-history/build.mjs:21",
+            "tools/session-history/build.mjs:22"
+          ]
+        },
+        {
+          "risk": "intl",
+          "severity": "high",
+          "count": 2,
+          "samples": [
+            "tools/session-history/build.mjs:46"
+          ]
+        },
+        {
+          "risk": "dynamic-code",
+          "severity": "high",
+          "count": 1,
+          "samples": [
+            "tools/session-history/build.mjs:15"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 28,
+          "samples": [
+            "tools/session-history/build.mjs:15",
+            "tools/session-history/build.mjs:24",
+            "tools/session-history/build.mjs:25"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 3,
+          "samples": [
+            "tools/session-history/build.mjs:38",
+            "tools/session-history/build.mjs:43",
+            "tools/session-history/build.mjs:46"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 14,
+          "samples": [
+            "tools/session-history/build.mjs:24",
+            "tools/session-history/build.mjs:25",
+            "tools/session-history/build.mjs:26"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 3,
+          "samples": [
+            "tools/session-history/build.mjs:13",
+            "tools/session-history/build.mjs:14",
+            "tools/session-history/build.mjs:18"
+          ]
+        }
+      ],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 0,
+      "fan_in": 0,
+      "density": 14.6,
+      "priority": 62,
+      "exports": 0,
+      "bridgeable": 0,
+      "notes": [
+        "Uses dynamic code (eval, new Function or computed imports).",
+        "Leaf: imports no other unit.",
+        "No tests found: write characterization tests against the original code first."
+      ]
+    },
+    {
+      "id": "tools/session-history/fixtures-entry.ts",
+      "package": "constellation-session-history-vendor-tools",
+      "files": [
+        "tools/session-history/fixtures-entry.ts"
+      ],
+      "loc": 2,
+      "wave": 0,
+      "readiness": 96,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [],
+      "risks": [],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [
+        "orca-source"
+      ],
+      "direct_tests": 0,
+      "fan_in": 0,
+      "density": 0.0,
+      "priority": 48,
+      "exports": 0,
+      "bridgeable": 0,
+      "notes": [
+        "1 npm dependency not in the crate table: check it by hand.",
+        "Leaf: imports no other unit.",
+        "No tests found: write characterization tests against the original code first."
+      ]
+    },
+    {
+      "id": "tools/session-history/guest-reader-entry.ts",
+      "package": "constellation-session-history-vendor-tools",
+      "files": [
+        "tools/session-history/guest-reader-entry.ts"
+      ],
+      "loc": 1,
+      "wave": 0,
+      "readiness": 96,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [],
+      "risks": [],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [
+        "orca-source"
+      ],
+      "direct_tests": 0,
+      "fan_in": 0,
+      "density": 0.0,
+      "priority": 48,
+      "exports": 0,
+      "bridgeable": 0,
+      "notes": [
+        "1 npm dependency not in the crate table: check it by hand.",
+        "Leaf: imports no other unit.",
+        "No tests found: write characterization tests against the original code first."
+      ]
+    },
+    {
+      "id": "tools/session-history/reader-entry.ts",
+      "package": "constellation-session-history-vendor-tools",
+      "files": [
+        "tools/session-history/reader-entry.ts"
+      ],
+      "loc": 4,
+      "wave": 0,
+      "readiness": 92,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 2,
+          "samples": [
+            "tools/session-history/reader-entry.ts:4"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 2,
+          "samples": [
+            "tools/session-history/reader-entry.ts:3",
+            "tools/session-history/reader-entry.ts:4"
+          ]
+        }
+      ],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [
+        "orca-source"
+      ],
+      "direct_tests": 0,
+      "fan_in": 0,
+      "density": 0.0,
+      "priority": 46,
+      "exports": 0,
+      "bridgeable": 0,
+      "notes": [
+        "1 npm dependency not in the crate table: check it by hand.",
+        "Leaf: imports no other unit.",
+        "No tests found: write characterization tests against the original code first."
+      ]
+    },
+    {
+      "id": "tools/session-history/upstream-exports.ts",
+      "package": "constellation-session-history-vendor-tools",
+      "files": [
+        "tools/session-history/upstream-exports.ts"
+      ],
+      "loc": 23,
+      "wave": 0,
+      "readiness": 95,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [],
+      "risks": [],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [
+        "orca-source"
+      ],
+      "direct_tests": 0,
+      "fan_in": 0,
+      "density": 0.0,
+      "priority": 51,
+      "exports": 0,
+      "bridgeable": 0,
+      "notes": [
+        "1 npm dependency not in the crate table: check it by hand.",
+        "Leaf: imports no other unit.",
+        "No tests found: write characterization tests against the original code first."
+      ]
+    },
+    {
+      "id": "tools/session-history/wsl-filesystem-entry.ts",
+      "package": "constellation-session-history-vendor-tools",
+      "files": [
+        "tools/session-history/wsl-filesystem-entry.ts"
+      ],
+      "loc": 1,
+      "wave": 0,
+      "readiness": 96,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [],
+      "risks": [],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [
+        "orca-source"
+      ],
+      "direct_tests": 0,
+      "fan_in": 0,
+      "density": 0.0,
+      "priority": 48,
+      "exports": 0,
+      "bridgeable": 0,
+      "notes": [
+        "1 npm dependency not in the crate table: check it by hand.",
+        "Leaf: imports no other unit.",
+        "No tests found: write characterization tests against the original code first."
+      ]
+    },
+    {
+      "id": "watchdog/",
+      "package": "project-constellation-extension",
+      "files": [
+        "watchdog/external_scheduler_recovery.mjs"
+      ],
+      "loc": 232,
+      "wave": 0,
+      "readiness": 68,
+      "status": "ready",
+      "bridge": "napi-rs",
+      "platforms": [
+        "node"
+      ],
+      "risks": [
+        {
+          "risk": "date-parsing",
+          "severity": "high",
+          "count": 6,
+          "samples": [
+            "watchdog/external_scheduler_recovery.mjs:40",
+            "watchdog/external_scheduler_recovery.mjs:41",
+            "watchdog/external_scheduler_recovery.mjs:43"
+          ]
+        },
+        {
+          "risk": "regex-syntax",
+          "severity": "high",
+          "count": 2,
+          "samples": [
+            "watchdog/external_scheduler_recovery.mjs:23",
+            "watchdog/external_scheduler_recovery.mjs:24"
+          ]
+        },
+        {
+          "risk": "async",
+          "severity": "medium",
+          "count": 31,
+          "samples": [
+            "watchdog/external_scheduler_recovery.mjs:80",
+            "watchdog/external_scheduler_recovery.mjs:81",
+            "watchdog/external_scheduler_recovery.mjs:91"
+          ]
+        },
+        {
+          "risk": "ordered-collections",
+          "severity": "medium",
+          "count": 1,
+          "samples": [
+            "watchdog/external_scheduler_recovery.mjs:7"
+          ]
+        },
+        {
+          "risk": "exceptions",
+          "severity": "low",
+          "count": 14,
+          "samples": [
+            "watchdog/external_scheduler_recovery.mjs:13",
+            "watchdog/external_scheduler_recovery.mjs:34",
+            "watchdog/external_scheduler_recovery.mjs:112"
+          ]
+        },
+        {
+          "risk": "json",
+          "severity": "low",
+          "count": 3,
+          "samples": [
+            "watchdog/external_scheduler_recovery.mjs:34",
+            "watchdog/external_scheduler_recovery.mjs:76",
+            "watchdog/external_scheduler_recovery.mjs:182"
+          ]
+        },
+        {
+          "risk": "clock-and-random",
+          "severity": "low",
+          "count": 2,
+          "samples": [
+            "watchdog/external_scheduler_recovery.mjs:31",
+            "watchdog/external_scheduler_recovery.mjs:95"
+          ]
+        }
+      ],
+      "internal_deps": [],
+      "workspace_deps": [],
+      "external_deps": [],
+      "direct_tests": 1,
+      "fan_in": 0,
+      "density": 2.2,
+      "priority": 64,
+      "exports": 5,
+      "bridgeable": 5,
+      "notes": [
+        "Leaf: imports no other unit.",
+        "1 test file imports it directly."
+      ]
+    }
+  ],
+  "start_here": [
+    "pc-bridge/src/process-tree.mjs",
+    "desktop/src/indexed-jsonl.mjs",
+    "desktop/src/computer-use.mjs",
+    "desktop/src/server.mjs",
+    "desktop/src/tool-definitions.mjs",
+    "desktop/src/runtime-feature-proof.mjs",
+    "desktop/src/pty-process.mjs",
+    "tools/computer-link/",
+    "desktop/src/computer-link.mjs",
+    "desktop/src/update-service.mjs"
+  ],
+  "dependencies": [
+    {
+      "name": "orca-source",
+      "used_by": 5,
+      "crates": null,
+      "fit": "unknown",
+      "note": ""
+    },
+    {
+      "name": "electron",
+      "used_by": 1,
+      "crates": null,
+      "fit": "unknown",
+      "note": ""
+    },
+    {
+      "name": "node-pty",
+      "used_by": 1,
+      "crates": null,
+      "fit": "unknown",
+      "note": ""
+    },
+    {
+      "name": "yazl",
+      "used_by": 1,
+      "crates": null,
+      "fit": "unknown",
+      "note": ""
+    },
+    {
+      "name": "playwright",
+      "used_by": 5,
+      "crates": "chromiumoxide",
+      "fit": "partial",
+      "note": "drives Chrome over CDP; the page API differs"
+    }
+  ]
+}

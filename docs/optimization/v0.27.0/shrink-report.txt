@@ -1,0 +1,2 @@
+›‹ shrink-anything v0.1.1
+✗ nothing has been cut yet: run shrink-anything cut -- <your test command> first

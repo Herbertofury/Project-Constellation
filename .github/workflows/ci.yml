@@ -77,6 +77,7 @@ jobs:
           # Use an isolated display, never the owner's active desktop.
           xvfb-run --auto-servernum env PROJECT_CONSTELLATION_HEADFUL=1 npm run verify
       - name: Desktop portable-runtime tests (non-native Windows paths)
+        if: ${{ !cancelled() && env.PC_SOURCE_ROOT != '' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -85,9 +86,23 @@ jobs:
           test -x "$CHROME_PATH"
           echo "desktop_chromium=$CHROME_PATH"
           cd "$PC_SOURCE_ROOT/desktop"
-          npm install --no-audit --no-fund
+          npm ci --no-audit --no-fund
           npm run check
           npm test
+          # The browser gate verifies an actual native MCP status exchange.
+          # Build the same host payload that the production resolver locates.
+          rustup toolchain install 1.100.1 --profile minimal
+          RUSTUP_TOOLCHAIN=1.100.1 node ../tools/computer-link/build.mjs
+          CHROMIUM_PATH="$CHROME_PATH" python tests/ui-regression.py
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: constellation-desktop-ui-evidence
+          path: |
+            desktop/test-results/
+            pc-source/desktop/test-results/
+          if-no-files-found: warn
+          retention-days: 14
       - name: Measure complete dashboard workloads
         shell: bash
         run: |
@@ -113,5 +128,6 @@ jobs:
           name: linux-smoke-evidence
           path: |
             logs/smoke/
+            desktop/test-results/
             pc-source/logs/smoke/
           if-no-files-found: ignore

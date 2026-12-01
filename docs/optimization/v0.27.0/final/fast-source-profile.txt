@@ -1,0 +1,221 @@
+{
+  "app_output": ".fast/app.log",
+  "command": [
+    "node",
+    "tools/source-archive.mjs",
+    ".",
+    "HEAD",
+    "build/complete-source.zip"
+  ],
+  "hotspots": [
+    {
+      "blockers": [
+        "lives in the entry script, which runs on import: put its main code under if (import.meta.main) (or require.main === module)",
+        "async",
+        "does I/O: fs, os.tmpdir",
+        "not deterministic: new Date"
+      ],
+      "calls": 0,
+      "covered_by": null,
+      "cumtime": 0.464252,
+      "file": "tools/source-archive.mjs",
+      "id": "tools/source-archive.mjs:writeExactGitSourceZip",
+      "line": 215,
+      "portable": false,
+      "self_share": 0.0004142230652284724,
+      "share": 0.5155600173684953,
+      "tottime": 0.000373,
+      "warnings": [
+        "calls run, sha256, parseTree, they get ported together with it",
+        "destructures its parameters",
+        "no TypeScript types, types are inferred from recorded calls"
+      ],
+      "why_not": "lives in the entry script, which runs on import: put its main code under if (import.meta.main) (or require.main === module)",
+      "worth_porting": false
+    },
+    {
+      "blockers": [
+        "lives in the entry script, which runs on import: put its main code under if (import.meta.main) (or require.main === module)",
+        "does I/O: child_process.spawnSync"
+      ],
+      "calls": 0,
+      "covered_by": null,
+      "cumtime": 0.426276,
+      "file": "tools/source-archive.mjs",
+      "id": "tools/source-archive.mjs:run",
+      "line": 10,
+      "portable": false,
+      "self_share": 0.0003487025267606979,
+      "share": 0.4733870009472715,
+      "tottime": 0.000314,
+      "warnings": [
+        "no TypeScript types, types are inferred from recorded calls"
+      ],
+      "why_not": "lives in the entry script, which runs on import: put its main code under if (import.meta.main) (or require.main === module)",
+      "worth_porting": false
+    },
+    {
+      "blockers": [
+        "lives in the entry script, which runs on import: put its main code under if (import.meta.main) (or require.main === module)",
+        "async",
+        "does I/O: fs, process, import("
+      ],
+      "calls": 0,
+      "covered_by": null,
+      "cumtime": 0.410062,
+      "file": "tools/source-archive.mjs",
+      "id": "tools/source-archive.mjs:zipExact",
+      "line": 143,
+      "portable": false,
+      "self_share": 0.0,
+      "share": 0.4553810685622462,
+      "tottime": 0.0,
+      "warnings": [
+        "calls run, they get ported together with it",
+        "no TypeScript types, types are inferred from recorded calls"
+      ],
+      "why_not": "lives in the entry script, which runs on import: put its main code under if (import.meta.main) (or require.main === module)",
+      "worth_porting": false
+    },
+    {
+      "blockers": [
+        "lives in the entry script, which runs on import: put its main code under if (import.meta.main) (or require.main === module)",
+        "method or nested function (top-level functions and static methods only for now)",
+        "async",
+        "uses this"
+      ],
+      "calls": 0,
+      "covered_by": null,
+      "cumtime": 0.093806,
+      "file": "tools/source-archive.mjs",
+      "id": "tools/source-archive.mjs:body",
+      "line": 78,
+      "portable": false,
+      "self_share": 0.00028762405869751836,
+      "share": 0.10417321409335678,
+      "tottime": 0.000259,
+      "warnings": [
+        "no TypeScript types, types are inferred from recorded calls"
+      ],
+      "why_not": "lives in the entry script, which runs on import: put its main code under if (import.meta.main) (or require.main === module)",
+      "worth_porting": false
+    },
+    {
+      "blockers": [
+        "lives in the entry script, which runs on import: put its main code under if (import.meta.main) (or require.main === module)",
+        "async",
+        "does I/O: fs, setTimeout"
+      ],
+      "calls": 0,
+      "covered_by": null,
+      "cumtime": 0.067361,
+      "file": "tools/source-archive.mjs",
+      "id": "tools/source-archive.mjs:stageGitObjects",
+      "line": 91,
+      "portable": false,
+      "self_share": 0.008312224244598165,
+      "share": 0.07480557613097889,
+      "tottime": 0.007485,
+      "warnings": [
+        "no TypeScript types, types are inferred from recorded calls"
+      ],
+      "why_not": "lives in the entry script, which runs on import: put its main code under if (import.meta.main) (or require.main === module)",
+      "worth_porting": false
+    },
+    {
+      "blockers": [
+        "lives in the entry script, which runs on import: put its main code under if (import.meta.main) (or require.main === module)",
+        "does I/O: process"
+      ],
+      "calls": 0,
+      "covered_by": null,
+      "cumtime": 0.016216,
+      "file": "tools/source-archive.mjs",
+      "id": "tools/source-archive.mjs:parseTree",
+      "line": 30,
+      "portable": false,
+      "self_share": 0.0007062891943305855,
+      "share": 0.018008153420227636,
+      "tottime": 0.000636,
+      "warnings": [
+        "no TypeScript types, types are inferred from recorded calls"
+      ],
+      "why_not": "lives in the entry script, which runs on import: put its main code under if (import.meta.main) (or require.main === module)",
+      "worth_porting": false
+    },
+    {
+      "blockers": [
+        "lives in the entry script, which runs on import: put its main code under if (import.meta.main) (or require.main === module)",
+        "does I/O: fs"
+      ],
+      "calls": 0,
+      "covered_by": null,
+      "cumtime": 0.011335,
+      "file": "tools/source-archive.mjs",
+      "id": "tools/source-archive.mjs:sha256",
+      "line": 20,
+      "portable": false,
+      "self_share": 0.0,
+      "share": 0.012587717009020734,
+      "tottime": 0.0,
+      "warnings": [
+        "no TypeScript types, types are inferred from recorded calls"
+      ],
+      "why_not": "lives in the entry script, which runs on import: put its main code under if (import.meta.main) (or require.main === module)",
+      "worth_porting": false
+    },
+    {
+      "blockers": [
+        "lives in the entry script, which runs on import: put its main code under if (import.meta.main) (or require.main === module)",
+        "method or nested function (top-level functions and static methods only for now)",
+        "async",
+        "uses this"
+      ],
+      "calls": 0,
+      "covered_by": null,
+      "cumtime": 0.007018,
+      "file": "tools/source-archive.mjs",
+      "id": "tools/source-archive.mjs:header",
+      "line": 65,
+      "portable": false,
+      "self_share": 0.0015358458423886789,
+      "share": 0.007793612524861713,
+      "tottime": 0.001383,
+      "warnings": [
+        "no TypeScript types, types are inferred from recorded calls"
+      ],
+      "why_not": "lives in the entry script, which runs on import: put its main code under if (import.meta.main) (or require.main === module)",
+      "worth_porting": false
+    },
+    {
+      "blockers": [
+        "lives in the entry script, which runs on import: put its main code under if (import.meta.main) (or require.main === module)",
+        "method or nested function (top-level functions and static methods only for now)",
+        "async",
+        "uses this"
+      ],
+      "calls": 0,
+      "covered_by": null,
+      "cumtime": 0.002775,
+      "file": "tools/source-archive.mjs",
+      "id": "tools/source-archive.mjs:fill",
+      "line": 57,
+      "portable": false,
+      "self_share": 0.001915642861981541,
+      "share": 0.0030816863431876967,
+      "tottime": 0.001725,
+      "warnings": [
+        "no TypeScript types, types are inferred from recorded calls"
+      ],
+      "why_not": "lives in the entry script, which runs on import: put its main code under if (import.meta.main) (or require.main === module)",
+      "worth_porting": false
+    }
+  ],
+  "notes": [
+    "only 1.4% of the run is in your own named functions; the rest went to node:internal 59%, V8 / native 16%, top-level / anonymous code 2%",
+    "this profiler samples the stack instead of counting calls, so there are no call counts"
+  ],
+  "profiler_overhead": 1.227010478923291,
+  "unprofiled_seconds": 0.733882078,
+  "wall_seconds": 0.900481
+}

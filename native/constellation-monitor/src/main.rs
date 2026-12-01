@@ -1,4 +1,4 @@
-use constellation_monitor::{broker, install, platform};
+use constellation_monitor::{activity, broker, install, platform};
 use serde_json::json;
 use std::io::{self, IsTerminal};
 
@@ -52,6 +52,58 @@ fn run() -> io::Result<()> {
             );
             Ok(())
         }
+        "taskbar" => {
+            let mut patch = serde_json::Map::new();
+            for (flag, key) in [
+                ("--enabled", "enabled"),
+                ("--tray", "tray"),
+                ("--private", "private"),
+            ] {
+                if let Some(value) = option(flag)? {
+                    patch.insert(
+                        key.into(),
+                        json!(match value {
+                            "true" => true,
+                            "false" => false,
+                            _ =>
+                                return Err(io::Error::other(format!(
+                                    "{flag} requires true or false"
+                                ))),
+                        }),
+                    );
+                }
+            }
+            let response = match broker::admin_value(
+                &directory,
+                &json!({"v":1,"op":"taskbar","settings":patch}),
+            ) {
+                Ok(response) => response,
+                Err(error)
+                    if matches!(
+                        error.kind(),
+                        io::ErrorKind::NotFound | io::ErrorKind::ConnectionRefused
+                    ) =>
+                {
+                    let settings = activity::Settings::load(&directory)?
+                        .patch(&json!(patch))
+                        .map_err(io::Error::other)?;
+                    if !patch.is_empty() {
+                        settings.save(&directory)?;
+                    }
+                    json!({"v":1,"ok":true,"kind":"taskbar","data":{"settings":settings.json(),"available":cfg!(windows),"hub":"not running; applied on next browser connection"}})
+                }
+                Err(error) => return Err(error),
+            };
+            if response["ok"] != true {
+                return Err(io::Error::other(
+                    response["error"]["message"]
+                        .as_str()
+                        .unwrap_or("taskbar operation failed"),
+                ));
+            }
+            println!("{}", serde_json::to_string_pretty(&response)?);
+            Ok(())
+        }
         "stop" => {
             println!("{}", broker::admin_request(&directory, "shutdown")?);
             Ok(())
@@ -76,7 +128,7 @@ fn run() -> io::Result<()> {
         }
         "" | "help" | "--help" => {
             println!(
-                "Project Constellation companion\n\nCommands:\n  install [--browser all|chrome|edge|opera_gx|firefox|chromium] [--dry-run]\n  manifest [--browser NAME]\n  doctor\n  discover\n  snapshot\n  stop\n  daemon\n  native\n\nOptions:\n  --data-dir PATH       Portable data directory (default beside the executable)\n  --chromium-id ID      Explicit allowed Chromium extension ID for install\n  --firefox-id ID       Explicit allowed Firefox extension ID for install\n\nRegistering the host never installs browser sensors or grants website permissions.\nRun install again after moving the portable folder. No administrator access required."
+                "Project Constellation companion\n\nCommands:\n  install [--browser all|chrome|edge|opera_gx|firefox|chromium] [--dry-run]\n  manifest [--browser NAME]\n  doctor\n  discover\n  snapshot\n  taskbar [--enabled true|false] [--tray true|false] [--private true|false]\n  stop\n  daemon\n  native\n\nOptions:\n  --data-dir PATH       Portable data directory (default beside the executable)\n  --chromium-id ID      Explicit allowed Chromium extension ID for install\n  --firefox-id ID       Explicit allowed Firefox extension ID for install\n\nRegistering the host never installs browser sensors or grants website permissions.\nRun install again after moving the portable folder. No administrator access required."
             );
             Ok(())
         }

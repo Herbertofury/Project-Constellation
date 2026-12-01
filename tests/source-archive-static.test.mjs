@@ -7,12 +7,15 @@ const ciWorkflow=fs.readFileSync(new URL('../.github/workflows/ci.yml',import.me
 const windowsWorkflow=fs.readFileSync(new URL('../.github/workflows/windows-runtime.yml',import.meta.url),'utf8');
 const releaseWorkflow=fs.readFileSync(new URL('../.github/workflows/release.yml',import.meta.url),'utf8');
 assert.match(sourceArchive,/git', \['ls-tree', '-r', '-z'/);
-assert.match(sourceArchive,/git', \['cat-file', 'blob'/);
+assert.match(sourceArchive,/git', \['cat-file', '--batch'/);
+assert.doesNotMatch(sourceArchive,/git', \['cat-file', 'blob'/,'committed blobs must share one bounded batch process');
 assert.match(sourceArchive,/Unsupported git file mode/);
 assert.match(sourceArchive,/zip', \['-X', '-q', target, '-@'/);
-assert.match(sourceArchive,/export function writeDirectoryFilesZip/);
-assert.match(sourceArchive,/tar\.exe', \['-a', '-c', '-f', target, '-T', '-'/);
+assert.match(sourceArchive,/export async function writeDirectoryFilesZip/);
+assert.equal(JSON.parse(fs.readFileSync(new URL('../package.json',import.meta.url),'utf8')).devDependencies.yazl,'3.3.1','the portable ZIP writer is an exact reviewed pin');
+assert.match(packager,/await writeDirectoryFilesZip\(/,'directory ZIPs must be complete before receipt hashing');
 assert.match(packager,/writeExactGitSourceZip/);
+assert.match(packager,/await writeExactGitSourceZip\(/,'the release receipt must wait for the complete source archive');
 assert.match(packager,/writeDirectoryFilesZip/);
 assert.doesNotMatch(packager,/Compress-Archive/);
 assert.doesNotMatch(packager,/\['-X','-q','-r'/);

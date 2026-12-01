@@ -2,20 +2,27 @@
 
 ## Bootstrap
 
+Use Node.js 24 or newer and Python 3.11 or newer. The release workflow pins its
+exact Node, Python, browser and Rust toolchains separately.
+
 ```powershell
 py -3 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
-.\.venv\Scripts\python.exe -m playwright install chromium
+.\.venv\Scripts\python.exe -m playwright install chromium firefox
+npm ci --no-audit --no-fund
 npm run verify
 ```
 
-There are no runtime npm dependencies. The extension is plain JavaScript/CSS/HTML so the browser receives reviewable source.
+The browser extension is plain JavaScript/CSS/HTML and ships reviewable source.
+Root build and test tooling uses the committed npm lockfile. The Desktop package
+has its own lockfile and runtime dependencies; run `npm ci` inside `desktop/`
+before its checks or development launch.
 
 ## Commands
 
 | Command | Purpose |
 | --- | --- |
-| `npm test` | 52 deterministic regression command entries |
+| `npm test` | Deterministic regression suites, including real Git archive round trips |
 | `npm run validate` | Manifest, safety, UI ownership, and message contracts |
 | `npm run build:dev` | Development unpacked build without fake OAuth |
 | `npm run test:smoke` | All cross-platform browser/service-worker workflows |

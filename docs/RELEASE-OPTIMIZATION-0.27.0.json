@@ -1,0 +1,103 @@
+{
+  "schema": "constellation-release-optimization-v1",
+  "version": "0.27.0",
+  "status": "final-code-assessment-complete-hosted-release-gates-pending",
+  "sourceCheckpoint": "0f9876fc21d8177d15aa27ccc748f2d720afae07",
+  "sourceTree": "0b307f9342e1f52aa3994f6198653e61e1de7081",
+  "scope": "Complete immutable Git source packaging and 500-session/5,000-message indexing plus complete query pagination and persistent restart. Synthetic inputs only; no test suite substituted for the profiled application workload.",
+  "retainedImprovement": {
+    "path": "docs/SOURCE-PACKAGING-PERFORMANCE-0.27.0.json",
+    "algorithm": "One verified streaming git cat-file batch replaces per-object subprocess launches; streamed final checksum.",
+    "medianSpeedup": 5.059103318949873,
+    "parity": "14 matched whole-source ZIPs have identical SHA-256, file count and bytes.",
+    "independentReview": "A separate native/compatibility engineer reran real Git/fault tests, rehashed source and recomputed all pairs; no preservation blocker found."
+  },
+  "tools": {
+    "fast": {
+      "version": "0.9.1",
+      "commit": "c3e3dc5b5530ae158509b1208bafce6bc8d97643",
+      "executableSha256": "2a33ff6946abbff0ca1c54acff77e8fbe35130758c40baf76bd5c3fc158449b2",
+      "assessment": "Doctor and initial profiles passed; final checkpoint rechecked complete archive and complete 500-session/5000-message workload with verified application stdout and all query/inventory hashes. Static portable flags were reviewed against actual stateful/I/O boundaries; no forced port.",
+      "sessionCandidateReview": [
+        {
+          "function": "traceSessionSearch",
+          "decision": "Keep callback/trace transaction boundary; inclusive time is the executed SQLite work, not pure tracing computation."
+        },
+        {
+          "function": "consumeClaudeSessionLine",
+          "decision": "Keep released parser parity: mutates shared parse state and invokes downstream message/index writers; native JSON/SQLite and I/O dominate its inclusive samples."
+        },
+        {
+          "function": "worker.search / insertSearchMessage",
+          "decision": "Keep owner worker/store/SQL boundary. These are stateful database operations, despite heuristic portable labels."
+        },
+        {
+          "function": "canonical / assertAllowedPath",
+          "decision": "Realpath, permission and symlink checks are I/O and security semantics; do not cache away revalidation or wrap each syscall in a new ABI."
+        }
+      ]
+    },
+    "rustAnything": {
+      "version": "5.0.2",
+      "commit": "e0c1894b8c890f36701f459764cb808bfca9e534",
+      "executableSha256": "479032a6c0c9a2a4962a73ee1726f72ad4dd82e4b4bd6ca6dbc22c7b71716b0a",
+      "assessment": "Initial doctor qualifications retained. Final complete archive and session profiles plus repository analysis passed; native zip/Git waits dominate packaging. Keep the independently verified batching improvement and existing Rust native paths. No extra ABI bridge is justified by these profiles.",
+      "doctorExit": 1,
+      "doctorQualification": "Cargo, Node, Python, C compiler and the actual Rust Anything MCP binary passed. Doctor flags optional languages and absent global Codex/MCP installation. CLI assessment needs no global agent configuration; no host settings were changed.",
+      "planReview": "The static plan ranks indexed-jsonl, server, tool definitions and process boundaries. Static readiness is not measured payoff: changed scope includes browser/Node APIs, managed subprocesses, database workers and vendor state machines. Retain interfaces and the measured batch improvement; no forced migration or fabricated port/diff/gate result."
+    },
+    "shrink": {
+      "version": "0.1.1",
+      "commit": "6b00194eb09b696e7d863bda1cf00bbe5997a5f1",
+      "executableSha256": "a9f4607fc8c3f001e6877bc13b71ebc3ef07a557e1bafc7c63a5d7a48f4e3a55",
+      "assessment": "Doctor and initial assessments passed. Final full scan, source ZIP/desktop-source weight and real npm-test verification passed. No cuts were applied; dynamic/public provider entrypoints, tests, source and licenses remain intact. Desktop-source weight excludes installed Electron/runtime dependency weight.",
+      "reportExit": 1,
+      "reportQualification": "The actual report command requires a cut baseline. Its explicit no-cuts error is preserved; no fabricated before/after deletion report."
+    },
+    "googleMigrateToRust": {
+      "version": "1.0.0",
+      "commit": "10c799ee69bcdb10b82836403d1531bfcc3d9d24",
+      "assessment": "Reviewed full skill. No viable supported legacy numerical/compute migration boundary in this change: native Activity Center/setup already Rust; SQLite and compression already compiled; browser/Electron/WSL bindings are platform APIs and I/O. New ABI ports, SIMD and PGO are inapplicable to the retained launch-batching gain."
+    }
+  },
+  "rawEvidence": "docs/optimization/v0.27.0/",
+  "noRemoval": true,
+  "noPrewarming": true,
+  "noInventorySampling": true,
+  "limitations": [
+    "Profilers run on Linux Node24; Windows and packaged Electron runtime are separate required gates.",
+    "Application timing includes complete worker/index readiness; fixture generation is outside the indexing timer.",
+    "Seven paired packaging samples are not a population-tail estimate.",
+    "Trusted Git process stalls rely on outer job timeout; stream parsing and cleanup are bounded.",
+    "Final code assessment is complete; matching hosted Windows/browser/package gates and actual publication remain required."
+  ],
+  "finalRecheck": {
+    "evidence": "docs/optimization/v0.27.0/final/",
+    "commands": 9,
+    "allExitZero": true,
+    "sourceAndToolHashes": "source.json",
+    "completeWorkloads": "workload-verification.json",
+    "shrinkVerify": "Actual npm test passed; Shrink reports 153 tests. This is not a count of every assertion across the project."
+  },
+  "noPrewarmingQualification": "No application index/cache prewarming. Fast calibration repeats are profiler-owned; OS filesystem cache is uncontrolled. The seven paired benchmark has its own complete protocol and is distinct from profiler timings.",
+  "sourceIdentityQualification": "The profiled checkpoint contains the current runtime and packaging logic. Later edits are limited to public diagnostic redaction and the bounded UI test harness; runtime source, test assertions and timeouts are unchanged. Hosted release gates validate the exact final commit.",
+  "publicDiagnosticEvidence": {
+    "redacted": true,
+    "manifest": "docs/optimization/v0.27.0/PUBLICATION-REDACTIONS.json",
+    "removed": [
+      "Local workspace, tool and home paths",
+      "Derived local host IDs",
+      "Synthetic source-root settings",
+      "Reconciliation clock epochs",
+      "Unrelated agent-installation diagnostics"
+    ],
+    "preserved": [
+      "All measured timings/counts",
+      "Every query/inventory/archive hash",
+      "Exact source/tool pins",
+      "Original raw digests",
+      "Original diagnostics retained separately"
+    ]
+  },
+  "noRemovalQualification": "No product source or feature cuts. Public diagnostic copies omit local identifiers; the original diagnostic bytes are retained separately."
+}

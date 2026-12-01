@@ -33,9 +33,9 @@ mock=r'''(() => {
         if(__mode==='task')return {tasks:[{id:'task1',runId:'run1',title:'Fixture task',attention:true,openAction:{kind:'open-followup',token:'open'}}]};
         if(__mode==='approval')return {approval:true,action:{kind:'resume',token:'unsafe'}};
         if(__mode==='draft')return {draft:true,action:{kind:'resume',token:'unsafe'}};
-        if(__mode==='resume')return {action:{kind:'resume',token:'resume'},fingerprint:'pause-1'};
-        if(__mode==='running')return {running:true};
-        return {completed:true,tasks:[]};
+        if(__mode==='resume')return {bound:true,url:'https://chatgpt.com/schedules',progressFingerprint:'output-1',action:{kind:'resume',token:'resume'},fingerprint:'pause-1'};
+        if(__mode==='running')return {bound:true,running:true,progressFingerprint:'output-2'};
+        return {bound:true,completed:true,tasks:[]};
       }}
   };
   window.__send=message=>new Promise((resolve,reject)=>{
@@ -95,6 +95,71 @@ with sync_playwright() as p:
     resumed=dom.evaluate('([action,active])=>PCXScheduleRecoveryPage.act(action,active)',[action,active]);assert resumed['status']=='CLICK_DISPATCHED_NOT_VERIFIED'
     replay=dom.evaluate('([action,active])=>PCXScheduleRecoveryPage.act(action,active)',[action,active]);assert replay['ok'] is False and replay['reason']=='STALE_CONTROL'
     assert dom.evaluate('__clicks')==['followup','resume']
+
+    # Real current-turn output must wake verification even when the Stop control
+    # and the surrounding page chrome stay unchanged throughout a streaming run.
+    output=browser.new_page();output.on('pageerror',lambda error:errors.append(str(error)))
+    output_fixture='''<!doctype html><html><head><title>Scheduled output</title></head><body><main>
+      <div data-message-author-role="user" data-message-id="user-1">Run the fixture.</div>
+      <div data-message-author-role="assistant" data-message-id="assistant-1" id="assistant"><p id="body">First output.</p><span role="status" id="spinner">Working 1</span><div role="toolbar"><button>Copy</button></div></div>
+      <button id="stop">Stop generating</button><textarea id="composer"></textarea>
+      </main></body></html>'''
+    output.route('https://chatgpt.com/**',lambda route:route.fulfill(status=200,content_type='text/html',body=output_fixture))
+    output.goto('https://chatgpt.com/c/scheduled-output')
+    output.evaluate('window.__notices=[];window.chrome={runtime:{id:"fixture",sendMessage:async message=>{__notices.push(message);return {ok:true};},onMessage:{addListener:()=>{}}}}')
+    output.add_script_tag(content=page_source)
+    output.wait_for_function('__notices.length===1')
+    binding={'title':'Scheduled output','conversationUrl':'https://chatgpt.com/c/scheduled-output'}
+    first=output.evaluate('(active)=>PCXScheduleRecoveryPage.inspect(active)',binding)
+    signature=output.evaluate('PCXScheduleRecoveryPage.recoveryDomSignature()')
+    assert first['bound'] is True and first['running'] is True and first['progressFingerprint']
+    output.evaluate('document.querySelector("#spinner").textContent="Working 2"')
+    output.wait_for_timeout(1050)
+    assert output.evaluate('PCXScheduleRecoveryPage.recoveryDomSignature()')==signature,'A spinner is not provider output.'
+    assert output.evaluate('__notices.length')==1,'Unchanged evidence produces no redundant wake.'
+    output.evaluate('document.querySelector("#body").textContent="First output. More real output."')
+    output.wait_for_function('__notices.length===2')
+    progressed=output.evaluate('(active)=>PCXScheduleRecoveryPage.inspect(active)',binding)
+    assert progressed['running'] is True and progressed['progressFingerprint']!=first['progressFingerprint'],'Real output changes despite an identical Stop button.'
+
+    output.evaluate('''window.__streaming=true;window.__streamCount=0;window.__beforeStream=__notices.length;
+      window.__streamTimer=setInterval(()=>{document.querySelector('#body').textContent+=' token'+(++__streamCount);if(__streamCount===40){clearInterval(__streamTimer);__streaming=false;}},80);''')
+    output.wait_for_function('__streaming && __notices.length>__beforeStream',timeout=2500)
+    output.evaluate('clearInterval(__streamTimer);__streaming=false')
+    stream_notices=output.evaluate('__notices.length-__beforeStream')
+    assert stream_notices>=1,'Continuous output cannot defer the first wake until streaming stops.'
+
+    # Attribute-only completion and accessible control changes are observable.
+    output.evaluate('window.__beforeAccessible=__notices.length;document.querySelector("#stop").setAttribute("aria-label","Stop response")')
+    output.wait_for_function('__notices.length>__beforeAccessible')
+    assert output.evaluate('(active)=>PCXScheduleRecoveryPage.inspect(active).running',binding) is True
+    output.evaluate('window.__beforeAttribute=__notices.length;document.querySelector("#assistant").setAttribute("data-task-status","completed")')
+    output.wait_for_function('__notices.length>__beforeAttribute')
+    output.evaluate('document.querySelector("#stop").remove()')
+    finished=output.evaluate('(active)=>PCXScheduleRecoveryPage.inspect(active)',binding)
+    assert finished['completed'] is True and finished['running'] is False
+    output.evaluate('document.querySelector("main").insertAdjacentHTML("beforeend","<div data-message-author-role=user data-message-id=user-2>Start a different turn.</div><button>Stop generating</button>")')
+    new_turn=output.evaluate('(active)=>PCXScheduleRecoveryPage.inspect(active)',binding)
+    assert new_turn['progressFingerprint']=='' and new_turn['completed'] is False and new_turn['running'] is False,'Prior output/completion and a stale Stop cannot prove the new turn is running.'
+    output.wait_for_timeout(1050)
+    output.evaluate('window.__beforeDraft=__notices.length;document.querySelector("#composer").value="Private draft";document.querySelector("#composer").dispatchEvent(new Event("input",{bubbles:true}))')
+    output.wait_for_function('__notices.length>__beforeDraft')
+    assert output.evaluate('(active)=>PCXScheduleRecoveryPage.inspect(active).draft',binding) is True
+
+    # Signature inventory includes later cards and the full meaningful card text.
+    # A bound task after row 40 must be as observable as the first task.
+    inventory=browser.new_page();inventory.on('pageerror',lambda error:errors.append(str(error)))
+    inventory.route('https://chatgpt.com/**',lambda route:route.fulfill(status=200,content_type='text/html',body='<!doctype html><main id="tasks"></main>'))
+    inventory.goto('https://chatgpt.com/schedules')
+    inventory.evaluate('''document.querySelector('#tasks').innerHTML=Array.from({length:50},(_,i)=>`<article data-task-id="task-${i}" data-run-id="run-${i}"><h3>Task ${i}</h3><p>${'description '.repeat(90)}</p><span class="status">Scheduled</span><button>View details</button></article>`).join('');
+      window.__notices=[];window.chrome={runtime:{id:'fixture',sendMessage:async message=>{__notices.push(message);return {ok:true};},onMessage:{addListener:()=>{}}}};''')
+    inventory.add_script_tag(content=page_source);inventory.wait_for_function('__notices.length===1')
+    assert inventory.evaluate('PCXScheduleRecoveryPage.inspect().tasks.length')==50
+    inventory.evaluate('document.querySelector("[data-task-id=task-49] .status").textContent="Task needs your attention"')
+    inventory.wait_for_function('__notices.length===2')
+    assert inventory.evaluate('PCXScheduleRecoveryPage.inspect().tasks.find(row=>row.id==="task-49").attention') is True
+    inventory.evaluate('window.__beforeIdentity=__notices.length;document.querySelector("[data-task-id=task-49]").setAttribute("data-run-id","replacement-run")')
+    inventory.wait_for_function('__notices.length>__beforeIdentity')
     assert not errors,errors
-    print(json.dumps({'implementation':'active scheduled recovery v2','holds':holds,'actions':actions,'one_shot_alarms':len(alarms),'dom_clicks':dom.evaluate('__clicks'),'permission_clicks':0,'stale_token_rejected':True,'errors':errors},sort_keys=True))
+    print(json.dumps({'implementation':'active scheduled recovery v2','holds':holds,'actions':actions,'one_shot_alarms':len(alarms),'dom_clicks':dom.evaluate('__clicks'),'permission_clicks':0,'stale_token_rejected':True,'real_output_wakes':True,'streaming_wakes_before_completion':stream_notices,'all_task_cards_observed':50,'latest_turn_only':True,'errors':errors},sort_keys=True))
     browser.close()

@@ -1,0 +1,37 @@
+{
+  "schema": "constellation-final-source-assessment-v1",
+  "sourceCommit": "0f9876fc21d8177d15aa27ccc748f2d720afae07",
+  "sourceTree": "0b307f9342e1f52aa3994f6198653e61e1de7081",
+  "tools": {
+    "fast-anything": "2a33ff6946abbff0ca1c54acff77e8fbe35130758c40baf76bd5c3fc158449b2",
+    "rust-anything": "479032a6c0c9a2a4962a73ee1726f72ad4dd82e4b4bd6ca6dbc22c7b71716b0a",
+    "shrink-anything": "a9f4607fc8c3f001e6877bc13b71ebc3ef07a557e1bafc7c63a5d7a48f4e3a55"
+  },
+  "sourceHashes": {
+    "tools/source-archive.mjs": "e007f5e12a9f06b851cfe05b3d4cb152051bbc39c0496c8fe5757a8f4dfa9af8",
+    "tools/benchmark-session-history.mjs": "cf45ea4084b9fd238ec40acc0c21bf29d42a3fb45df70c5f6800142fe5a2fc9d",
+    "desktop/src/process-manager.mjs": "1d39cff6f8f4664c380177f1df515eb2f8e0076d97a079c098710f86009f435f",
+    "desktop/src/session-history/service.mjs": "773ae9a6e0e58775a233128bcceb2e88737f9811d72ab52031b5a661fe4d2132",
+    "desktop/src/session-history/federation.mjs": "d0079a2f7f91646d1a66ddfaf310cd6f3fa43b2a8ff98fa1beb7811e0079a05f",
+    "desktop/src/session-history/worker.mjs": "2f515bfa86cd15053bb60847de8d0acb05f90879a18d94f88ed86c992a21b6aa",
+    "desktop/src/session-history/upstream/LICENSE.orca": "ff1b611f80580d49f4b97e93a97b24eb050b0671b26b8afe16341fab699112f3",
+    "desktop/src/session-history/upstream/engine.cjs": "1f9236c7b6883ad8501cacb0572e672d99c411f36523f519156b4a0db186edd1",
+    "desktop/src/session-history/upstream/foreign-sqlite-reader-entry.cjs": "240f50aced0a7f65090aa658cef80c8e4c94ed5d5545da0dc79ff0afda6a1983",
+    "desktop/src/session-history/upstream/licenses/noble-hashes.txt": "4f221aee6e072336700c408c68ab3b96a3fc09f6aebe6f48f1bd99e5ef13faec",
+    "desktop/src/session-history/upstream/licenses/stream-chain.txt": "acef859fc5d582c0f16e511b92dfbe6eb6d6857e697802b69444efe5f93ef1ba",
+    "desktop/src/session-history/upstream/licenses/stream-json.txt": "acef859fc5d582c0f16e511b92dfbe6eb6d6857e697802b69444efe5f93ef1ba",
+    "desktop/src/session-history/upstream/licenses/zod.txt": "3f1189b28e3866e0d979968d466b78f813f76827cfdca1fbb124cc0a5c8841f8",
+    "desktop/src/session-history/upstream/provenance.json": "14fd1de722823d29c7013ad40046fb7819288c7de243c0b834b9c5da5f0c6f42",
+    "desktop/src/session-history/upstream/wsl-filesystem-reader.cjs": "bd5e3acba26ac4638e1cd602638bf1f459dc3109e3076ab554012a685bb847ca",
+    "desktop/src/session-history/upstream/wsl-sqlite-reader.cjs": "0cde01aa5db207d8316dfc576d458e5694e85975143a90453b2459846eba6b2c",
+    "desktop/src/session-history/wsl-runtime.mjs": "5b46bf7c79f8aedcd7b1df841918304dae7e964f51fdbd9d5ba8245555daf4ef"
+  },
+  "commands": "commands.json",
+  "complete": true,
+  "publicDiagnostics": {
+    "redacted": true,
+    "transformationManifest": "../PUBLICATION-REDACTIONS.json",
+    "originalLogsVerifiedBeforeRedaction": true,
+    "logHashMeaning": "commands.json sha256 fields verify published redacted bytes; rawSha256 fields retain the original verified digest. originalLogicalPath is the source-run identifier, not a public download of the original bytes."
+  }
+}

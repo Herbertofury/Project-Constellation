@@ -19,7 +19,9 @@ assert.doesNotMatch(background, /chrome\.alarms\.create\(CHAT_GUARDIAN_ALARM,\s*
 assert.match(background, /scheduleChatGuardianSweep\(2200\)/, 'explicit terminal state changes trigger an event-first recovery check');
 assert.match(background, /safeReloadActions = new Set\(\['composer-unavailable','send-unavailable','stage-failed'\]\)/, 'a failed continuation can use one bounded reload fallback without looping');
 
-assert.match(sentinel, /const VERSION = '0\.26\.0'/, 'hot-injected sentinel version must advance so already-open tabs receive the fix');
+const releaseVersion=JSON.parse(fs.readFileSync(new URL('../extension/manifest.json',import.meta.url),'utf8')).version;
+assert.equal(sentinel.match(/const VERSION = '([^']+)'/)?.[1],releaseVersion,'hot-injected sentinel version must match the shipping release so open tabs receive its fix');
+assert.notEqual(releaseVersion,'0.26.0','the lifecycle fix must advance the earlier sentinel version');
 assert.match(sentinel, /PC_LIVE_SENTINEL_CONTINUE_UNFINISHED/, 'sentinel must expose the guarded continuation operation');
 assert.match(sentinel, /Continue the unfinished task\./, 'automatic recovery sends a simple continuation turn');
 assert.match(sentinel, /composer-busy/, 'guardian must never overwrite a user draft');

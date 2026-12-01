@@ -5,6 +5,8 @@ import { pathToFileURL } from 'node:url';
 import { loadConfig, saveConfig, APP_NAME, VERSION } from './config.mjs';
 import { createRuntimeState } from './state.mjs';
 import { createToolHandler } from './tools.mjs';
+import { stopManagedProcess } from './process-manager.mjs';
+import { closeComputerUseHelper } from './computer-use.mjs';
 
 const execFileAsync = promisify(execFile);
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -72,11 +74,13 @@ export async function createRemoteDeviceAgent(options = {}) {
   await (options.persistRemote?.(config) || saveConfig(configPath, config));
 
   const runtimeState = options.runtime?.state || createRuntimeState(dir);
+  const ownsRuntime = !options.runtime?.state && !options.callTool;
   const controller=new AbortController();
   const send=(url,init={},expected)=>fetchJson(url,{...init,signal:controller.signal},expected);
   const status=(phase,detail={})=>options.onState?.({phase,...detail});
   const completedJobs=new Map();
   let stopped = false;
+  let closing;
   const handler = options.callTool || createToolHandler({
     config,
     configPath,
@@ -168,7 +172,7 @@ export async function createRemoteDeviceAgent(options = {}) {
     if(!cached){
       const result=Promise.resolve().then(()=>{
         if(stopped)throw new Error('Remote device is disconnected.');
-        if(job.tool==='set_config_value'||job.tool==='shutdown')throw new Error('Change computer permissions in Commander, not through remote chat.');
+        if(['set_config_value','shutdown','session_history_configure','session_history_clear','session_history_peer_configure','session_history_peers'].includes(job.tool))throw new Error('Change computer permissions and session sources in Commander, not through remote chat.');
         return handler(job.tool,job.args||{},{owner:`remote:${relayUrl}`,canContinue:()=>{if(stopped)throw new Error('Remote connection stopped');}});
       }).then(result=>({ok:true,result,error:null}),error=>({ok:false,result:null,error:String(error.message||error)}));
       cached={signature,result};completedJobs.set(key,cached);
@@ -181,6 +185,7 @@ export async function createRemoteDeviceAgent(options = {}) {
   }
 
   async function run() {
+    try {
     status('connecting');
     await ensurePaired();
     if(stopped)return;
@@ -212,6 +217,49 @@ export async function createRemoteDeviceAgent(options = {}) {
         await sleep(delay);
       }
     } while (!stopped);
+    } finally { if (ownsRuntime) await stop(); }
+  }
+
+  function stop() {
+    stopped = true; controller.abort(); status('disconnected');
+    // Electron lends its runtime to the relay connection. Disconnecting that
+    // connection must not close local sessions, tasks, or its shared index.
+    if (!ownsRuntime) return Promise.resolve({stopped:true,runtimeOwned:false});
+    if (closing) return closing;
+    runtimeState.shuttingDown = true;
+    for (const search of runtimeState.searches.values()) search.cancelled = true;
+    closing = (async () => {
+      let timer;
+      const cleanup = (async () => {
+        const closeResources = () => {
+          for (const search of runtimeState.searches.values()) search.cancelled = true;
+          return Promise.allSettled([
+          runtimeState.sessionHistoryReady?.then(service => service.close()),
+          runtimeState.sessionHistoryFederationReady?.then(service => service.close()),
+          closeComputerUseHelper().then(result => {if(result?.stopped===false)throw new Error(result.reason);}),
+          ...[...runtimeState.processes.values()].filter(session => session.child).map(session => stopManagedProcess(session)),
+          ...[...(runtimeState.tasks?.jobs?.values() || [])].map(task => task._run).filter(Boolean),
+          ...[...runtimeState.searches.values()].map(search => search.promise).filter(Boolean),
+          ]);
+        };
+        // Cancel known work immediately, then join already-dispatched handlers.
+        // An asynchronous initializer can register its owned resource after the
+        // first snapshot. The final sweep must include that resource and audit.
+        const initial = closeResources();
+        await Promise.allSettled([...completedJobs.values()].map(job => job.result));
+        const results = [...await initial,...await closeResources()];
+        const failures = results.filter(result => result.status === 'rejected').map(result => result.reason);
+        if (failures.length) throw new AggregateError(failures,'Standalone remote runtime cleanup is unconfirmed.');
+        await runtimeState.recordQueue;
+        return {stopped:true,runtimeOwned:true};
+      })();
+      try { return await Promise.race([cleanup,new Promise((_,reject) => {timer=setTimeout(() => reject(new Error('Standalone remote cleanup is unconfirmed after ten seconds.')),10000);})]); }
+      finally { clearTimeout(timer); }
+    })();
+    // Older embedders may call stop synchronously. Keep the rejected promise
+    // available to awaiters without creating an unhandled rejection.
+    closing.catch(() => {});
+    return closing;
   }
 
   return {
@@ -219,7 +267,7 @@ export async function createRemoteDeviceAgent(options = {}) {
     configPath,
     relayUrl,
     get stopped() { return stopped; },
-    stop() { stopped = true; controller.abort(); status('disconnected'); },
+    stop,
     pair,
     ensurePaired,
     pollOnce,
@@ -229,7 +277,7 @@ export async function createRemoteDeviceAgent(options = {}) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const agent = await createRemoteDeviceAgent();
-  const stop = () => agent.stop();
+  const stop = () => { void agent.stop().catch(error => {console.error(error.message);process.exitCode=1;}); };
   process.on('SIGINT', stop);
   process.on('SIGTERM', stop);
   await agent.run();

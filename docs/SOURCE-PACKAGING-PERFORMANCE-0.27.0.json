@@ -1,0 +1,260 @@
+{
+  "schema": "project-constellation-source-packaging-performance-v1",
+  "measuredAt": "2026-11-30T23:13:14.742292+00:00",
+  "baselineCommit": "7059856cb0a49a5329894b31e6df357771861434",
+  "sourceHashes": {
+    "baseline": "4dd4ce0fe802de329cfd964aa6dc2143d10d13abf925d30237dd236ae90e987e",
+    "candidate": "e007f5e12a9f06b851cfe05b3d4cb152051bbc39c0496c8fe5757a8f4dfa9af8"
+  },
+  "corpus": {
+    "commit": "7059856cb0a49a5329894b31e6df357771861434",
+    "tree": "f0ee92829cde712582f54d62e5775d3adfbefd27",
+    "commitTimestamp": 1796066205,
+    "files": 978,
+    "blobBytes": 16361704,
+    "archiveBytes": 8954669,
+    "archiveSha256": "945299c2ca2d678b64c7fdd13b1aa223cc34079b5f6e018cc790068defc2edc6"
+  },
+  "environment": {
+    "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+    "machine": "x86_64",
+    "cpuCount": 9,
+    "node": "v24.22.3",
+    "git": "git version 2.56.1",
+    "zip": [
+      "Copyright (c) 1990-2008 Info-ZIP - Type 'zip \"-L\"' for software license.",
+      "This is Zip 3.0 (July 5th 2008), by Info-ZIP.",
+      "Currently maintained by E. Gordon.  Please send bug reports to"
+    ]
+  },
+  "method": {
+    "pairs": 7,
+    "order": "alternating baseline/candidate and candidate/baseline",
+    "work": "fresh Node process through full Git staging, compression, source hash, output and temporary-source cleanup",
+    "cache": "no in-process warmup or prefetch; filesystem caches are uncontrolled and shared; not a cold-disk claim",
+    "rss": "POSIX wait4 maximum resident set size for the command, normalized to KiB; not a simultaneous process-tree sum",
+    "percentiles": "nearest-rank empirical p95/p99; seven samples do not estimate a population tail",
+    "parity": "every complete archive has the same SHA-256, file count and byte size in this run",
+    "rawLogs": "logs/release-0.27.0/source-packaging-final"
+  },
+  "summary": {
+    "baseline": {
+      "wallSeconds": {
+        "min": 2.813627192,
+        "median": 3.01081404,
+        "max": 3.236412312,
+        "mean": 3.006753414857143,
+        "p95": 3.236412312,
+        "p99": 3.236412312
+      },
+      "maxRssKiB": {
+        "min": 62412.0,
+        "median": 63172.0,
+        "max": 64280.0,
+        "mean": 63385.142857142855,
+        "p95": 64280.0,
+        "p99": 64280.0
+      }
+    },
+    "candidate": {
+      "wallSeconds": {
+        "min": 0.527558853,
+        "median": 0.595128,
+        "max": 0.698168772,
+        "mean": 0.5968285525714286,
+        "p95": 0.698168772,
+        "p99": 0.698168772
+      },
+      "maxRssKiB": {
+        "min": 59452.0,
+        "median": 59856.0,
+        "max": 60224.0,
+        "mean": 59837.71428571428,
+        "p95": 60224.0,
+        "p99": 60224.0
+      }
+    }
+  },
+  "medianSpeedup": 5.059103318949873,
+  "medianTimeReductionPercent": 80.23365136160983,
+  "raw": [
+    {
+      "pair": 1,
+      "order": 1,
+      "kind": "baseline",
+      "wallSeconds": 3.17648279,
+      "maxRssKiB": 62956.0,
+      "userSeconds": 2.021425,
+      "systemSeconds": 1.278633,
+      "files": 978,
+      "archiveBytes": 8954669,
+      "archiveSha256": "945299c2ca2d678b64c7fdd13b1aa223cc34079b5f6e018cc790068defc2edc6"
+    },
+    {
+      "pair": 1,
+      "order": 2,
+      "kind": "candidate",
+      "wallSeconds": 0.61128587,
+      "maxRssKiB": 59584.0,
+      "userSeconds": 0.539546,
+      "systemSeconds": 0.170233,
+      "files": 978,
+      "archiveBytes": 8954669,
+      "archiveSha256": "945299c2ca2d678b64c7fdd13b1aa223cc34079b5f6e018cc790068defc2edc6"
+    },
+    {
+      "pair": 2,
+      "order": 1,
+      "kind": "candidate",
+      "wallSeconds": 0.595128,
+      "maxRssKiB": 59964.0,
+      "userSeconds": 0.521929,
+      "systemSeconds": 0.16275099999999998,
+      "files": 978,
+      "archiveBytes": 8954669,
+      "archiveSha256": "945299c2ca2d678b64c7fdd13b1aa223cc34079b5f6e018cc790068defc2edc6"
+    },
+    {
+      "pair": 2,
+      "order": 2,
+      "kind": "baseline",
+      "wallSeconds": 3.236412312,
+      "maxRssKiB": 62412.0,
+      "userSeconds": 2.00323,
+      "systemSeconds": 1.341813,
+      "files": 978,
+      "archiveBytes": 8954669,
+      "archiveSha256": "945299c2ca2d678b64c7fdd13b1aa223cc34079b5f6e018cc790068defc2edc6"
+    },
+    {
+      "pair": 3,
+      "order": 1,
+      "kind": "baseline",
+      "wallSeconds": 3.01663523,
+      "maxRssKiB": 63864.0,
+      "userSeconds": 1.9643419999999998,
+      "systemSeconds": 1.154921,
+      "files": 978,
+      "archiveBytes": 8954669,
+      "archiveSha256": "945299c2ca2d678b64c7fdd13b1aa223cc34079b5f6e018cc790068defc2edc6"
+    },
+    {
+      "pair": 3,
+      "order": 2,
+      "kind": "candidate",
+      "wallSeconds": 0.577418842,
+      "maxRssKiB": 60072.0,
+      "userSeconds": 0.524023,
+      "systemSeconds": 0.148566,
+      "files": 978,
+      "archiveBytes": 8954669,
+      "archiveSha256": "945299c2ca2d678b64c7fdd13b1aa223cc34079b5f6e018cc790068defc2edc6"
+    },
+    {
+      "pair": 4,
+      "order": 1,
+      "kind": "candidate",
+      "wallSeconds": 0.633019397,
+      "maxRssKiB": 59712.0,
+      "userSeconds": 0.5339579999999999,
+      "systemSeconds": 0.177643,
+      "files": 978,
+      "archiveBytes": 8954669,
+      "archiveSha256": "945299c2ca2d678b64c7fdd13b1aa223cc34079b5f6e018cc790068defc2edc6"
+    },
+    {
+      "pair": 4,
+      "order": 2,
+      "kind": "baseline",
+      "wallSeconds": 2.892262921,
+      "maxRssKiB": 62744.0,
+      "userSeconds": 1.974056,
+      "systemSeconds": 1.034332,
+      "files": 978,
+      "archiveBytes": 8954669,
+      "archiveSha256": "945299c2ca2d678b64c7fdd13b1aa223cc34079b5f6e018cc790068defc2edc6"
+    },
+    {
+      "pair": 5,
+      "order": 1,
+      "kind": "baseline",
+      "wallSeconds": 2.813627192,
+      "maxRssKiB": 64268.0,
+      "userSeconds": 1.929862,
+      "systemSeconds": 1.016381,
+      "files": 978,
+      "archiveBytes": 8954669,
+      "archiveSha256": "945299c2ca2d678b64c7fdd13b1aa223cc34079b5f6e018cc790068defc2edc6"
+    },
+    {
+      "pair": 5,
+      "order": 2,
+      "kind": "candidate",
+      "wallSeconds": 0.698168772,
+      "maxRssKiB": 59452.0,
+      "userSeconds": 0.6704709999999999,
+      "systemSeconds": 0.131065,
+      "files": 978,
+      "archiveBytes": 8954669,
+      "archiveSha256": "945299c2ca2d678b64c7fdd13b1aa223cc34079b5f6e018cc790068defc2edc6"
+    },
+    {
+      "pair": 6,
+      "order": 1,
+      "kind": "candidate",
+      "wallSeconds": 0.527558853,
+      "maxRssKiB": 59856.0,
+      "userSeconds": 0.4597,
+      "systemSeconds": 0.139603,
+      "files": 978,
+      "archiveBytes": 8954669,
+      "archiveSha256": "945299c2ca2d678b64c7fdd13b1aa223cc34079b5f6e018cc790068defc2edc6"
+    },
+    {
+      "pair": 6,
+      "order": 2,
+      "kind": "baseline",
+      "wallSeconds": 2.901039419,
+      "maxRssKiB": 64280.0,
+      "userSeconds": 2.020045,
+      "systemSeconds": 1.011735,
+      "files": 978,
+      "archiveBytes": 8954669,
+      "archiveSha256": "945299c2ca2d678b64c7fdd13b1aa223cc34079b5f6e018cc790068defc2edc6"
+    },
+    {
+      "pair": 7,
+      "order": 1,
+      "kind": "baseline",
+      "wallSeconds": 3.01081404,
+      "maxRssKiB": 63172.0,
+      "userSeconds": 2.020534,
+      "systemSeconds": 1.130459,
+      "files": 978,
+      "archiveBytes": 8954669,
+      "archiveSha256": "945299c2ca2d678b64c7fdd13b1aa223cc34079b5f6e018cc790068defc2edc6"
+    },
+    {
+      "pair": 7,
+      "order": 2,
+      "kind": "candidate",
+      "wallSeconds": 0.535220134,
+      "maxRssKiB": 60224.0,
+      "userSeconds": 0.47040499999999996,
+      "systemSeconds": 0.131407,
+      "files": 978,
+      "archiveBytes": 8954669,
+      "archiveSha256": "945299c2ca2d678b64c7fdd13b1aa223cc34079b5f6e018cc790068defc2edc6"
+    }
+  ],
+  "correctnessEvidence": "tests/source-archive-roundtrip.test.mjs; logs/release-0.27.0/continuity/source-archive-roundtrip.log",
+  "scope": "Equivalent Git object extraction and bounded hashing; no source contents, formats, providers or assets removed",
+  "rollback": "Keep the Windows UTF-8 ZIP writer when reverting only the Git batching optimization. A whole packaging rollback must reconcile the exact-source call and both directory-archive awaits, root yazl dependency/lockfile and matching archive tests; rerun byte, Unicode, mode and failure-cleanup gates before publishing.",
+  "independentReview": {
+    "status": "passed",
+    "sourceHashRechecked": true,
+    "pairedMetricsRecomputed": true,
+    "rawResultAndResourceLogsMatched": 14,
+    "qualification": "The producing commands verified each complete archive hash. The independent reviewer matched those retained per-run logs; benchmark ZIPs had already been cleaned, so they were not rehashed a second time."
+  }
+}

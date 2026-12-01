@@ -1,0 +1,193 @@
+[
+  {
+    "name": "fast-doctor",
+    "command": [
+      "fast-anything",
+      "--json",
+      "doctor"
+    ],
+    "exit": 0,
+    "seconds": 0.114,
+    "log": "docs/optimization/v0.27.0/fast-doctor.txt",
+    "sha256": "852589a23fe65099eee837ce17a6947cd4e9734f0c057586da48d0f66da5aeed",
+    "rawSha256": "852589a23fe65099eee837ce17a6947cd4e9734f0c057586da48d0f66da5aeed",
+    "originalLogicalPath": "logs/release-0.27.0/optimization/fast-doctor.log"
+  },
+  {
+    "name": "fast-source-profile",
+    "command": [
+      "fast-anything",
+      "scan",
+      "--json",
+      "--calibrate",
+      "--",
+      "node",
+      "tools/source-archive.mjs",
+      ".",
+      "HEAD",
+      "build/complete-source.zip"
+    ],
+    "exit": 0,
+    "seconds": 3.735,
+    "log": "docs/optimization/v0.27.0/fast-source-profile.txt",
+    "sha256": "d2b86d110f39238ef5225f8c785fc70d5544b538c6bea6dfa907ae0e9a2be510",
+    "rawSha256": "07312c89f7a3c0a86c9a0e79552cae893f19bcad1e69559a8906a2e89877afd5",
+    "originalLogicalPath": "logs/release-0.27.0/optimization/fast-source-profile.log"
+  },
+  {
+    "name": "rust-doctor",
+    "command": [
+      "rust-anything",
+      "doctor"
+    ],
+    "exit": 1,
+    "seconds": 0.116,
+    "log": "docs/optimization/v0.27.0/rust-doctor.txt",
+    "sha256": "1b39495079ab2e09abac9fcf926f34decd77b35b923c1a7094f2e3f6fa2b50a6",
+    "rawSha256": "30866ea0bf999f554eae83fbcb2c0ed8d769054adcc9383ba24e0896145db846",
+    "originalLogicalPath": "logs/release-0.27.0/optimization/rust-doctor.log"
+  },
+  {
+    "name": "rust-source-profile",
+    "command": [
+      "rust-anything",
+      "profile",
+      ".",
+      "--",
+      "node",
+      "tools/source-archive.mjs",
+      ".",
+      "HEAD",
+      "build/complete-source.zip"
+    ],
+    "exit": 0,
+    "seconds": 1.268,
+    "log": "docs/optimization/v0.27.0/rust-source-profile.txt",
+    "sha256": "df1e7627e70ab00c1a062aebd2b361df192b986612f66db060e422dce0b7c126",
+    "rawSha256": "fcb7ef92195222b88dd531444b2ea0704576c68714ade06495abce05c1ae5bf2",
+    "originalLogicalPath": "logs/release-0.27.0/optimization/rust-source-profile.log"
+  },
+  {
+    "name": "rust-analysis",
+    "command": [
+      "rust-anything",
+      "analyze",
+      ".",
+      "--lang",
+      "ts",
+      "--json"
+    ],
+    "exit": 0,
+    "seconds": 0.315,
+    "log": "docs/optimization/v0.27.0/rust-analysis.txt",
+    "sha256": "9f6e1e733cc09323f32273bc8cddde0729da80873eca313ff7029270e4ad2b93",
+    "rawSha256": "9f6e1e733cc09323f32273bc8cddde0729da80873eca313ff7029270e4ad2b93",
+    "originalLogicalPath": "logs/release-0.27.0/optimization/rust-analysis.log"
+  },
+  {
+    "name": "shrink-doctor",
+    "command": [
+      "shrink-anything",
+      "doctor"
+    ],
+    "exit": 0,
+    "seconds": 0.004,
+    "log": "docs/optimization/v0.27.0/shrink-doctor.txt",
+    "sha256": "9b8ac61b803fcf51fdc60e603a931b744313d8ff5c4725fcf220a772de7ff7cc",
+    "rawSha256": "f4100abaa9cbb4aca4f8a5c21a6223e5df370af3cfd7481f9d376daaa477b984",
+    "originalLogicalPath": "logs/release-0.27.0/optimization/shrink-doctor.log"
+  },
+  {
+    "name": "shrink-scan",
+    "command": [
+      "shrink-anything",
+      "scan",
+      "--all"
+    ],
+    "exit": 0,
+    "seconds": 0.268,
+    "log": "docs/optimization/v0.27.0/shrink-scan.txt",
+    "sha256": "2669815b2e59753b5f92067f7f8c0f7c1b6ec0a2efd277ea123feceb7ac622c0",
+    "rawSha256": "2669815b2e59753b5f92067f7f8c0f7c1b6ec0a2efd277ea123feceb7ac622c0",
+    "originalLogicalPath": "logs/release-0.27.0/optimization/shrink-scan.log"
+  },
+  {
+    "name": "shrink-weigh",
+    "command": [
+      "shrink-anything",
+      "weigh",
+      "build/complete-source.zip"
+    ],
+    "exit": 0,
+    "seconds": 0.004,
+    "log": "docs/optimization/v0.27.0/shrink-weigh.txt",
+    "sha256": "3648364045a9c9e35bc3fa4f1cc0be6bdad53962c3fb9a69408a541527c68d3b",
+    "rawSha256": "3648364045a9c9e35bc3fa4f1cc0be6bdad53962c3fb9a69408a541527c68d3b",
+    "originalLogicalPath": "logs/release-0.27.0/optimization/shrink-weigh.log"
+  },
+  {
+    "name": "shrink-report",
+    "command": [
+      "shrink-anything",
+      "report"
+    ],
+    "exit": 1,
+    "seconds": 0.004,
+    "log": "docs/optimization/v0.27.0/shrink-report.txt",
+    "sha256": "b50c41e9f0031f6f977b62dbcc39a400759c519d19806e90848c707e339766c0",
+    "rawSha256": "b50c41e9f0031f6f977b62dbcc39a400759c519d19806e90848c707e339766c0",
+    "originalLogicalPath": "logs/release-0.27.0/optimization/shrink-report.log"
+  },
+  {
+    "name": "fast-session-profile",
+    "command": [
+      "fast-anything",
+      "scan",
+      "--json",
+      "--",
+      "node",
+      "build/profile-session-history.mjs",
+      "build/index-workload",
+      "500"
+    ],
+    "exit": 0,
+    "seconds": 3.194,
+    "log": "docs/optimization/v0.27.0/fast-session-profile.txt",
+    "sha256": "88bb96271aaa2f1b6700a38f3ee6fd12d3659724aaf3a8dd5f9a52b29ef2a89d",
+    "rawSha256": "5a3ab00b5c425d08a4113243800d01b35ed145af20f17f8e4474f0566f99da1f",
+    "originalLogicalPath": "logs/release-0.27.0/optimization/fast-session-profile.log"
+  },
+  {
+    "name": "rust-session-profile",
+    "command": [
+      "rust-anything",
+      "profile",
+      ".",
+      "--",
+      "node",
+      "build/profile-session-history.mjs",
+      "build/index-workload",
+      "500"
+    ],
+    "exit": 0,
+    "seconds": 3.257,
+    "log": "docs/optimization/v0.27.0/rust-session-profile.txt",
+    "sha256": "e345f09997ea57c20f0f0cfeb50e5f2223ed57e8043f126350f990aef03a180f",
+    "rawSha256": "395b8ec8b56181c762688a4f44532b8c86cab9fcaaf15758e88b7feef27317bd",
+    "originalLogicalPath": "logs/release-0.27.0/optimization/rust-session-profile.log"
+  },
+  {
+    "name": "shrink-desktop-weight",
+    "command": [
+      "shrink-anything",
+      "weigh",
+      "desktop"
+    ],
+    "exit": 0,
+    "seconds": 0.004,
+    "log": "docs/optimization/v0.27.0/shrink-desktop-weight.txt",
+    "sha256": "769ee2be3f7ebd463b7fd00fb70cd616e1702d11b9121b64735d1ca10f50dc24",
+    "rawSha256": "769ee2be3f7ebd463b7fd00fb70cd616e1702d11b9121b64735d1ca10f50dc24",
+    "originalLogicalPath": "logs/release-0.27.0/optimization/shrink-desktop-weight.log"
+  }
+]

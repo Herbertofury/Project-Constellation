@@ -1,0 +1,6 @@
+{
+  "target": "build/complete-source.zip",
+  "files": 1102,
+  "sha256": "f808b86595d00b8007ca5cbac621de2eb3bc910d63551e2fd5fcfd885e83fa71",
+  "commit": "HEAD"
+}

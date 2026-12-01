@@ -4,7 +4,7 @@ This intentionally requires extension-capable Chromium. It never substitutes a
 mocked worker or reports acceptance when the installed service worker cannot load.
 """
 from playwright.sync_api import sync_playwright
-from contextlib import contextmanager
+from isolated_browser import isolated_browser
 import pathlib, os, tempfile, time, json, subprocess
 
 repo=pathlib.Path(__file__).resolve().parents[2]
@@ -50,52 +50,9 @@ def fixture_html(kind):
       });
     </script></body></html>'''.replace('KIND',kind).replace('SURFACE',surface).replace('DRAFT',draft).replace('DELAY',str(delay))
 
-# Playwright's regular launch enables focus emulation on every controlled page.
-# Attach without those overrides to a browser owned only by this fixture, with
-# an empty temporary profile and an ephemeral loopback debugging port. This
-# preserves Chromium's real tab visibility instead of mocking document.hidden.
-@contextmanager
-def installed_browser(playwright, profile):
-    args=[os.environ.get('PROJECT_CONSTELLATION_CHROMIUM') or playwright.chromium.executable_path,
-        f'--user-data-dir={profile}','--remote-debugging-port=0','--remote-debugging-address=127.0.0.1',
-        '--no-first-run','--no-default-browser-check','--disable-dev-shm-usage','--no-sandbox',
-        f'--disable-extensions-except={root}',f'--load-extension={root}']
-    if not headful:args.append('--headless=new')
-    args.append('about:blank')
-    log_path=pathlib.Path(profile)/'browser.log'
-    browser=None
-    with log_path.open('wb') as log:
-        process=subprocess.Popen(args,stdout=log,stderr=subprocess.STDOUT)
-        try:
-            endpoint_path=pathlib.Path(profile)/'DevToolsActivePort'
-            deadline=time.monotonic()+15
-            while True:
-                try:
-                    endpoint=endpoint_path.read_text().splitlines()
-                    port=int(endpoint[0])
-                    if 0<port<65536 and len(endpoint)>1 and endpoint[1].startswith('/devtools/browser/'):
-                        break
-                except (FileNotFoundError,ValueError,IndexError):
-                    pass
-                if process.poll() is not None or time.monotonic()>=deadline:
-                    raise RuntimeError('Isolated Chromium did not start: '+log_path.read_text(errors='replace')[-6000:])
-                time.sleep(.05)
-            browser=playwright.chromium.connect_over_cdp(f'ws://127.0.0.1:{port}{endpoint[1]}',no_defaults=True)
-            assert len(browser.contexts)==1,'Fixture must use the unmodified default browser context.'
-            yield browser.contexts[0]
-        finally:
-            try:
-                if browser is not None:browser.close()
-            finally:
-                if process.poll() is None:
-                    process.terminate()
-                    try:process.wait(timeout=5)
-                    except subprocess.TimeoutExpired:
-                        process.kill();process.wait(timeout=5)
-
 # Hosted Linux uses a private Xvfb display for actual browser tab activation.
 headful = os.environ.get('PROJECT_CONSTELLATION_HEADFUL') == '1'
-with tempfile.TemporaryDirectory(prefix='project-constellation-multitab-') as profile, sync_playwright() as p, installed_browser(p,profile) as context:
+with tempfile.TemporaryDirectory(prefix='project-constellation-multitab-') as profile, sync_playwright() as p, isolated_browser(p,profile,extension_root=root,headful=headful) as context:
     admin=context.new_page();admin.goto(f'chrome-extension://{extension_id}/popup.html',wait_until='domcontentloaded')
     runtime=admin.evaluate('''async()=>{
       const reply=await Promise.race([chrome.runtime.sendMessage({type:'PC_PROVIDER_LIST'}),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Installed extension runtime did not answer')),5000))]);
