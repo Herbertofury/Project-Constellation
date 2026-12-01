@@ -1,0 +1,152 @@
+[
+  {
+    "name": "fast-source-profile",
+    "command": [
+      "/workspace/scratch/fa89d398ce64/Athena/.storageguard-dev/tools/fast/bin/fast-anything-x86_64-unknown-linux-gnu/fast-anything",
+      "scan",
+      "--json",
+      "--calibrate",
+      "--",
+      "node",
+      "tools/source-archive.mjs",
+      ".",
+      "HEAD",
+      "build/complete-source.zip"
+    ],
+    "sourceCommit": "9eabe17b38783cefef9cd312b3cdd0b500193cc4",
+    "exit": 0,
+    "seconds": 3.679645,
+    "log": "docs/optimization/v0.27.0/final/fast-source-profile.txt",
+    "sha256": "4a37398c963ebcf1f71f262622ea1654af9eb3c5cdd5f571cbc469418fd6137d",
+    "recheckedBecause": "Preserve the profiler application stdout before its shared app.log is reused.",
+    "applicationLog": "docs/optimization/v0.27.0/final/fast-source-app-output.txt",
+    "applicationSha256": "2f963ac3340f81cfc4a5cdb6cefb4fd3601a052c94a40a29001823a330b62798"
+  },
+  {
+    "name": "rust-source-profile",
+    "command": [
+      "/workspace/scratch/fa89d398ce64/Athena/.storageguard-dev/tools/rust-anything/bin/rust-anything-v5.0.2-x86_64-unknown-linux-gnu/rust-anything",
+      "profile",
+      ".",
+      "--",
+      "node",
+      "tools/source-archive.mjs",
+      ".",
+      "HEAD",
+      "build/complete-source.zip"
+    ],
+    "sourceCommit": "9eabe17b38783cefef9cd312b3cdd0b500193cc4",
+    "exit": 0,
+    "seconds": 1.367537,
+    "log": "docs/optimization/v0.27.0/final/rust-source-profile.txt",
+    "sha256": "d41ccc0b979b7d327dc67e62b4e3a37a08d842456f275e155ec0ac4defa3967b"
+  },
+  {
+    "name": "fast-session-profile",
+    "command": [
+      "/workspace/scratch/fa89d398ce64/Athena/.storageguard-dev/tools/fast/bin/fast-anything-x86_64-unknown-linux-gnu/fast-anything",
+      "scan",
+      "--json",
+      "--",
+      "node",
+      "tools/benchmark-session-history.mjs",
+      "build/index-workload",
+      "500"
+    ],
+    "sourceCommit": "9eabe17b38783cefef9cd312b3cdd0b500193cc4",
+    "exit": 0,
+    "seconds": 2.823007,
+    "log": "docs/optimization/v0.27.0/final/fast-session-profile.txt",
+    "sha256": "b92735a8cc978076b1c62ddc543eba6ba6e91229deda9bf937cc22edd4652523",
+    "applicationLog": "docs/optimization/v0.27.0/final/fast-session-app-output.txt",
+    "applicationSha256": "08dc895bd4f94f7984d8be28e1f92e1934cc1824c9864c75a600165b2db401b0"
+  },
+  {
+    "name": "rust-session-profile",
+    "command": [
+      "/workspace/scratch/fa89d398ce64/Athena/.storageguard-dev/tools/rust-anything/bin/rust-anything-v5.0.2-x86_64-unknown-linux-gnu/rust-anything",
+      "profile",
+      ".",
+      "--",
+      "node",
+      "tools/benchmark-session-history.mjs",
+      "build/index-workload",
+      "500"
+    ],
+    "sourceCommit": "9eabe17b38783cefef9cd312b3cdd0b500193cc4",
+    "exit": 0,
+    "seconds": 2.885248,
+    "log": "docs/optimization/v0.27.0/final/rust-session-profile.txt",
+    "sha256": "9159227721025dfb8f3d85ba7fd8a2ec71ec0130b9dd63d2eb1d75a623d3cd29"
+  },
+  {
+    "name": "rust-analysis",
+    "command": [
+      "/workspace/scratch/fa89d398ce64/Athena/.storageguard-dev/tools/rust-anything/bin/rust-anything-v5.0.2-x86_64-unknown-linux-gnu/rust-anything",
+      "analyze",
+      ".",
+      "--lang",
+      "ts",
+      "--json"
+    ],
+    "sourceCommit": "9eabe17b38783cefef9cd312b3cdd0b500193cc4",
+    "exit": 0,
+    "seconds": 0.36524,
+    "log": "docs/optimization/v0.27.0/final/rust-analysis.txt",
+    "sha256": "b24844e647bdaf04d8ce7fb20ab16e0bad8184210ac278d24589c47ac5c9738b"
+  },
+  {
+    "name": "shrink-scan",
+    "command": [
+      "/workspace/scratch/fa89d398ce64/Athena/.storageguard-dev/tools/shrink/shrink-anything",
+      "scan",
+      "--all"
+    ],
+    "sourceCommit": "9eabe17b38783cefef9cd312b3cdd0b500193cc4",
+    "exit": 0,
+    "seconds": 0.318338,
+    "log": "docs/optimization/v0.27.0/final/shrink-scan.txt",
+    "sha256": "7938b87d1c1e5fdcecb400751d20ebea73da3d89fb07ff4e8252be8b8ea69fc0"
+  },
+  {
+    "name": "shrink-source-weight",
+    "command": [
+      "/workspace/scratch/fa89d398ce64/Athena/.storageguard-dev/tools/shrink/shrink-anything",
+      "weigh",
+      "build/complete-source.zip"
+    ],
+    "sourceCommit": "9eabe17b38783cefef9cd312b3cdd0b500193cc4",
+    "exit": 0,
+    "seconds": 0.003673,
+    "log": "docs/optimization/v0.27.0/final/shrink-source-weight.txt",
+    "sha256": "ec24ed3d21569f3fbc2a7b1328a4ba53961562f6039e0cd8d4a3866e70afb027"
+  },
+  {
+    "name": "shrink-desktop-weight",
+    "command": [
+      "/workspace/scratch/fa89d398ce64/Athena/.storageguard-dev/tools/shrink/shrink-anything",
+      "weigh",
+      "desktop"
+    ],
+    "sourceCommit": "9eabe17b38783cefef9cd312b3cdd0b500193cc4",
+    "exit": 0,
+    "seconds": 0.003518,
+    "log": "docs/optimization/v0.27.0/final/shrink-desktop-weight.txt",
+    "sha256": "d9f16e0880cd48949fcddf7f32de4e6000162b02f5f47a01cb9957ed7f52ee28"
+  },
+  {
+    "name": "shrink-verify",
+    "command": [
+      "/workspace/scratch/fa89d398ce64/Athena/.storageguard-dev/tools/shrink/shrink-anything",
+      "verify",
+      "--",
+      "npm",
+      "test"
+    ],
+    "sourceCommit": "9eabe17b38783cefef9cd312b3cdd0b500193cc4",
+    "exit": 0,
+    "seconds": 10.109974,
+    "log": "docs/optimization/v0.27.0/final/shrink-verify.txt",
+    "sha256": "29e62c73ab62ca2baebdc0be506ec2fb31b6e7a6cd57fad501c875db1978ac79"
+  }
+]

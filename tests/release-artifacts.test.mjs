@@ -63,7 +63,7 @@ try {
   const quickSetup = artifact('Constellation-0.27.0-Windows-Setup.exe');
   const build = {...expected, sourceDirty: false, acceptanceFixture: false, computerLinkIncluded: true, embeddedPayloadVerified: true, artifact: quickSetup};
   const acceptance = {...expected, platform: 'win32', passed: true, acceptanceFixture: false, artifact: quickSetup,
-    checks: ['install', 'repair', 'diagnostics', 'rollback', 'rollback-manager-repair', 'uninstall', 'setup-gui', 'owner-gui', 'integrations-restored'].map(name => ({name, passed: true}))};
+    checks: ['install', 'repair', 'diagnostics', 'rollback', 'rollback-manager-repair', 'uninstall', 'setup-gui', 'owner-gui', 'native-hub-lifecycle', 'idle-and-corrupt-state-diagnostics', 'integrations-restored'].map(name => ({name, passed: true}))};
   write('windows-setup-receipt.json', build);
   write('windows-setup-acceptance.json', acceptance);
   assert.equal(verifyWindowsSetup(directory, expected).setup, path.join(directory, quickSetup.file));

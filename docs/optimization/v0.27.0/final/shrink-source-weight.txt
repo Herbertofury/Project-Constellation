@@ -1,0 +1,10 @@
+›‹ shrink-anything v0.1.1
+▸ weighed build/complete-source.zip: 9.3 MB in 1 file
+
+  by kind
+  .zip           9.3 MB  100%  ██████████████████████████████ 1 file
+
+  heaviest files
+      9.3 MB  100%  build/complete-source.zip
+
+  next: shrink-anything cut --size build/complete-source.zip -- <your build and test command>

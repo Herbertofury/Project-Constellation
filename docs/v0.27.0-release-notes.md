@@ -62,7 +62,9 @@ done across reloads and reconnects.
   reloads the page automatically. Enable one continuation controller at a time.
 - Hidden-file metadata capture uses bounded drains and durable acknowledgements
   before marking an item seen. Failed acknowledgements, backlogs and page-cache
-  restores preserve retryability and deduplication.
+  restores preserve retryability and deduplication. Download-only controls retain
+  explicit filenames, including extensionless names, before URLs appear; later
+  URL promotion keeps the same artifact identity.
 
 ### Durable terminal output and lifecycle
 

@@ -19,13 +19,17 @@ with tempfile.TemporaryDirectory(prefix='pc-hidden-files-') as profile, sync_pla
     assert target.evaluate('__saved.every(x=>!x.embeddedDataUrl&&!x.text)')
     before=target.evaluate('__saved.length');target.wait_for_timeout(700)
     assert target.evaluate('__saved.length')==before==241
-    # Metadata promotion on the same download-only node keeps the artifact id.
-    target.evaluate('''()=>{const a=document.createElement('a');a.id='promotion';a.download='final.txt';a.textContent='final.txt';document.querySelector('main').append(a);}''')
-    target.wait_for_function('__saved.some(x=>x.name==="final.txt" && !x.href)',polling=100)
-    prior=target.evaluate('__saved.find(x=>x.name==="final.txt").id')
-    target.evaluate("document.querySelector('#promotion').href='https://chatgpt.com/download/final.txt'")
-    target.wait_for_function('__saved.some(x=>x.name==="final.txt" && x.href.endsWith("/final.txt"))',polling=100)
-    assert target.evaluate('__saved.filter(x=>x.name==="final.txt").map(x=>x.id)')==[prior,prior]
+    # Bare download attributes supply metadata even without text, a wrapper or
+    # a filename extension. Later URLs must promote the same artifact IDs.
+    target.evaluate('''()=>{for(const [i,name] of ['final.txt','README'].entries()){const a=document.createElement('a');a.id='promotion-'+i;a.download=name;document.querySelector('main').append(a);}}''')
+    target.wait_for_function('["final.txt","README"].every(name=>__saved.some(x=>x.name===name && !x.href))',polling=100)
+    prior=target.evaluate('Object.fromEntries(__saved.filter(x=>["final.txt","README"].includes(x.name)).map(x=>[x.name,x.id]))')
+    target.evaluate("for(const [i,name] of ['final.txt','README'].entries())document.querySelector('#promotion-'+i).href='https://chatgpt.com/download/'+name")
+    target.wait_for_function('["final.txt","README"].every(name=>__saved.some(x=>x.name===name && x.href.endsWith("/"+name)))',polling=100)
+    for name in ['final.txt','README']:
+        assert target.evaluate('name=>__saved.filter(x=>x.name===name).map(x=>x.id)',name)==[prior[name],prior[name]]
+    settled=target.evaluate('__saved.length');target.wait_for_timeout(700)
+    assert target.evaluate('__saved.length')==settled==245
     # No capture while disabled; reenabling drains newly mounted metadata.
     target.evaluate("for(const fn of __changes)fn({projectConstellationBrainSettings:{newValue:{captureEnabled:false,liveHealth:{enabled:false}}}},'local')")
     count=target.evaluate('__saved.length')

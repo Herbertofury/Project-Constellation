@@ -624,8 +624,11 @@
   }
 
   function likelyFileName(node, href) {
-    const text = brain.normalizeText(node.getAttribute?.('download') || node.getAttribute?.('aria-label') || node.textContent || '', 260);
+    const downloadName = brain.normalizeText(node.getAttribute?.('download') || '', 260);
+    if (downloadName) return downloadName;
+    const text = brain.normalizeText(node.getAttribute?.('aria-label') || node.textContent || '', 260);
     if (text && /\.[a-z0-9]{1,10}(\b|$)/i.test(text)) return text;
+    if (!href) return text || 'file';
     try { const part = new URL(href, location.href).pathname.split('/').filter(Boolean).pop(); return decodeURIComponent(part || text || 'file'); }
     catch (_) { return text || 'file'; }
   }
@@ -638,7 +641,9 @@
     const node = input.matches?.('a[href],[download]') ? input : input.querySelector?.('a[href],[download]') || input;
     const href = node.href || '';
     const hint = `${href} ${node.getAttribute?.('download') || ''} ${input.getAttribute?.('data-testid') || ''} ${node.getAttribute?.('aria-label') || ''} ${node.textContent || ''}`;
-    if (!/(file|attachment|download|sandbox:|\.pdf\b|\.docx\b|\.xlsx\b|\.pptx\b|\.zip\b|\.md\b|\.csv\b|\.json\b|\.png\b|\.jpe?g\b|\.webp\b|drive\.google\.com|docs\.google\.com|github\.com|dropbox\.com|1drv\.ms)/i.test(hint)) return null;
+    // An explicit download control is file evidence even when its URL is not
+    // available yet and its filename has no extension or uses an uncommon one.
+    if (!node.hasAttribute?.('download') && !/(file|attachment|download|sandbox:|\.pdf\b|\.docx\b|\.xlsx\b|\.pptx\b|\.zip\b|\.md\b|\.csv\b|\.json\b|\.png\b|\.jpe?g\b|\.webp\b|drive\.google\.com|docs\.google\.com|github\.com|dropbox\.com|1drv\.ms)/i.test(hint)) return null;
     // Download-only controls are useful metadata; ordinary empty placeholders
     // are left alone until their href/download/name arrives in a later mutation.
     const name = likelyFileName(node, href);

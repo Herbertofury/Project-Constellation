@@ -1,14 +1,14 @@
 {
   "schema": "constellation-release-optimization-v1",
   "version": "0.27.0",
-  "status": "preflight-complete-final-source-recheck-required",
-  "sourceCheckpoint": "f05970eace2aed48801970309d0ff26bd4e7ff06",
-  "sourceTree": "1db576fad65ee17a1c013a67e11183d4738bcdf8",
+  "status": "final-code-assessment-complete-hosted-release-gates-pending",
+  "sourceCheckpoint": "9eabe17b38783cefef9cd312b3cdd0b500193cc4",
+  "sourceTree": "4b68cb2c61b7a8c5a18c73bcb6a8ec7ad16b72e5",
   "scope": "Complete immutable Git source packaging and 500-session/5,000-message indexing plus complete query pagination and persistent restart. Synthetic inputs only; no test suite substituted for the profiled application workload.",
   "retainedImprovement": {
     "path": "docs/SOURCE-PACKAGING-PERFORMANCE-0.27.0.json",
     "algorithm": "One verified streaming git cat-file batch replaces per-object subprocess launches; streamed final checksum.",
-    "medianSpeedup": 4.607749875,
+    "medianSpeedup": 5.059103318949873,
     "parity": "14 matched whole-source ZIPs have identical SHA-256, file count and bytes.",
     "independentReview": "A separate native/compatibility engineer reran real Git/fault tests, rehashed source and recomputed all pairs; no preservation blocker found."
   },
@@ -17,7 +17,7 @@
       "version": "0.9.1",
       "commit": "c3e3dc5b5530ae158509b1208bafce6bc8d97643",
       "executableSha256": "2a33ff6946abbff0ca1c54acff77e8fbe35130758c40baf76bd5c3fc158449b2",
-      "assessment": "doctor and both actual workload scans passed; no qualifying source-packaging pure-function port.",
+      "assessment": "Doctor and initial profiles passed; final checkpoint rechecked complete archive and complete 500-session/5000-message workload with verified application stdout and all query/inventory hashes. Static portable flags were reviewed against actual stateful/I/O boundaries; no forced port.",
       "sessionCandidateReview": [
         {
           "function": "traceSessionSearch",
@@ -41,7 +41,7 @@
       "version": "5.0.2",
       "commit": "e0c1894b8c890f36701f459764cb808bfca9e534",
       "executableSha256": "479032a6c0c9a2a4962a73ee1726f72ad4dd82e4b4bd6ca6dbc22c7b71716b0a",
-      "assessment": "Both actual workload profiles and repository analysis completed. The archive time is dominated by native zip/Git I/O; batching directly removes the measured launch overhead. No additional ABI bridge is justified by this evidence.",
+      "assessment": "Initial doctor qualifications retained. Final complete archive and session profiles plus repository analysis passed; native zip/Git waits dominate packaging. Keep the independently verified batching improvement and existing Rust native paths. No extra ABI bridge is justified by these profiles.",
       "doctorExit": 1,
       "doctorQualification": "Cargo, Node, Python, C compiler and the actual Rust Anything MCP binary passed. Doctor flags optional languages and absent global Codex/MCP installation. CLI assessment needs no global agent configuration; no host settings were changed.",
       "planReview": "The static plan ranks indexed-jsonl, server, tool definitions and process boundaries. Static readiness is not measured payoff: changed scope includes browser/Node APIs, managed subprocesses, database workers and vendor state machines. Retain interfaces and the measured batch improvement; no forced migration or fabricated port/diff/gate result."
@@ -50,7 +50,7 @@
       "version": "0.1.1",
       "commit": "6b00194eb09b696e7d863bda1cf00bbe5997a5f1",
       "executableSha256": "a9f4607fc8c3f001e6877bc13b71ebc3ef07a557e1bafc7c63a5d7a48f4e3a55",
-      "assessment": "Actual doctor, full scan and package/source weight diagnostics completed. No destructive cut is permitted by the owner preservation policy. Public provider APIs, dynamic entrypoints, original tests, historical source and licenses are retained.",
+      "assessment": "Doctor and initial assessments passed. Final full scan, source ZIP/desktop-source weight and real npm-test verification passed. No cuts were applied; dynamic/public provider entrypoints, tests, source and licenses remain intact. Desktop-source weight excludes installed Electron/runtime dependency weight.",
       "reportExit": 1,
       "reportQualification": "The actual report command requires a cut baseline. Its explicit no-cuts error is preserved; no fabricated before/after deletion report."
     },
@@ -69,6 +69,15 @@
     "Application timing includes complete worker/index readiness; fixture generation is outside the indexing timer.",
     "Seven paired packaging samples are not a population-tail estimate.",
     "Trusted Git process stalls rely on outer job timeout; stream parsing and cleanup are bounded.",
-    "Final source recheck and required hosted gates are pending."
-  ]
+    "Final code assessment is complete; matching hosted Windows/browser/package gates and actual publication remain required."
+  ],
+  "finalRecheck": {
+    "evidence": "docs/optimization/v0.27.0/final/",
+    "commands": 9,
+    "allExitZero": true,
+    "sourceAndToolHashes": "source.json",
+    "completeWorkloads": "workload-verification.json",
+    "shrinkVerify": "Actual npm test passed; Shrink reports 150 tests. This is not a count of every assertion across the project."
+  },
+  "noPrewarmingQualification": "No application index/cache prewarming. Fast calibration repeats are profiler-owned; OS filesystem cache is uncontrolled. The seven paired benchmark has its own complete protocol and is distinct from profiler timings."
 }
