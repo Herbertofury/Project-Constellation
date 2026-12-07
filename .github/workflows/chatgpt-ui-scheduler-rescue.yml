@@ -33,7 +33,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: "26.13.1"
+          node-version: "26.14.0"
 
       - name: Install rescue runtime
         working-directory: tools/chatgpt-ui-rescue
@@ -92,7 +92,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: "26.13.1"
+          node-version: "26.14.0"
 
       - name: Validate local agent JavaScript
         working-directory: tools/chatgpt-ui-rescue

@@ -1,5 +1,7 @@
 # Project Constellation Wiki
 
+See [Release 0.27.1](Release-0.27.1) for the browser session and owner-stop changes.
+
 Project Constellation is a privacy-first Chrome extension that preserves ChatGPT conversations, turns them into durable local knowledge, and helps recover safely when long chats or browser sessions become fragile.
 
 Version **0.27.0** adds Session History with all 24 released Orca providers,

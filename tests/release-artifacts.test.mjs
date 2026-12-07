@@ -125,7 +125,7 @@ try {
   assert.deepEqual(production.ids,{github,google,googleReady:true},'production-generated runtime must return its configured public IDs');
   assert.deepEqual(production.info.oauth,{google:true,github:true});
   assert.equal(production.manifest.key,originalManifest.key,'OAuth injection preserves the stable extension identity');
-  assert.equal(production.manifest.version,expected.version);
+  assert.equal(production.manifest.version,JSON.parse(fs.readFileSync(path.join(root,'package.json'),'utf8')).version);
   assert.deepEqual(runtimeIds(fs.readFileSync(path.join(fixture,'extension/background.js'),'utf8'),originalManifest),{github:'',google:originalManifest.oauth2.client_id,googleReady:false},'unbuilt placeholders never qualify as provisioned IDs');
   for(const [googleId,githubId] of [['',''],['invalid-google','invalid-github'],['123-placeholderabcdefghijklmnopqrst.apps.googleusercontent.com','placeholderClient12345']]){
     const development=buildWithOAuth('development',googleId,githubId);

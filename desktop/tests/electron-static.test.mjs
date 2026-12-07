@@ -4,7 +4,7 @@ const main = fs.readFileSync(new URL('../electron/main.cjs', import.meta.url), '
 const preload = fs.readFileSync(new URL('../electron/chat-preload.cjs', import.meta.url), 'utf8');
 const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 assert.equal(pkg.version, '0.27.1');
-assert.equal(pkg.devDependencies.electron, '45.5.0');
+assert.equal(pkg.devDependencies.electron, '45.6.1');
 assert.equal(pkg.build.asar, true);
 assert.deepEqual(pkg.build.asarUnpack, ['native/**/*','scripts/**/*','node_modules/node-pty/**/*']);
 assert.match(main, /persist:constellation-chatgpt/);

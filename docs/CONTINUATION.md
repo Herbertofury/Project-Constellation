@@ -1,5 +1,14 @@
 # Active continuation: Project Constellation 0.27.0
 
+## 0.27.1 preview checkout
+
+The next preview covers current browser session proof and owner-controlled
+stop/reconnect. See the [preview notes](v0.27.1-release-notes.md). Verify
+the published artifacts and hosted Windows receipts before updating; an
+isolated browser fixture does not establish signed-in account acceptance.
+
+## Last verified published release
+
 **0.27.0 is published and verified as a prerelease.**
 [Download the release](https://github.com/Herbertofury/Project-Constellation/releases/tag/v0.27.0).
 The published tag resolves to `02be6690ddf4ff1bf53cbcb184eac15ed34bc001`, tree
