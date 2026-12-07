@@ -13,6 +13,8 @@ const LOOPBACK_HOST = process.env.CONSTELLATION_BRIDGE_HOST || '127.0.0.1';
 const LOOPBACK_PORT = Number(process.env.CONSTELLATION_BRIDGE_PORT || 47721);
 const SESSION_TTL_MS = 45 * 60 * 1000;
 const MAX_BODY = 8 * 1024 * 1024;
+const OWNER_ONLY_TOOLS = new Set(['list_devices', 'who_am_i', 'shutdown', 'set_config_value']);
+const SESSION_ROUTES = new Set(['/v1/session/bootstrap', '/v1/session/refresh', '/v1/session/call']);
 const randomToken = (bytes = 32) => crypto.randomBytes(bytes).toString('base64url');
 const nowIso = () => new Date().toISOString();
 
@@ -58,7 +60,7 @@ function bridgeToolManifest() {
     description: aliasDescriptions[name],
     inputSchema: inputSchemaFor(name)
   }));
-  const native = toolDefinitions().filter(def => !['list_devices', 'who_am_i'].includes(def.name)).map(def => ({
+  const native = toolDefinitions().filter(def => !OWNER_ONLY_TOOLS.has(def.name)).map(def => ({
     name: def.name,
     description: def.description,
     inputSchema: def.inputSchema || { type: 'object', properties: {} }
@@ -109,7 +111,7 @@ async function readJson(req) {
 }
 
 export async function createBrowserBridge(options = {}) {
-  const loaded = await loadConfig();
+  const loaded = options.loadedConfig ?? await loadConfig();
   const { config, configPath, dir } = loaded;
   const state = createRuntimeState(dir);
   const handler = createToolHandler({ config, configPath, state });
@@ -123,6 +125,19 @@ export async function createBrowserBridge(options = {}) {
   let lastToolResultAt = null;
   const tools = bridgeToolManifest();
   let server;
+  let accessEpoch = 0;
+
+  function localAccessStopped() {
+    return config.localToolMode === 'off' || config.emergencyLock === true ||
+      fs.existsSync(path.join(state.baseDir, 'EMERGENCY-LOCK')) ||
+      options.isOwnerStopping?.() === true;
+  }
+
+  function revokeSessions() {
+    accessEpoch++;
+    sessions.clear();
+    handledCallIds.clear();
+  }
 
   function prune() {
     const now = Date.now();
@@ -177,7 +192,8 @@ export async function createBrowserBridge(options = {}) {
         lastToolCallAt,
         lastToolResultAt,
         computerUseSupported: process.platform === 'win32',
-        guiAutomationEnabled: config.enableGuiAutomation === true,
+        guiAutomationEnabled: config.enableGuiAutomation === true && !localAccessStopped(),
+        localToolMode: config.localToolMode,
         emergencyLock: config.emergencyLock === true || fs.existsSync(path.join(state.baseDir, 'EMERGENCY-LOCK')),
         quotaEnforced: false,
         at: nowIso()
@@ -209,8 +225,19 @@ export async function createBrowserBridge(options = {}) {
       return sendJson(res, 200, { ok: true, at: nowIso() }, origin);
     }
 
+    const requestEpoch = accessEpoch;
+    function denyStoppedSession() {
+      const stopped = localAccessStopped();
+      if (!stopped && requestEpoch === accessEpoch) return false;
+      if (stopped) revokeSessions();
+      sendJson(res, 403, { ok: false, error: 'Local computer access was stopped in Project Constellation. Reconnect with the owner’s permission.' }, origin);
+      return true;
+    }
+    if (req.method === 'POST' && SESSION_ROUTES.has(url.pathname) && denyStoppedSession()) return;
+
     if (url.pathname === '/v1/session/bootstrap' && req.method === 'POST') {
       const body = await readJson(req);
+      if (denyStoppedSession()) return;
       if (!companionVersion || companionVersion !== VERSION) {
         return sendJson(res, 409, {
           ok: false, versionMismatch: true, expectedVersion: VERSION, companionVersion: companionVersion || null,
@@ -231,6 +258,7 @@ export async function createBrowserBridge(options = {}) {
 
     if (url.pathname === '/v1/session/refresh' && req.method === 'POST') {
       const body = await readJson(req);
+      if (denyStoppedSession()) return;
       const existing = authenticate(req, body);
       if (!existing) return sendJson(res, 401, { ok: false, error: 'Session expired.' }, origin);
       existing.nonce = randomToken(24);
@@ -248,6 +276,7 @@ export async function createBrowserBridge(options = {}) {
 
     if (url.pathname === '/v1/session/call' && req.method === 'POST') {
       const body = await readJson(req);
+      if (denyStoppedSession()) return;
       const session = authenticate(req, body);
       if (!session) return sendJson(res, 401, { ok: false, error: 'Session or nonce is invalid/expired.', refresh: true }, origin);
       const callId = String(body.id || '').trim();
@@ -261,7 +290,7 @@ export async function createBrowserBridge(options = {}) {
       if (!available) return sendJson(res, 404, { ok: false, error: `Tool not available: ${tool}` }, origin);
       try {
         lastToolCallAt = nowIso();
-        const result = await handler(sourceTool, body.args || {},{owner:`browser:${crypto.createHash('sha256').update(session.token).digest('hex')}`,canContinue:()=>{if(config.localToolMode==='off'||config.emergencyLock)throw new Error('Browser computer access stopped');}});
+        const result = await handler(sourceTool, body.args || {},{owner:`browser:${crypto.createHash('sha256').update(session.token).digest('hex')}`,canContinue:()=>{if(localAccessStopped()||sessions.get(session.token)!==session||session.expiresAt<=Date.now())throw new Error('Browser computer access stopped');}});
         lastToolResultAt = nowIso();
         return sendJson(res, 200, { ok: true, id: callId, tool, result }, origin);
       } catch (error) {
@@ -281,6 +310,7 @@ export async function createBrowserBridge(options = {}) {
     host: options.host || LOOPBACK_HOST,
     port: options.port || LOOPBACK_PORT,
     tools,
+    revokeSessions,
     async start() {
       const host = options.host || LOOPBACK_HOST;
       const port = options.port || LOOPBACK_PORT;
@@ -291,6 +321,7 @@ export async function createBrowserBridge(options = {}) {
       return server.address();
     },
     async stop() {
+      revokeSessions();
       await new Promise(resolve => server.close(() => resolve()));
     }
   };
