@@ -192,8 +192,71 @@
       </div>`).join('') || '<div class="small muted">No local tool activity yet.</div>';
   }
 
+  let browserConfig = {profiles:[], left:'original', right:null, focus:'left'};
+  let profileEdit = null;
+  function renderBrowser(next) {
+    if (next) browserConfig = next;
+    const state = browserConfig;
+    const choices = [{id:'original', name:'Original ChatGPT'}, ...state.profiles];
+    for (const side of ['left','right']) {
+      const pick = $('browser-'+side), value = state[side] || '';
+      const signature = JSON.stringify(choices);
+      if (pick.dataset.choices !== signature) {
+        pick.replaceChildren();
+        if (side === 'right') pick.append(new Option('Single view', ''));
+        for (const item of choices) pick.append(new Option(item.name,item.id));
+        pick.dataset.choices = signature;
+      }
+      pick.value = value;
+      for (const option of pick.options) option.disabled = side === 'right' && !state.right && option.value === state.left;
+    }
+    $('browser-swap').disabled = !state.right;
+    const active = state[state.focus || 'left'];
+    $('browser-rename').disabled = active === 'original';
+    $('browser-status').textContent = state.right ? 'Two separate sign-ins' :
+      active === 'original' ? 'Existing sign-in preserved' : 'Local tools stay in Original ChatGPT';
+  }
+  async function changeBrowser(command) {
+    try { renderBrowser(await api.browserWorkspace(command)); return true; }
+    catch (error) {
+      renderBrowser();
+      const text=String(error?.message || error);
+      $('browser-status').textContent=text;
+      const note=$('browser-profile-error'); note.textContent=text; note.hidden=false;
+      return false;
+    }
+  }
+  async function openBrowserForm(rename) {
+    profileEdit=rename ? browserConfig.profiles.find(item=>item.id===browserConfig[browserConfig.focus || 'left']) : null;
+    if (rename && !profileEdit) return;
+    $('browser-profile-title').textContent=rename?'Rename browser container':'New browser account';
+    $('browser-profile-submit').textContent=rename?'Save name':'Create';
+    $('browser-name').value=profileEdit?.name || '';
+    $('browser-profile-error').hidden=true;
+    $('browser-provider').hidden=rename; $('browser-provider-label').hidden=rename;
+    await api.setOverlayVisible(true);
+    $('browser-profile-dialog').showModal();
+    $('browser-name').focus();
+  }
+  $('browser-left').addEventListener('change', e=>void changeBrowser({action:'select',side:'left',id:e.target.value}));
+  $('browser-right').addEventListener('change', e=>void changeBrowser(e.target.value?{action:'select',side:'right',id:e.target.value}:{action:'single'}));
+  $('browser-swap').addEventListener('click',()=>void changeBrowser({action:'swap'}));
+  $('browser-add').addEventListener('click',()=>void openBrowserForm(false).catch(error=>{$('browser-status').textContent=String(error.message||error);}));
+  $('browser-rename').addEventListener('click',()=>void openBrowserForm(true).catch(error=>{$('browser-status').textContent=String(error.message||error);}));
+  $('browser-profile-cancel').addEventListener('click',()=>$('browser-profile-dialog').close());
+  $('browser-profile-dialog').addEventListener('close',()=>void api.setOverlayVisible(false));
+  $('browser-profile-form').addEventListener('submit',async event=>{
+    event.preventDefault();
+    const button=$('browser-profile-submit'); button.disabled=true;
+    try {
+      const name=$('browser-name').value;
+      const command=profileEdit?{action:'rename',id:profileEdit.id,name}:{action:'create',name,provider:$('browser-provider').value};
+      if (await changeBrowser(command)) $('browser-profile-dialog').close();
+    } finally { button.disabled=false; }
+  });
   function render(next) {
     snapshot = next;
+    renderBrowser(next.browserWorkspace);
     window.dispatchEvent(new CustomEvent('commander-snapshot',{detail:next}));
     const chat = next.chat || {};
     const config = next.config || {};
@@ -253,6 +316,8 @@
       activity.unshift({ at: evt.at, tool: detail.tool, ok: evt.type === 'tool-finish', durationMs: detail.durationMs, message: detail.error || '' });
       activity.splice(20);
     }
+    if (evt.type === 'browser-focus') renderBrowser({...browserConfig,focus:detail.side});
+    if (evt.type === 'browser-load-failed' && [browserConfig.left,browserConfig.right].includes(detail.id)) $('browser-status').textContent='Account page could not load. Select that pane, then reload or try its start page.';
     if (evt.type === 'chat-state' || evt.type === 'config-changed' || evt.type === 'emergency-lock' || evt.type === 'sidebar-collapsed' || evt.type === 'outbox-changed' || evt.type === 'task-progress' || evt.type === 'update-state') void refresh();
     renderActivity();
   }

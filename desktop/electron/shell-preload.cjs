@@ -14,6 +14,7 @@ contextBridge.exposeInMainWorld('commanderShell', {
   revealDownload: id => invoke('cc-shell:reveal-download',{id}),
   exportDiagnostics: () => invoke('cc-shell:export-diagnostics'),
   snapshot: () => invoke('cc-shell:snapshot'),
+  browserWorkspace: command => invoke('cc-shell:browser-workspace', command),
   setWorkspaceVisible: visible => invoke('cc-shell:workspace-visible',{visible}),
   retryResult: id => invoke('cc-shell:retry-result',{id}),
   setSidebarCollapsed: collapsed => invoke('cc-shell:set-sidebar-collapsed', { collapsed }),

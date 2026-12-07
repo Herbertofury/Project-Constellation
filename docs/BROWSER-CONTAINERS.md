@@ -1,0 +1,24 @@
+# Browser containers and split view
+
+The desktop can keep several provider sign-ins open without moving credentials
+between them. The existing ChatGPT account stays in **Original ChatGPT**; its
+Chromium partition, sign-in, and existing local tool bridge are unchanged.
+
+1. In Chat, select **New account**. Label it, for example “Work”, and choose a
+   start page: ChatGPT, Claude, Grok, or Gemini. Sign in within that container
+   using the provider's normal sign-in flow.
+2. Switch using **Left**, or choose a different account in **Right** to open
+   both side by side. Changing the active account doesn't sign the other one
+   out. **Swap** exchanges panes. Choosing **Single view** keeps the focused
+   account full width. Use **Rename** to change a container's display name
+   without moving its session.
+3. **Computer access** remains attached to Original ChatGPT. The other
+   containers are browser-only: they do not get the owner shell, tools,
+   credentials, or permissions from the original.
+
+Containers use separate persistent Chromium sessions. Ordinary provider sign-in,
+not cookie export/import, is the supported setup. An identity provider that does
+not support signing in through an embedded browser may refuse the flow; no
+browser identity or provider controls are bypassed. This pass does not claim
+one-click migration of Chrome/Edge profiles, all Orca split-tree/tab features,
+or authenticated cross-provider acceptance.
