@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import fsp from 'node:fs/promises';
 import { createBrowserBridge } from '../src/browser-bridge.mjs';
+import { VERSION } from '../src/config.mjs';
 
 const root = await fsp.mkdtemp(path.join(os.tmpdir(), 'cc-bridge-smoke-'));
 process.env.CONSTELLATION_COMMANDER_HOME = path.join(root, 'home');
@@ -34,13 +35,13 @@ try {
   assert.equal(staleHealth.body.companionVersionMatch, false);
 
   const hello = await json(`${base}/v1/companion/hello`, {
-    method: 'POST', headers: { origin, 'content-type': 'application/json' }, body: JSON.stringify({ version: '0.27.0', extensionId: 'geljambmkfjkhodgkpjhnmfojkpcamig' })
+    method: 'POST', headers: { origin, 'content-type': 'application/json' }, body: JSON.stringify({ version: VERSION, extensionId: 'geljambmkfjkhodgkpjhnmfojkpcamig' })
   });
   assert.equal(hello.status, 200);
   assert.equal(hello.body.ok, true);
   const healthAfterHello = await json(`${base}/health`);
   assert.equal(healthAfterHello.body.companionConnected, true);
-  assert.equal(healthAfterHello.body.companionVersion, '0.27.0');
+  assert.equal(healthAfterHello.body.companionVersion, VERSION);
   assert.equal(healthAfterHello.body.companionVersionMatch, true);
   assert.equal(healthAfterHello.body.companionExtensionId, 'geljambmkfjkhodgkpjhnmfojkpcamig');
 
@@ -90,6 +91,24 @@ try {
   });
   assert.equal(read.status, 200);
   assert.match(JSON.stringify(read.body.result), /normal-chat-bridge-proof/);
+
+  const headers = { origin, authorization: `Bearer ${boot.body.sessionToken}`, 'content-type': 'application/json' };
+  const post = (endpoint, body) => json(`${base}/v1/session/${endpoint}`, { method: 'POST', headers, body: JSON.stringify(body) });
+  for (const nonce of [undefined, '', null, 7]) {
+    assert.equal((await post('call', { nonce, id: 'read-proof', tool: 'ping' })).status, 401);
+    assert.equal((await post('refresh', { nonce })).status, 401);
+  }
+  assert.equal((await post('call', { nonce: boot.body.nonce, id: 'read-proof', tool: 'ping' })).status, 200);
+  const refreshed = await post('refresh', { nonce: boot.body.nonce });
+  assert.equal(refreshed.status, 200);
+  assert.notEqual(refreshed.body.nonce, boot.body.nonce);
+  const edit = { id: 'write-after-refresh', tool: 'fs_replace_text', args: {
+    path: target, old_string: 'normal-chat-bridge-proof', new_string: 'verified-local-edit'
+  }};
+  assert.equal((await post('call', { ...edit, nonce: boot.body.nonce })).status, 401);
+  assert.equal(await fsp.readFile(target, 'utf8'), 'normal-chat-bridge-proof');
+  assert.equal((await post('call', { ...edit, nonce: refreshed.body.nonce })).status, 200);
+  assert.equal(await fsp.readFile(target, 'utf8'), 'verified-local-edit');
 
   console.log('Project Constellation browser bridge smoke: PASS');
 } finally {

@@ -145,7 +145,8 @@ export async function createBrowserBridge(options = {}) {
     prune();
     const session = sessions.get(m[1]);
     if (!session || session.expiresAt <= Date.now()) return null;
-    if (body?.nonce && body.nonce !== session.nonce) return null;
+    // Both the bearer session and its current conversation proof are required.
+    if (typeof body?.nonce !== 'string' || body.nonce !== session.nonce) return null;
     return session;
   }
 
