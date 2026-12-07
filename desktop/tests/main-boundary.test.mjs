@@ -66,3 +66,20 @@ await test('each explicitly renewed user task gets a fresh nonce and old task ca
  assert.notEqual(a.nonce,b.nonce);
  await assert.rejects(context.testChatCall('rotate',{id:'stale-call',nonce:a.nonce,tool:'ping',args:{}}),/stale/);
 });
+await test('Session History fragment keeps the exact trusted shell control usable',()=>{
+ const view={webContents:chat,setBounds(){}};
+ context.initialize(runtime,{webContents:shell,isDestroyed:()=>false,getContentSize:()=>[1400,900]},view);
+ const bound=new URL('../electron/shell.html',import.meta.url).href;
+ const event={sender:shell,senderFrame:shellFrame};
+ try {
+  shellFrame.url=bound+'#sessions?q=%7B%22text%22%3A%22history%22%7D';
+  assert.equal(handlers.get('cc-shell:set-sidebar-collapsed')(event,{collapsed:true}).collapsed,true);
+  for(const suffix of ['?alternate=1#sessions','/other#sessions']){
+   shellFrame.url=bound+suffix;
+   assert.throws(()=>handlers.get('cc-shell:set-sidebar-collapsed')(event,{collapsed:false}),/Untrusted/);
+  }
+  shellFrame.url=bound+'#sessions';
+  assert.throws(()=>handlers.get('cc-shell:set-sidebar-collapsed')({sender:shell,senderFrame:{...shellFrame}},{collapsed:false}),/Untrusted/);
+  assert.throws(()=>handlers.get('cc-shell:set-sidebar-collapsed')({sender:chat,senderFrame:shellFrame},{collapsed:false}),/Untrusted/);
+ } finally {shellFrame.url=bound;}
+});
