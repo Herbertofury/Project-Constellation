@@ -61,3 +61,6 @@ body:not([data-view=chat]) .browser-tools,body.palette-open .browser-tools{displ
 #browser-profile-dialog{background:var(--panel,var(--bg));color:var(--text);border:1px solid var(--line);border-radius:12px;padding:22px;max-width:min(440px,90vw)}
 #browser-profile-dialog::backdrop{background:#0008}
 #browser-profile-form{display:grid;gap:9px}
+
+#browser-split-size{width:auto;flex:none;font-size:12px}
+#browser-split-size[hidden]{display:none}

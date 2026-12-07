@@ -1,6 +1,7 @@
 'use strict';
 const { randomUUID } = require('node:crypto');
 const ORIGINAL = 'original';
+const SPLIT_RATIOS = Object.freeze({left: 0.64, equal: 0.5, right: 0.36});
 const PROVIDERS = Object.freeze({
   chatgpt: 'https://chatgpt.com/',
   claude: 'https://claude.ai/',
@@ -21,7 +22,8 @@ function normalize(input) {
   }
   const left = ids.has(input?.left) ? input.left : ORIGINAL;
   const right = ids.has(input?.right) && input.right !== left ? input.right : null;
-  return {profiles, left, right, focus: right && input?.focus === 'right' ? 'right' : 'left'};
+  const splitSize = typeof input?.splitSize === 'string' && Object.hasOwn(SPLIT_RATIOS, input.splitSize) ? input.splitSize : 'equal';
+  return {profiles, left, right, focus: right && input?.focus === 'right' ? 'right' : 'left', splitSize};
 }
 function mutation(input, command) {
   const state = normalize(input);
@@ -47,6 +49,11 @@ function mutation(input, command) {
     }
     state[side] = command.id;
     state.focus = side;
+  } else if (command?.action === 'resize') {
+    if (!state.right || typeof command.size !== 'string' || !Object.hasOwn(SPLIT_RATIOS, command.size)) {
+      throw new Error('Choose a split size with two browser panes open.');
+    }
+    state.splitSize = command.size;
   } else if (command?.action === 'single') {
     if (state.right && state.focus === 'right') state.left = state.right;
     state.right = null;
@@ -62,13 +69,17 @@ function partition(id) {
   if (!isId(id)) throw new Error('Unknown isolated browser profile.');
   return 'persist:constellation-browser-' + id;
 }
-function paneBounds(box, split) {
+function paneBounds(box, split, splitSize = 'equal') {
   const top = 48;
   const full = {...box, y:box.y+top, height:Math.max(1,box.height-top)};
   if (!split) return {left:full, right:null};
-  const gutter = 8;
-  const first = Math.max(1,Math.floor((full.width-gutter)/2));
-  return {left:{...full,width:first},right:{...full,x:full.x+first+gutter,width:Math.max(1,full.width-first-gutter)}};
+  const gutter = Math.min(8, Math.max(0, full.width - 2));
+  const available = full.width - gutter;
+  if (available < 2) return {left:full, right:{...full,x:full.x+full.width,width:0}};
+  const minimum = Math.min(260, Math.floor(available / 2));
+  const ratio = typeof splitSize === 'string' && Object.hasOwn(SPLIT_RATIOS, splitSize) ? SPLIT_RATIOS[splitSize] : SPLIT_RATIOS.equal;
+  const first = Math.max(minimum,Math.min(available-minimum,Math.floor(available*ratio)));
+  return {left:{...full,width:first},right:{...full,x:full.x+first+gutter,width:available-first}};
 }
 function allowNavigation(raw, fixture) {
   if (fixture && raw === fixture) return true;

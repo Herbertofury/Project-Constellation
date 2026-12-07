@@ -211,6 +211,9 @@
       for (const option of pick.options) option.disabled = side === 'right' && !state.right && option.value === state.left;
     }
     $('browser-swap').disabled = !state.right;
+    const size = $('browser-split-size');
+    size.hidden = size.disabled = !state.right;
+    size.value = state.splitSize || 'equal';
     const active = state[state.focus || 'left'];
     $('browser-rename').disabled = active === 'original';
     $('browser-status').textContent = state.right ? 'Two separate sign-ins' :
@@ -240,6 +243,7 @@
   }
   $('browser-left').addEventListener('change', e=>void changeBrowser({action:'select',side:'left',id:e.target.value}));
   $('browser-right').addEventListener('change', e=>void changeBrowser(e.target.value?{action:'select',side:'right',id:e.target.value}:{action:'single'}));
+  $('browser-split-size').addEventListener('change',e=>void changeBrowser({action:'resize',size:e.target.value}));
   $('browser-swap').addEventListener('click',()=>void changeBrowser({action:'swap'}));
   $('browser-add').addEventListener('click',()=>void openBrowserForm(false).catch(error=>{$('browser-status').textContent=String(error.message||error);}));
   $('browser-rename').addEventListener('click',()=>void openBrowserForm(true).catch(error=>{$('browser-status').textContent=String(error.message||error);}));

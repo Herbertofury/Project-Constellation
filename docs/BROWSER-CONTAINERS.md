@@ -9,8 +9,10 @@ Chromium partition, sign-in, and existing local tool bridge are unchanged.
    using the provider's normal sign-in flow.
 2. Switch using **Left**, or choose a different account in **Right** to open
    both side by side. Changing the active account doesn't sign the other one
-   out. **Swap** exchanges panes. Choosing **Single view** keeps the focused
-   account full width. Use **Rename** to change a container's display name
+   out. **Swap** exchanges panes. **Split pane widths** gives either account
+   more room without reloading either pane; the choice is saved for next time.
+   **Single view** keeps the focused account full width. Use **Rename** to
+   change a container's display name
    without moving its session.
 3. **Computer access** remains attached to Original ChatGPT. The other
    containers are browser-only: they do not get the owner shell, tools,
