@@ -74,7 +74,7 @@ chrome.tabs.query=async(query)=>{assert.deepEqual(query,{});return [
 chrome.tabs.get=async(id)=>({id,url:startupUrl,frozen:id===23});
 chrome.tabs.sendMessage=async(id,message)=>{
   startupProbes.push({id,type:message.type});
-  if(id===22&&message.type==='PC_GET_LIVE_SENTINEL_STATE')return {ok:true,source:'live-sentinel',version:'0.27.2',chat:{id:'startup',url:startupUrl,status:'running'},generation:{active:true},observedAt:Date.now()};
+  if(id===22&&message.type==='PC_GET_LIVE_SENTINEL_STATE')return {ok:true,source:'live-sentinel',version:'0.27.3',chat:{id:'startup',url:startupUrl,status:'running'},generation:{active:true},observedAt:Date.now()};
   return undefined;
 };
 await import('../extension/src/attention-background.js?startup-reconcile');
@@ -101,7 +101,7 @@ try {
   chrome.tabs.query=async()=>[{id:30,url:lifecycleUrl}];
   let actualTab={id:30,url:lifecycleUrl};chrome.tabs.get=async()=>({...actualTab});
   await seed({acknowledged:true});
-  chrome.tabs.sendMessage=async()=>({ok:true,source:'live-sentinel',version:'0.27.2',chat:{id:'lifecycle',url:lifecycleUrl,status:'permission_required'},generation:{runId:'new-run'},observedAt:lifecycleClock});
+  chrome.tabs.sendMessage=async()=>({ok:true,source:'live-sentinel',version:'0.27.3',chat:{id:'lifecycle',url:lifecycleUrl,status:'permission_required'},generation:{runId:'new-run'},observedAt:lifecycleClock});
   await import('../extension/src/attention-background.js?startup-new-run');await settle();
   let restored=await globalThis.pcAttention.get();
   assert.equal(restored.sessions[0].runId,'new-run','startup uses the fresh generation identity instead of the old persisted run');
@@ -114,18 +114,18 @@ try {
   lifecycleClock+=100;
   await globalThis.pcAttention.observe({sourceId:'local',tabId:30,url:lifecycleUrl,documentId:'lifecycle',runId:'current-run',status:'permission_required',observedAt:lifecycleClock});
   lifecycleClock+=100;
-  answerProbe({ok:true,source:'live-sentinel',version:'0.27.2',chat:{id:'lifecycle',url:lifecycleUrl,status:'running'},generation:{runId:'old-run'},observedAt:probeAt});
+  answerProbe({ok:true,source:'live-sentinel',version:'0.27.3',chat:{id:'lifecycle',url:lifecycleUrl,status:'running'},generation:{runId:'old-run'},observedAt:probeAt});
   await settle();restored=await globalThis.pcAttention.get();
   assert.equal(restored.sessions[0].status,'permission_required');assert.equal(restored.sessions[0].runId,'current-run');
   assert.equal(restored.counts.open,1,'a delayed startup response keeps its original evidence time and cannot clear the newer incident');
 
   await seed();const mismatchProbes=[];
-  chrome.tabs.sendMessage=async(_id,message)=>{mismatchProbes.push(message.type);return message.type==='PC_GET_LIVE_SENTINEL_STATE'?{ok:true,source:'live-sentinel',version:'0.27.2',chat:{id:'other',url:'https://chatgpt.com/c/other',status:'idle'},observedAt:lifecycleClock}:{ok:true};};
+  chrome.tabs.sendMessage=async(_id,message)=>{mismatchProbes.push(message.type);return message.type==='PC_GET_LIVE_SENTINEL_STATE'?{ok:true,source:'live-sentinel',version:'0.27.3',chat:{id:'other',url:'https://chatgpt.com/c/other',status:'idle'},observedAt:lifecycleClock}:{ok:true};};
   await import('../extension/src/attention-background.js?startup-wrong-document');await settle();
   assert.equal((await globalThis.pcAttention.get()).sessions[0].status,'sensor-offline','a reply about another conversation cannot claim restored coverage');
   assert.ok(mismatchProbes.includes('PC_MONITOR_RESCAN'));
 
-  await seed();chrome.tabs.sendMessage=async()=>({ok:true,source:'live-sentinel',version:'0.27.2',chat:{id:'lifecycle',url:lifecycleUrl,status:'permission_required'},generation:{runId:'current-run'},observedAt:lifecycleClock});
+  await seed();chrome.tabs.sendMessage=async()=>({ok:true,source:'live-sentinel',version:'0.27.3',chat:{id:'lifecycle',url:lifecycleUrl,status:'permission_required'},generation:{runId:'current-run'},observedAt:lifecycleClock});
   await import('../extension/src/attention-background.js?lifecycle-stale-events');await settle();
   const updated=tabUpdated.at(-1);
   updated(30,{url:'https://chatgpt.com/c/obsolete'},{id:30,url:'https://chatgpt.com/c/obsolete'});await settle();

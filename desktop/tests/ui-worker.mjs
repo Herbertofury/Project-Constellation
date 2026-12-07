@@ -11,7 +11,7 @@ const state=createRuntimeState(dir),config={allowedRoots:[root],enableShell:true
 const call=createToolHandler({config,configPath:path.join(dir,'config.json'),state});let chatCalls=0;const pending=new Map(),diagnostics=[];
 for await(const line of readline.createInterface({input:process.stdin})){
  const request=JSON.parse(line);try{let result;const {op,args={}}=request;
- if(op==='snapshot')result={ok:true,version:'0.27.2',config,chat:{phase:'error',lastError:'Offline fixture',pageHookReady:false},recentCalls:[],stats:{totalCalls:0},toolCount:toolDefinitions().length,pendingResults:[...pending.values()]};
+ if(op==='snapshot')result={ok:true,version:'0.27.3',config,chat:{phase:'error',lastError:'Offline fixture',pageHookReady:false},recentCalls:[],stats:{totalCalls:0},toolCount:toolDefinitions().length,pendingResults:[...pending.values()]};
  else if(op==='session-fixtures'){
    const fixtureRoot=path.join(dir,'session-fixtures');await fs.mkdir(fixtureRoot,{recursive:true});const roots=isolatedRoots(fixtureRoot);config.allowedRoots=[root,fixtureRoot];config.sessionHistory={enabled:false,historyDays:null,roots};
    await Promise.all(Array.from({length:46},(_,i)=>claude(roots,{id:'ui-session-'+i,cwd:root,turns:[`sessionbeacon first prompt ${i}: <script>not executable</script>`,...Array.from({length:5},(_,j)=>`follow-up ${i}-${j}`)],timestamp:`2026-11-${String(1+i%25).padStart(2,'0')}T10:00:00Z`})));
@@ -36,7 +36,7 @@ for await(const line of readline.createInterface({input:process.stdin})){
  else if(op==='cc:ack-result'){pending.delete(args.id);result={ok:true};}
  else if(op==='cc:diagnostic'){diagnostics.push(args);result={ok:true};}
  else if(op==='metrics')result={chatCalls,pending:[...pending.values()],diagnostics};
- else if(op==='cc:status')result={ok:true,localToolMode:'auto',version:'0.27.2'};
+ else if(op==='cc:status')result={ok:true,localToolMode:'auto',version:'0.27.3'};
  else result={ok:true};
  console.log(JSON.stringify({id:request.id,result}));
  }catch(e){console.log(JSON.stringify({id:request.id,error:String(e.message)}));}
