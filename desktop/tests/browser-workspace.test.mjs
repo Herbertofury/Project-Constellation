@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import workspace from '../electron/browser-workspace.cjs';
-const { ORIGINAL, normalize, mutation, partition, paneBounds, allowNavigation }=workspace;
+const { ORIGINAL, normalize, mutation, observe, viewState, partition, paneBounds, allowNavigation }=workspace;
 const create=(name,provider='chatgpt')=>({action:'create',name,provider});
 
 test('default upgrade does not replace the existing session',()=>{
- assert.deepEqual(normalize(),{profiles:[],left:ORIGINAL,right:null,focus:'left',splitSize:'equal'});
+ assert.deepEqual(normalize(),{profiles:[],tabs:[],left:ORIGINAL,right:null,focus:'left',splitSize:'equal'});
  assert.throws(()=>partition(ORIGINAL), /Unknown isolated/);
 });
 
@@ -34,7 +34,7 @@ test('only known profile IDs may move into panes; duplicate IDs swap rather than
  assert.throws(()=>mutation(a,{action:'select',side:'left',id:'persist:constellation-chatgpt'}),/Unknown/);
  assert.throws(()=>mutation(a,create('Unknown','constructor')),/supported/);
  assert.deepEqual(normalize({profiles:[{id:ORIGINAL,name:'spoof',provider:'chatgpt'}],right:ORIGINAL}),
-  {profiles:[],left:ORIGINAL,right:null,focus:'left',splitSize:'equal'});
+  {profiles:[],tabs:[],left:ORIGINAL,right:null,focus:'left',splitSize:'equal'});
 });
 
 test('panes never overlap; local and non-HTTPS navigation is rejected',()=>{
@@ -77,4 +77,57 @@ test('each layout fits the host pixel bounds without overlap or clipping',()=>{
    assert.ok(bounds[2].right.width>bounds[1].right.width);
   }
  }
+});
+
+test('same-account tabs keep separate pages while another account stays isolated',()=>{
+ let s=mutation(undefined,create('Work'));
+ const work=s.left;
+ s=mutation(s,{action:'new-tab',openerId:work});
+ const second=s.left;
+ assert.notEqual(work,second);
+ assert.equal(s.tabs.find(t=>t.id===second).profileId,work);
+ s=observe(s,work,'https://chatgpt.com/c/first?x=remove#remove');
+ s=observe(s,second,'https://chatgpt.com/c/second');
+ s=mutation(s,{action:'select',side:'right',id:work});
+ assert.deepEqual([s.left,s.right],[second,work]);
+ s=mutation(s,create('Personal'));
+ const personal=s.right;
+ s=observe(s,personal,'https://chatgpt.com/c/third');
+ s=mutation(s,{action:'swap'});
+ assert.deepEqual([s.left,s.right,s.focus],[personal,second,'left']);
+ assert.deepEqual(normalize(JSON.parse(JSON.stringify(s))),s);
+ assert.deepEqual(s.tabs.map(x=>x.url),[
+  'https://chatgpt.com/c/first','https://chatgpt.com/c/third','https://chatgpt.com/c/second'
+ ]);
+ assert.ok(viewState(s).tabs.every(t=>!Object.hasOwn(t,'url')));
+ assert.equal(observe(s,ORIGINAL,'https://chatgpt.com/c/never'),null);
+ assert.equal(observe(s,second,'https://chatgpt.com/c/second?tracking=yes'),null);
+ assert.equal(observe(s,second,'https://accounts.google.com/oauth?code=no'),null);
+ assert.equal(observe(s,second,'https://chatgpt.com:444/c/no'),null);
+ s=mutation(s,{action:'close-tab',id:second});
+ assert.deepEqual([s.left,s.right],[personal,work]);
+ assert.equal(observe(s,second,'https://chatgpt.com/c/late'),null);
+ assert.throws(()=>mutation(s,{action:'close-tab',id:work}),/additional/);
+ assert.throws(()=>mutation(s,{action:'new-tab',openerId:ORIGINAL}),/named account/);
+});
+
+test('legacy panes and protected account assignments survive migration',()=>{
+ const a='11111111-1111-4111-8111-111111111111', b='22222222-2222-4222-8222-222222222222';
+ const profiles=[{id:a,name:'A',provider:'chatgpt'},{id:b,name:'B',provider:'claude'}];
+ const state=normalize({profiles,left:a,right:b,focus:'right'});
+ assert.deepEqual(state.tabs.map(t=>[t.id,t.profileId]),[[a,a],[b,b]]);
+ const restored=normalize({...state,tabs:[{id:a,profileId:b,url:'https://claude.ai/chat/forged'}, {id:b,profileId:b,url:'https://claude.ai/chat/legit'}]});
+ assert.deepEqual(restored.tabs.map(t=>t.url),[null,'https://claude.ai/chat/legit']);
+ assert.equal(restored.focus,'right');
+});
+
+test('returning to provider home clears the last chat without saving callback URLs',()=>{
+ const s=mutation(undefined,create('Work'));
+ const page=observe(s,s.left,'https://chatgpt.com/c/chat-to-forget');
+ assert.equal(observe(page,s.left,'https://chatgpt.com/?code=synthetic'),null);
+ assert.equal(observe(page,s.left,'https://chatgpt.com/#synthetic'),null);
+ assert.equal(observe(page,s.left,'https://chatgpt.com/settings'),null);
+ const home=observe(page,s.left,'https://chatgpt.com/');
+ assert.equal(normalize(JSON.parse(JSON.stringify(home))).tabs[0].url,null);
+ assert.equal(observe(home,s.left,'https://chatgpt.com/'),null);
 });
