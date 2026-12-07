@@ -15,7 +15,7 @@ Project Constellation is the unified desktop runtime and browser companion for a
 - **Current ChatGPT recovery UI support.** Stream-recovery timeout/error surfaces, including `ChatGPT stream recovery polling timed out`, are classified semantically and trigger event-first recovery with bounded one-shot fallback checks.
 - **Draft/hold-safe recovery.** User drafts, approvals, authentication, rate limits, provider review, unavailable conversations, and capacity handoff states remain non-bypassable; reload fallback is fingerprinted and capped.
 - **Project Constellation identity everywhere.** Commander-era application IDs, data/config paths, CLI aliases, persistent ChatGPT partition, extension ID, and bridge contracts are retained where changing them would break upgrades or strand user state, but the product presented to the user is Project Constellation.
-- **Pinned desktop runtime.** Desktop runtime is pinned to Electron 45.5.0 and electron-builder 26.18.1.
+- **Pinned desktop runtime.** Desktop runtime is pinned to Electron 45.6.1 and electron-builder 26.18.1.
 - **Event-first runtime.** Browser/desktop route and status tracking use real state/route events with bounded one-shot fallbacks rather than permanent high-frequency polling.
 - **Provider Health.** Adapter capabilities can be scored independently so provider DOM/API drift is reported as a specific degraded capability instead of a vague failure.
 - **Incident Brain.** Verified failure fingerprints can retain the proven recovery recipe, invalidation conditions, and regression protection so repeat incidents do not require rediscovery.
@@ -33,7 +33,7 @@ Project Constellation intentionally reuses the existing Commander/Constellation 
 
 ### Development
 
-Requires Node 24+; current release CI uses pinned Node 26.13.1.
+Requires Node 24+; current release CI uses pinned Node 26.14.0.
 
 ```text
 npm run check
@@ -64,6 +64,12 @@ The desktop exposes guarded local capabilities around the real ChatGPT web exper
 - Update Center and diagnostics.
 
 **Emergency Lock remains authoritative.** Off/denied permissions are enforced by the runtime, not just by UI state. Security/login/provider permission prompts are not bypassed.
+
+## Browser containers
+
+Use [browser containers and split view](../docs/BROWSER-CONTAINERS.md) to switch
+between separate provider sessions. The original ChatGPT container keeps its
+existing sign-in and local tools.
 
 ## Browser companion
 

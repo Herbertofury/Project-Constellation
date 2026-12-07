@@ -124,6 +124,26 @@
 <ul id="native-tools-capabilities" class="native-capability-list" aria-label="Native computer capabilities"></ul>
 <details class="subtle-details"><summary>Local connector diagnostics</summary><p class="small muted">Test the bundled MCP status connection without capturing computer content. File and window snapshots remain controlled by the native owner's selection and approval.</p><button id="native-tools-test" class="ghost" disabled>Test local status connection</button><pre id="native-tools-diagnostic" class="direct-result" tabindex="0">No test run yet.</pre><p class="small muted">Local MCP launch settings for a compatible local client:</p><button id="native-tools-copy" class="ghost" disabled>Copy local connector settings</button><pre id="native-tools-command" class="direct-result" tabindex="0">Components have not been checked.</pre></details>
 </section><div class="connection-card"><span class="connection-icon">C</span><div><h3>ChatGPT online</h3><p>Your real ChatGPT account, models, history and conversations. Your existing Project Constellation sign-in is preserved.</p><span class="badge" id="connection-chat">Checking page</span></div><div class="button-grid"><button id="connection-test">Test chat access</button><button id="connection-open-chat" class="ghost">Open ChatGPT</button></div></div><div class="connection-card"><span class="connection-icon">PC</span><div><h3>This computer</h3><p>Files, terminal and desktop tools share the same permission-enforced local runtime.</p><span class="badge" id="connection-local">Checking runtime</span></div><button id="connection-access">Manage access</button></div><div class="connection-card"><span class="connection-icon">MCP</span><div><h3>Other chats and devices</h3><p>Use Test chat access to verify the integrated bridge inside Project Constellation. An authenticated, hosted Remote MCP connection is required to expose this computer outside the app. This build does not automatically register a hosted plugin.</p><span class="badge">Separate connection required</span></div></div><div class="remote-setup"><h3>Connect your Remote MCP relay</h3><label class="field-label" for="relay-url">HTTPS relay address</label><input id="relay-url" type="url" placeholder="https://your-relay.example.com" autocomplete="off"><div class="button-grid"><button id="relay-connect">Connect device</button><button id="relay-disconnect" class="ghost">Disconnect</button></div><p id="relay-status" class="small muted" role="status">Disconnected. Nothing is exposed to other chats.</p><p class="small muted">This connects to a relay you already operate. Pairing opens inside Project Constellation. Add that relay's MCP endpoint to your authorized ChatGPT plugin separately. No public relay or account credentials are bundled.</p></div><div class="notice">Local runtime, ChatGPT sign-in, and chat bridge readiness are different states. A local test is not proof of a live-account connection.</div></section></div></main>
+<section class="browser-tools" aria-label="Browser accounts" id="browser-tools">
+  <label class="browser-pane-pick">Left <select id="browser-left" aria-label="Left browser account"></select></label>
+  <label class="browser-pane-pick">Right <select id="browser-right" aria-label="Right browser account"></select></label>
+  <button class="ghost" id="browser-swap" title="Swap the left and right panes" disabled>Swap</button>
+  <button class="ghost" id="browser-add">New account</button>
+  <button class="ghost" id="browser-rename" title="Rename the selected container">Rename</button>
+  <span class="browser-caption" id="browser-status" role="status"></span>
+</section>
+<dialog id="browser-profile-dialog" aria-labelledby="browser-profile-title">
+  <form id="browser-profile-form">
+    <h2 id="browser-profile-title">New browser account</h2>
+    <p class="muted">Each container keeps its own sign-in and website data.</p>
+    <label class="field-label" for="browser-name">Container name</label>
+    <input id="browser-name" autocomplete="off" maxlength="60" required placeholder="Personal or Work"/>
+    <label class="field-label" id="browser-provider-label" for="browser-provider">Start page</label>
+    <select id="browser-provider"><option value="chatgpt">ChatGPT</option><option value="claude">Claude</option><option value="grok">Grok</option><option value="gemini">Gemini</option></select>
+    <p id="browser-profile-error" role="status" class="notice" hidden></p>
+    <div class="button-grid"><button class="pill" type="submit" id="browser-profile-submit">Create</button><button class="ghost" id="browser-profile-cancel" type="button">Cancel</button></div>
+  </form>
+</dialog>
 <main class="chat-underlay"><div class="underlay-card"><div class="loading-orbit"></div><h2>Opening ChatGPT</h2><p>Your conversations stay in your account.</p><p class="small muted">Files and terminal are available while the page loads.</p></div></main>
 <script src="./shell.js"></script>
 <script src="../node_modules/@xterm/xterm/lib/xterm.js"></script><script src="../node_modules/@xterm/addon-fit/lib/addon-fit.js"></script><script src="./workspace.js"></script>

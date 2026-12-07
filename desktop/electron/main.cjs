@@ -9,6 +9,9 @@ const { pathToFileURL } = require('node:url');
 const { CallLedger } = require('./call-ledger.cjs');
 const callLedger = new CallLedger();
 const uiState = require('./ui-state.cjs');
+const browserWorkspace = require('./browser-workspace.cjs');
+const browserViews = new Map();
+let browserFocus = null;
 let configMutation = Promise.resolve();
 let selectedView = 'chat';
 let overlayVisible = false;
@@ -184,6 +187,7 @@ async function shellSnapshot() {
     singleInstanceOwner: app.hasSingleInstanceLock(),
     startWithWindows: app.isPackaged ? app.getLoginItemSettings().openAtLogin : false,
     config: safeConfig(),
+    browserWorkspace: browserState(),
     toolCount: toolManifest().length,
     pendingResults: pendingResults(),
     tasks: runtime.state.tasks ? await runtime.state.tasks.list() : [],
@@ -213,13 +217,14 @@ function applyAppearance() {
   if(nativeTheme)nativeTheme.themeSource=pref.theme;
   win?.setAlwaysOnTop?.(pref.alwaysOnTop);
   chatView?.webContents.setZoomFactor?.(pref.chatZoom);
+  for (const view of browserViews.values()) view.webContents.setZoomFactor(pref.chatZoom);
   return pref;
 }
 function selectView(view) {
   selectedView=uiState.viewName(view);
   workspaceVisible=selectedView!=='chat';
-  chatView?.setVisible(!workspaceVisible && !overlayVisible);
-  if(!workspaceVisible && !overlayVisible)chatView?.webContents.focus?.();
+  syncBrowserVisibility();
+  if(!workspaceVisible && !overlayVisible)activeBrowserContents()?.focus?.();
   emitShell('view-changed',{view:selectedView});
   return {ok:true,view:selectedView};
 }
@@ -431,7 +436,7 @@ function createApplicationMenu() {
       { label: 'Start with Windows', type: 'checkbox', checked: app.isPackaged ? app.getLoginItemSettings().openAtLogin : false, click: item => { setStartWithWindows(item.checked); } },
       { type: 'separator' },
       { label: 'Open Project Constellation Data Folder', click: () => shell.openPath(runtime.dir) },
-      { label: 'Reload ChatGPT', accelerator: 'Ctrl+R', click: () => chatView?.webContents.reload() },
+      { label: 'Reload focused pane', accelerator: 'Ctrl+R', click: () => activeBrowserContents()?.reload() },
       { label: 'ChatGPT DevTools', accelerator: 'Ctrl+Shift+I', click: () => chatView?.webContents.openDevTools({ mode: 'detach' }) },
       { type: 'separator' },
       { role: 'quit' }
@@ -445,18 +450,135 @@ function createApplicationMenu() {
       {label:'Quick actions',accelerator:'Ctrl+Shift+P',click:()=>emitShell('open-palette',{})}
     ]},
     { label: 'Navigation', submenu: [
-      { label: 'Back', accelerator: 'Alt+Left', click: () => chatView?.webContents.navigationHistory?.canGoBack() && chatView.webContents.navigationHistory.goBack() },
-      { label: 'Forward', accelerator: 'Alt+Right', click: () => chatView?.webContents.navigationHistory?.canGoForward() && chatView.webContents.navigationHistory.goForward() },
-      { label: 'Home', accelerator: 'Ctrl+Alt+H', click: () => chatView?.webContents.loadURL(CHAT_URL) }
+      { label: 'Back', accelerator: 'Alt+Left', click: () => { const nav=activeBrowserContents()?.navigationHistory; if(nav?.canGoBack())nav.goBack(); } },
+      { label: 'Forward', accelerator: 'Alt+Right', click: () => { const nav=activeBrowserContents()?.navigationHistory; if(nav?.canGoForward())nav.goForward(); } },
+      { label: 'Home', accelerator: 'Ctrl+Alt+H', click: () => activeBrowserContents()?.loadURL(activeBrowserHome()) }
     ]}
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
 
+function browserState() {
+  const state = browserWorkspace.normalize(runtime?.config?.browserWorkspace);
+  return browserFocus && state[browserFocus] ? {...state,focus:browserFocus} : state;
+}
+
+function recordBrowserFocus(id) {
+  if (workspaceVisible || overlayVisible) return;
+  const state = browserState();
+  const side = id === state.right ? 'right' : id === state.left ? 'left' : null;
+  if (!side || state.focus === side) return;
+  browserFocus = side;
+  emitShell('browser-focus',{side});
+}
+function browserView(id) {
+  return id === browserWorkspace.ORIGINAL ? chatView : browserViews.get(id);
+}
+
+function activeBrowserContents() {
+  const state = browserState();
+  return browserView(state[state.focus])?.webContents;
+}
+
+function activeBrowserHome() {
+  const state = browserState();
+  const profile = state.profiles.find(item => item.id === state[state.focus]);
+  return (profile && browserWorkspace.PROVIDERS[profile.provider]) || CHAT_URL;
+}
+
+function syncBrowserVisibility() {
+  const {left,right} = browserState();
+  const visible = !workspaceVisible && !overlayVisible;
+  chatView?.setVisible(visible && (left === browserWorkspace.ORIGINAL || right === browserWorkspace.ORIGINAL));
+  for (const [id, view] of browserViews) view.setVisible(visible && (id === left || id === right));
+}
+
+function mountBrowserProfile(profile) {
+  if (!win || browserViews.has(profile.id)) return;
+  const partition = browserWorkspace.partition(profile.id);
+  const profileSession = session.fromPartition(partition);
+  // Provider pages have no local-tool preload or owner-shell IPC.
+  profileSession.setPermissionRequestHandler((_wc,_permission,callback) => callback(false));
+  profileSession.setPermissionCheckHandler(() => false);
+  const isolated = {partition, sandbox:true, contextIsolation:true, nodeIntegration:false, webviewTag:false};
+  const view = new WebContentsView({webPreferences:{...isolated, spellcheck:true}});
+  const wc = view.webContents;
+  const fixture = TEST_MODE ? pathToFileURL(path.join(__dirname, 'fixture-chat.html')).href : null;
+  function checkNavigation(event, details) {
+    const url = typeof details === 'string' ? details : (details?.url ?? event.url);
+    if (!browserWorkspace.allowNavigation(url, fixture)) event.preventDefault();
+  }
+  wc.on('focus', () => recordBrowserFocus(profile.id));
+  wc.on('will-navigate', checkNavigation);
+  wc.on('will-frame-navigate', checkNavigation);
+  wc.on('will-redirect', checkNavigation);
+  const childGuard = child => {
+    child.webContents.on('will-navigate', checkNavigation);
+    child.webContents.on('will-frame-navigate', checkNavigation);
+    child.webContents.on('will-redirect', checkNavigation);
+    child.webContents.setWindowOpenHandler(() => ({action:'deny'}));
+  };
+  wc.on('did-create-window', childGuard);
+  wc.setWindowOpenHandler(({url}) => (url === 'about:blank' || browserWorkspace.allowNavigation(url, fixture))
+    ? {action:'allow',overrideBrowserWindowOptions:{parent:win,webPreferences:{...isolated}}}
+    : {action:'deny'});
+  wc.on('did-fail-load', (_event,code,_message,_url,isMainFrame) => {
+    if (isMainFrame !== false && code !== -3) emitShell('browser-load-failed',{id:profile.id});
+  });
+  wc.setZoomFactor(uiState.preferences(runtime.config.uiPreferences).chatZoom);
+  browserViews.set(profile.id, view);
+  view.setVisible(false);
+  win.contentView.addChildView(view);
+  void wc.loadURL(fixture || browserWorkspace.PROVIDERS[profile.provider]).catch(() => emitShell('browser-load-failed',{id:profile.id}));
+}
+
+async function verifyBrowserWorkspaceSessions() {
+  // Only invoked by the packaged smoke harness. These throwaway containers
+  // never use the preserved sign-in partition or navigate to a live account.
+  const profiles = ['Left','Right'].map(name=>({id:crypto.randomUUID(),name,provider:'chatgpt'}));
+  const url = 'https://constellation-browser-fixture.invalid/';
+  const name = 'constellation-proof';
+  try {
+    for (const profile of profiles) mountBrowserProfile(profile);
+    const views=profiles.map(({id})=>browserViews.get(id));
+    const [a,b]=views.map(view=>view.webContents.session);
+    const original=chatView.webContents.session;
+    if (a === b || a === original || b === original) throw new Error('Browser session was reused.');
+    await a.cookies.set({url,name,value:'left'});
+    await b.cookies.set({url,name,value:'right'});
+    const values=await Promise.all([a,b].map(async ses=>(await ses.cookies.get({url,name})).map(c=>c.value)));
+    const {left,right}=browserWorkspace.paneBounds({x:72,y:56,width:920,height:640},true);
+    views[0].setBounds(left); views[1].setBounds(right);
+    const first=views[0].getBounds(), second=views[1].getBounds();
+    if (String(values[0]) !== 'left' || String(values[1]) !== 'right' ||
+        first.x + first.width >= second.x || !first.width || !second.width) {
+      throw new Error('Browser cookie jars or split geometry were not isolated.');
+    }
+    return {ok:true,cookieIsolation:true,splitBounds:true,liveAccount:false};
+  } finally {
+    for (const profile of profiles) {
+      const view=browserViews.get(profile.id);
+      if(!view)continue;
+      browserViews.delete(profile.id);
+      if(!view.webContents.isDestroyed()) {
+        await view.webContents.session.cookies.remove(url,name);
+        if (win && !win.isDestroyed()) win.contentView.removeChildView(view);
+        view.webContents.close();
+      }
+    }
+  }
+}
+
 function layoutChatView() {
   if(!win || !chatView)return;
-  const [width,height]=win.getContentSize();
-  chatView.setBounds(uiState.layout(width,height,shellCollapsed));
+  const state = browserState();
+  const {left,right} = state;
+  for (const profile of state.profiles) if ([left,right].includes(profile.id)) mountBrowserProfile(profile);
+  const [width,height] = win.getContentSize();
+  const bounds = browserWorkspace.paneBounds(uiState.layout(width,height,shellCollapsed),Boolean(right));
+  browserView(left)?.setBounds(bounds.left);
+  if (right) browserView(right)?.setBounds(bounds.right);
+  syncBrowserVisibility();
 }
 
 function createChatWindow() {
@@ -513,7 +635,8 @@ function createChatWindow() {
       if(result?.ok){
         const {runRuntimeFeatureProof}=await importEsm('src/runtime-feature-proof.mjs');
         const runtimeFeatures=await runRuntimeFeatureProof({temporaryParent:path.join(runtime.dir,'runtime-proof'),onStep:(name,detail)=>smokeTrace(`runtime-feature-${name}`,detail)});
-        result={...result,runtimeFeatures,ok:runtimeFeatures.ok===true};
+        const browserWorkspaceProof=await verifyBrowserWorkspaceSessions();
+        result={...result,runtimeFeatures,browserWorkspaceProof,ok:runtimeFeatures.ok===true && browserWorkspaceProof.ok===true};
       }
       settleShellSmoke({ status: result?.ok ? 'passed' : 'failed', detail: result || null });
       smokeTrace('shell-runtime-proof', shellSmokeState);
@@ -548,9 +671,14 @@ function createChatWindow() {
   applyAppearance();
   layoutChatView();
   win.on('resize', layoutChatView);
-  win.on('closed', () => { win = null; chatView = null; });
+  win.on('closed', () => {
+    for (const view of browserViews.values()) if (!view.webContents.isDestroyed()) view.webContents.close();
+    browserViews.clear();
+    win = null; chatView = null;
+  });
 
   const wc = chatView.webContents;
+  wc.on('focus', () => recordBrowserFocus(browserWorkspace.ORIGINAL));
   wc.setUserAgent(chromeUserAgent());
   const emitRouteChanged = (_event, url) => {
     const next = String(url || wc.getURL() || '');
@@ -771,13 +899,13 @@ function installShellIpc() {
     remoteState={phase:'disconnected',relayUrl:''};emitShell('remote-state',remoteState);return {ok:true};
   });
   ipcMain.handle('cc-shell:set-view',(event,payload={})=>{requireTrusted(event);return selectView(String(payload.view));});
-  ipcMain.handle('cc-shell:overlay-visible',(event,payload={})=>{requireTrusted(event);overlayVisible=payload.visible===true;chatView?.setVisible(!workspaceVisible&&!overlayVisible);return {ok:true};});
+  ipcMain.handle('cc-shell:overlay-visible',(event,payload={})=>{requireTrusted(event);overlayVisible=payload.visible===true;syncBrowserVisibility();return {ok:true};});
   ipcMain.handle('cc-shell:set-preferences',async(event,payload={})=>{
     requireTrusted(event);
     await persistConfigChange('uiPreferences',current=>uiState.patchPreferences(current,payload));
     return {ok:true,preferences:applyAppearance()};
   });
-  ipcMain.handle('cc-shell:chat-back',event=>{requireTrusted(event);const nav=chatView?.webContents.navigationHistory;if(nav?.canGoBack())nav.goBack();return {ok:true};});
+  ipcMain.handle('cc-shell:chat-back',event=>{requireTrusted(event);const nav=activeBrowserContents()?.navigationHistory;if(nav?.canGoBack())nav.goBack();return {ok:true};});
   ipcMain.handle('cc-shell:reveal-download',(event,payload={})=>{requireTrusted(event);const d=downloads.get(String(payload.id));if(!d||d.state!=='completed'||!d.path)throw new Error('This download is not complete.');shell.showItemInFolder(d.path);return {ok:true};});
   ipcMain.handle('cc-shell:export-diagnostics',async event=>{
     requireTrusted(event);
@@ -823,6 +951,14 @@ function installShellIpc() {
     child.unref(); emitShell('update-state',{...state,phase:'rollback-requested'}); setTimeout(()=>app.quit(),300); return {ok:true,update:state};
   });
   ipcMain.handle('cc-shell:snapshot', async event => { requireTrusted(event); return shellSnapshot(); });
+  ipcMain.handle('cc-shell:browser-workspace', async(event,command) => {
+    requireTrusted(event);
+    const state = await persistConfigChange('browserWorkspace', prior => browserWorkspace.mutation(
+      browserFocus ? {...prior,focus:browserFocus} : prior, command));
+    browserFocus = null;
+    layoutChatView();
+    return state;
+  });
   ipcMain.handle('cc-shell:set-sidebar-collapsed', (event, payload = {}) => {
     requireTrusted(event);
     shellCollapsed = Boolean(payload.collapsed);
@@ -983,8 +1119,8 @@ function installShellIpc() {
     return { ok: true, result };
   });
 
-  ipcMain.handle('cc-shell:reload-chat', event => { requireTrusted(event); chatView?.webContents.reload(); return { ok: true }; });
-  ipcMain.handle('cc-shell:go-home', event => { requireTrusted(event); void chatView?.webContents.loadURL(CHAT_URL); return { ok: true }; });
+  ipcMain.handle('cc-shell:reload-chat', event => { requireTrusted(event); activeBrowserContents()?.reload(); return { ok: true }; });
+  ipcMain.handle('cc-shell:go-home', event => { requireTrusted(event); void activeBrowserContents()?.loadURL(activeBrowserHome()); return { ok: true }; });
   ipcMain.handle('cc-shell:open-data-folder', event => { requireTrusted(event); void shell.openPath(runtime.dir); return { ok: true }; });
   ipcMain.handle('cc-shell:open-devtools', event => { requireTrusted(event); chatView?.webContents.openDevTools({ mode: 'detach' }); return { ok: true }; });
   ipcMain.handle('cc-shell:set-start-with-windows', (event, payload = {}) => { requireTrusted(event); return { ok: true, enabled: setStartWithWindows(Boolean(payload.enabled)) }; });

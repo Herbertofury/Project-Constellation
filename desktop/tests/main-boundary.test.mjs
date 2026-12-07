@@ -67,7 +67,7 @@ await test('each explicitly renewed user task gets a fresh nonce and old task ca
  await assert.rejects(context.testChatCall('rotate',{id:'stale-call',nonce:a.nonce,tool:'ping',args:{}}),/stale/);
 });
 await test('Session History fragment keeps the exact trusted shell control usable',()=>{
- const view={webContents:chat,setBounds(){}};
+ const view={webContents:chat,setBounds(){},setVisible(){}};
  context.initialize(runtime,{webContents:shell,isDestroyed:()=>false,getContentSize:()=>[1400,900]},view);
  const bound=new URL('../electron/shell.html',import.meta.url).href;
  const event={sender:shell,senderFrame:shellFrame};
