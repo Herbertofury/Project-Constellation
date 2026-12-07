@@ -260,7 +260,7 @@
     window.dispatchEvent(new CustomEvent('commander-snapshot',{detail:next}));
     const chat = next.chat || {};
     const config = next.config || {};
-    $('version').textContent = `v${next.version || '0.27.1'}`;
+    $('version').textContent = `v${next.version || '0.27.2'}`;
     document.body.classList.toggle('sidebar-collapsed', Boolean(next.shellCollapsed));
     $('controls').textContent = 'Computer access';$('controls').setAttribute('aria-expanded',String(!next.shellCollapsed));
     const off=config.localToolMode==='off';
