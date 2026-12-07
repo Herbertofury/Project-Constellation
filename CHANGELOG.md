@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.27.1 — Browser computer access controls
+
+- Require current conversation proof for browser tool calls and renewal.
+- Apply live Local Tools Off and Emergency Lock to browser sessions, including
+  a request that was still waiting. A fresh session can reconnect when allowed.
+- Keep permission settings and shutdown owner-only. No new default grants.
+- Cover actual file read/edit, renewal, revocation and reconnect with disposable
+  local fixtures. Signed-in ChatGPT acceptance remains separate.
+
 ## 0.27.0 — Session search, native activity and durable recovery
 
 - Integrate all 24 pinned Orca session providers, full-text SQLite indexing, ranked evidence, previews, filters, saved searches, CLI and authenticated cross-host search.

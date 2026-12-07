@@ -1,6 +1,6 @@
 {
   "name": "project-constellation-desktop",
-  "version": "0.27.0",
+  "version": "0.27.1",
   "description": "Project Constellation desktop runtime and local Work-agent bridge.",
   "type": "module",
   "private": true,
@@ -32,7 +32,7 @@
     "test:ui": "python tests/ui-regression.py"
   },
   "devDependencies": {
-    "electron": "45.5.0",
+    "electron": "45.6.1",
     "electron-builder": "26.18.1"
   },
   "engines": {

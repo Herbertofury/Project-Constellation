@@ -155,7 +155,7 @@ async def main():
   results.append('Off remains enforced and consistent across all status indicators')
   await shell.click('.rail-button[data-view="workspace"]')
   await shell.screenshot(path=str(out/'shell.png'));await shell.click('.rail-button[data-view="activity"]');await shell.screenshot(path=str(out/'tasks.png'));await chat.screenshot(path=str(out/'chat-fixture.png'))
-  (out/'native-results.json').write_text(json.dumps({'passed':results,'failed':[],'runtime':'Electron 45.5.0 Linux; real application main, IPC, preloads, CSP and filesystem; simulated ChatGPT server, not authenticated account','chromiumSandboxNote':'--no-sandbox used only for root Linux test host; production webPreferences isolation retained'},indent=2));print(json.dumps(results,indent=2))
+  (out/'native-results.json').write_text(json.dumps({'passed':results,'failed':[],'runtime':'Electron Linux; real application main, IPC, preloads, CSP and filesystem; simulated ChatGPT server, not authenticated account','chromiumSandboxNote':'--no-sandbox used only for root Linux test host; production webPreferences isolation retained'},indent=2));print(json.dumps(results,indent=2))
 try:asyncio.run(main())
 except Exception as e:
  (out/'native-results.json').write_text(json.dumps({'passed':results,'failed':[repr(e)]},indent=2));raise

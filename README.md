@@ -1,5 +1,7 @@
 # Project Constellation
 
+The 0.27.1 source adds browser computer-session controls. [Read the preview notes](docs/v0.27.1-release-notes.md). The previous published release and its receipts are preserved below.
+
 ## 0.27.0 — Session search, native activity and durable recovery
 
 Search your agent history, inspect the original context, and resume a session in an interactive terminal. Session History brings the released Orca v1.4.284 parsers and query engine into Constellation with all 24 providers, local SQLite indexing, paginated search and complete session browsing, saved searches, transcript previews and explicitly configured remote hosts. Open **Session history** or press **Ctrl+Shift+F** to enable it.

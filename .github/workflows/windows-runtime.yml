@@ -95,7 +95,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: '26.13.1'
+          node-version: '26.14.0'
 
       - name: Build source-bound native Computer Tools for desktop resources
         shell: pwsh

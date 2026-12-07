@@ -75,7 +75,7 @@ jobs:
       - uses: actions/checkout@v7
         with: {persist-credentials: false}
       - uses: actions/setup-node@v7
-        with: {node-version: '26.13.1'}
+        with: {node-version: '26.14.0'}
       - uses: actions/setup-python@v7
         with: {python-version: '3.12'}
       - name: Local supervisor recovery and Windows PowerShell 5.1 launcher
