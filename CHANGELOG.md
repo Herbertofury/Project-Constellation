@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.27.2 — Isolated browser accounts and split views
+
+- Preserve Original ChatGPT while adding separate named browser containers.
+- Switch, split, swap, and rename accounts without mixing sessions.
+- Restore owner sidebar controls after Session History filter changes.
+
 ## 0.27.1 — Browser computer access controls
 
 - Require current conversation proof for browser tool calls and renewal.

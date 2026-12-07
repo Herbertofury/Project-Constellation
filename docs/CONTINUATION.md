@@ -1,13 +1,18 @@
-# Active continuation: Project Constellation 0.27.0
+# Active continuation: Project Constellation 0.27.2
 
-## 0.27.1 preview checkout
+Review the [browser container guide](BROWSER-CONTAINERS.md) and
+[preview notes](v0.27.2-release-notes.md). The signing and live target-account
+checks are separate from packaging.
 
-The next preview covers current browser session proof and owner-controlled
-stop/reconnect. See the [preview notes](v0.27.1-release-notes.md). Verify
-the published artifacts and hosted Windows receipts before updating; an
-isolated browser fixture does not establish signed-in account acceptance.
+## 0.27.1 verified published prerelease
 
-## Last verified published release
+[Download 0.27.1](https://github.com/Herbertofury/Project-Constellation/releases/tag/v0.27.1),
+published at b7b201336d0e64860f310b60adb558622b97144e in
+[run 47921684027](https://github.com/Herbertofury/Project-Constellation/actions/runs/47921684027).
+Verified 17 public asset hashes, 16 checksum entries, 1,111 source files and
+the live Wiki. Prereleases do not appear in the stable updater.
+
+## 0.27.0 verified historical prerelease
 
 **0.27.0 is published and verified as a prerelease.**
 [Download the release](https://github.com/Herbertofury/Project-Constellation/releases/tag/v0.27.0).
