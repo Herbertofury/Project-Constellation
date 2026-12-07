@@ -14,7 +14,14 @@ Chromium partition, sign-in, and existing local tool bridge are unchanged.
    **Single view** keeps the focused account full width. Use **Rename** to
    change a container's display name
    without moving its session.
-3. **Computer access** remains attached to Original ChatGPT. The other
+3. Select a named account and choose **New tab** to open another independent
+   page in that account, then select its first tab in the other pane if desired.
+   **Close tab** closes only the extra page and keeps the account signed in.
+   On reopen, supported ChatGPT, Claude and Gemini chat page addresses can be
+   restored locally. Returning to the provider home clears that tab’s saved
+   address. Other unsupported routes do not replace a saved chat. No drafts,
+   URL queries, login callbacks, or tool actions are restored.
+4. **Computer access** remains attached to Original ChatGPT. The other
    containers are browser-only: they do not get the owner shell, tools,
    credentials, or permissions from the original.
 

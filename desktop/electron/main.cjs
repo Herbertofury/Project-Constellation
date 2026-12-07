@@ -187,7 +187,7 @@ async function shellSnapshot() {
     singleInstanceOwner: app.hasSingleInstanceLock(),
     startWithWindows: app.isPackaged ? app.getLoginItemSettings().openAtLogin : false,
     config: safeConfig(),
-    browserWorkspace: browserState(),
+    browserWorkspace: browserWorkspace.viewState(browserState()),
     toolCount: toolManifest().length,
     pendingResults: pendingResults(),
     tasks: runtime.state.tasks ? await runtime.state.tasks.list() : [],
@@ -201,11 +201,13 @@ async function shellSnapshot() {
 async function persistConfigChange(key, value) {
   const update = configMutation.catch(()=>{}).then(async()=>{
     const actual=typeof value==='function'?value(runtime.config[key]):value;
+    if (key==='browserWorkspace' && actual===runtime.config[key]) return actual;
     const next = {...runtime.config,[key]:actual};
     await runtime.saveConfig(runtime.configPath,next);
     Object.assign(runtime.config,next);
     if(['allowedRoots','defaultShell'].includes(key))await runtime.state.sessionHistory?.permissionsChanged();
-    emitShell('config-changed',{key,value:actual,config:safeConfig()});
+    const valueForShell = key === 'browserWorkspace' ? browserWorkspace.viewState(actual) : actual;
+    emitShell('config-changed',{key,value:valueForShell,config:safeConfig()});
     if(chatView && !chatView.webContents.isDestroyed())chatView.webContents.send('cc:config-changed',safeConfig());
     return actual;
   });
@@ -482,7 +484,8 @@ function activeBrowserContents() {
 
 function activeBrowserHome() {
   const state = browserState();
-  const profile = state.profiles.find(item => item.id === state[state.focus]);
+  const tab = state.tabs.find(t=>t.id===state[state.focus]);
+  const profile = tab && state.profiles.find(item => item.id === tab.profileId);
   return (profile && browserWorkspace.PROVIDERS[profile.provider]) || CHAT_URL;
 }
 
@@ -493,8 +496,8 @@ function syncBrowserVisibility() {
   for (const [id, view] of browserViews) view.setVisible(visible && (id === left || id === right));
 }
 
-function mountBrowserProfile(profile) {
-  if (!win || browserViews.has(profile.id)) return;
+function mountBrowserProfile(profile, tab = {id:profile.id,url:null}) {
+  if (!win || browserViews.has(tab.id)) return;
   const partition = browserWorkspace.partition(profile.id);
   const profileSession = session.fromPartition(partition);
   // Provider pages have no local-tool preload or owner-shell IPC.
@@ -508,7 +511,15 @@ function mountBrowserProfile(profile) {
     const url = typeof details === 'string' ? details : (details?.url ?? event.url);
     if (!browserWorkspace.allowNavigation(url, fixture)) event.preventDefault();
   }
-  wc.on('focus', () => recordBrowserFocus(profile.id));
+  wc.on('focus', () => recordBrowserFocus(tab.id));
+  const recordPage = url => {
+    if (TEST_MODE || browserViews.get(tab.id)!==view || browserWorkspace.restoreObservation(profile.provider,url) === undefined) return;
+    // Recheck in the config queue so late navigation cannot resurrect a closed tab.
+    void persistConfigChange('browserWorkspace', prior=>browserWorkspace.observe(prior,tab.id,url) ?? prior)
+      .catch(()=>emitShell('browser-restore-save-failed',{id:tab.id}));
+  };
+  wc.on('did-navigate',(_event,url,_code)=>{if (_code>=200 && _code<400) recordPage(url);});
+  wc.on('did-navigate-in-page',(_event,url,isMainFrame)=>{if (isMainFrame) recordPage(url);});
   wc.on('will-navigate', checkNavigation);
   wc.on('will-frame-navigate', checkNavigation);
   wc.on('will-redirect', checkNavigation);
@@ -523,43 +534,47 @@ function mountBrowserProfile(profile) {
     ? {action:'allow',overrideBrowserWindowOptions:{parent:win,webPreferences:{...isolated}}}
     : {action:'deny'});
   wc.on('did-fail-load', (_event,code,_message,_url,isMainFrame) => {
-    if (isMainFrame !== false && code !== -3) emitShell('browser-load-failed',{id:profile.id});
+    if (isMainFrame !== false && code !== -3) emitShell('browser-load-failed',{id:tab.id});
   });
   wc.setZoomFactor(uiState.preferences(runtime.config.uiPreferences).chatZoom);
-  browserViews.set(profile.id, view);
+  browserViews.set(tab.id, view);
   view.setVisible(false);
   win.contentView.addChildView(view);
-  void wc.loadURL(fixture || browserWorkspace.PROVIDERS[profile.provider]).catch(() => emitShell('browser-load-failed',{id:profile.id}));
+  void wc.loadURL(fixture || tab.url || browserWorkspace.PROVIDERS[profile.provider]).catch(() => emitShell('browser-load-failed',{id:tab.id}));
 }
 
 async function verifyBrowserWorkspaceSessions() {
   // Only invoked by the packaged smoke harness. These throwaway containers
   // never use the preserved sign-in partition or navigate to a live account.
   const profiles = ['Left','Right'].map(name=>({id:crypto.randomUUID(),name,provider:'chatgpt'}));
+  const extra = {id:crypto.randomUUID(),url:null};
+  const viewIds = [...profiles.map(p=>p.id),extra.id];
   const url = 'https://constellation-browser-fixture.invalid/';
   const name = 'constellation-proof';
   try {
     for (const profile of profiles) mountBrowserProfile(profile);
-    const views=profiles.map(({id})=>browserViews.get(id));
-    const [a,b]=views.map(view=>view.webContents.session);
+    mountBrowserProfile(profiles[0],extra);
+    const views=viewIds.map(id=>browserViews.get(id));
+    const [a,b,aSecond]=views.map(view=>view.webContents.session);
     const original=chatView.webContents.session;
-    if (a === b || a === original || b === original) throw new Error('Browser session was reused.');
+    if (a === b || a === original || b === original || aSecond !== a ||
+        new Set(views.map(v=>v.webContents.id)).size !== 3) throw new Error('Browser tab identity does not match its owning account.');
     await a.cookies.set({url,name,value:'left'});
     await b.cookies.set({url,name,value:'right'});
-    const values=await Promise.all([a,b].map(async ses=>(await ses.cookies.get({url,name})).map(c=>c.value)));
+    const values=await Promise.all([a,b,aSecond].map(async ses=>(await ses.cookies.get({url,name})).map(c=>c.value)));
     const {left,right}=browserWorkspace.paneBounds({x:72,y:56,width:920,height:640},true,'right');
     views[0].setBounds(left); views[1].setBounds(right);
     const first=views[0].getBounds(), second=views[1].getBounds();
-    if (String(values[0]) !== 'left' || String(values[1]) !== 'right' ||
+    if (String(values[0]) !== 'left' || String(values[1]) !== 'right' || String(values[2]) !== 'left' ||
         first.x + first.width >= second.x || first.width < 260 || second.width <= first.width) {
       throw new Error('Browser cookie jars or split geometry were not isolated.');
     }
-    return {ok:true,cookieIsolation:true,splitBounds:true,liveAccount:false};
+    return {ok:true,cookieIsolation:true,splitBounds:true,browserTabs:3,sameAccountIsolatedViews:true,liveAccount:false};
   } finally {
-    for (const profile of profiles) {
-      const view=browserViews.get(profile.id);
+    for (const id of viewIds) {
+      const view=browserViews.get(id);
       if(!view)continue;
-      browserViews.delete(profile.id);
+      browserViews.delete(id);
       if(!view.webContents.isDestroyed()) {
         await view.webContents.session.cookies.remove(url,name);
         if (win && !win.isDestroyed()) win.contentView.removeChildView(view);
@@ -573,7 +588,16 @@ function layoutChatView() {
   if(!win || !chatView)return;
   const state = browserState();
   const {left,right} = state;
-  for (const profile of state.profiles) if ([left,right].includes(profile.id)) mountBrowserProfile(profile);
+  const known = new Set(state.tabs.map(tab=>tab.id));
+  for (const [id,view] of browserViews) if (!known.has(id)) {
+    browserViews.delete(id);
+    win.contentView.removeChildView(view);
+    if (!view.webContents.isDestroyed()) view.webContents.close();
+  }
+  for (const tab of state.tabs) if ([left,right].includes(tab.id)) {
+    const profile=state.profiles.find(p=>p.id===tab.profileId);
+    if (profile) mountBrowserProfile(profile,tab);
+  }
   const [width,height] = win.getContentSize();
   const bounds = browserWorkspace.paneBounds(uiState.layout(width,height,shellCollapsed),Boolean(right),state.splitSize);
   browserView(left)?.setBounds(bounds.left);
@@ -957,7 +981,7 @@ function installShellIpc() {
       browserFocus ? {...prior,focus:browserFocus} : prior, command));
     browserFocus = null;
     layoutChatView();
-    return state;
+    return browserWorkspace.viewState(state);
   });
   ipcMain.handle('cc-shell:set-sidebar-collapsed', (event, payload = {}) => {
     requireTrusted(event);

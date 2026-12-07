@@ -8,6 +8,27 @@ const PROVIDERS = Object.freeze({
   grok: 'https://grok.com/',
   gemini: 'https://gemini.google.com/'
 });
+const CHAT_PATH = Object.freeze({
+  chatgpt: /^\/c\/[a-zA-Z0-9_-]{1,128}$/,
+  claude: /^\/chat\/[a-zA-Z0-9_-]{1,128}$/,
+  gemini: /^\/app\/[a-zA-Z0-9_-]{1,128}$/
+});
+const MAX_EXTRA_TABS = 32;
+function chatPage(provider, input) {
+  if (!Object.hasOwn(CHAT_PATH, provider) || typeof input !== 'string' || input.length > 4096) return null;
+  try {
+    const candidate = new URL(input), home = new URL(PROVIDERS[provider]);
+    if (candidate.origin !== home.origin || candidate.username || candidate.password || !CHAT_PATH[provider].test(candidate.pathname)) return null;
+    return home.origin + candidate.pathname;
+  } catch { return null; }
+}
+// An explicit provider home clears the previous page. Login and other unsupported
+// routes never overwrite a valid restore address or become restore targets.
+function restoreObservation(provider, url) {
+  if (!Object.hasOwn(CHAT_PATH, provider)) return undefined;
+  if (url === PROVIDERS[provider]) return null;
+  return chatPage(provider, url) ?? undefined;
+}
 const isId = value => typeof value === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(value);
 function label(value) {
   return typeof value === 'string' ? value.trim().replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 60) : '';
@@ -20,14 +41,45 @@ function normalize(input) {
     ids.add(item.id);
     profiles.push({id:item.id, name, provider:item.provider});
   }
+  const tabs = profiles.map(p=>({id:p.id,profileId:p.id,url:null}));
+  const byTab = new Map(tabs.map(t=>[t.id,t]));
+  const profileById = new Map(profiles.map(p=>[p.id,p]));
+  const accepted = new Set();
+  const incoming = Array.isArray(input?.tabs) ? input.tabs : [];
+  for (const item of incoming.slice(0, tabs.length+MAX_EXTRA_TABS)) {
+    if (!isId(item?.id) || accepted.has(item.id)) continue;
+    const profile = profileById.get(item.profileId);
+    const existing = byTab.get(item.id);
+    if (!profile || (existing && existing.profileId !== profile.id)) continue;
+    const url = chatPage(profile.provider,item.url);
+    if (existing) existing.url = url;
+    else {
+      if (tabs.length >= profiles.length+MAX_EXTRA_TABS || ids.has(item.id)) continue;
+      ids.add(item.id); tabs.push({id:item.id,profileId:profile.id,url});
+    }
+    accepted.add(item.id);
+  }
   const left = ids.has(input?.left) ? input.left : ORIGINAL;
   const right = ids.has(input?.right) && input.right !== left ? input.right : null;
   const splitSize = typeof input?.splitSize === 'string' && Object.hasOwn(SPLIT_RATIOS, input.splitSize) ? input.splitSize : 'equal';
-  return {profiles, left, right, focus: right && input?.focus === 'right' ? 'right' : 'left', splitSize};
+  return {profiles, tabs, left, right, focus: right && input?.focus === 'right' ? 'right' : 'left', splitSize};
+}
+function viewState(state) {
+  return {...state,tabs:state.tabs.map(({id,profileId})=>({id,profileId}))};
+}
+function observe(input, id, url) {
+  const state = normalize(input);
+  const tab = state.tabs.find(t=>t.id===id);
+  const profile = tab && state.profiles.find(p=>p.id===tab.profileId);
+  if (!profile) return null;
+  const page = restoreObservation(profile.provider,url);
+  if (page === undefined || page === tab.url) return null;
+  tab.url=page;
+  return state;
 }
 function mutation(input, command) {
   const state = normalize(input);
-  const exists = id => id === ORIGINAL || state.profiles.some(p => p.id === id);
+  const exists = id => id === ORIGINAL || state.tabs.some(t => t.id === id);
   if (command?.action === 'create') {
     const name = label(command.name);
     if (!name || !Object.hasOwn(PROVIDERS, command.provider)) throw new Error('Enter a name and choose a supported browser provider.');
@@ -39,6 +91,25 @@ function mutation(input, command) {
     const item = state.profiles.find(p => p.id === command.id), name = label(command.name);
     if (!item || !name) throw new Error('Select a named container and enter a new name.');
     item.name = name;
+  } else if (command?.action === 'new-tab') {
+    const opener=state.tabs.find(t=>t.id===command.openerId);
+    if (!opener || state.tabs.length-state.profiles.length>=MAX_EXTRA_TABS) {
+      throw new Error('Select a named account and keep fewer than 32 additional tabs.');
+    }
+    const id=randomUUID();
+    state.tabs.push({id,profileId:opener.profileId,url:null});
+    state[state.focus]=id;
+  } else if (command?.action === 'close-tab') {
+    const tab=state.tabs.find(t=>t.id===command.id);
+    if (!tab || tab.id===tab.profileId) throw new Error('Only additional browser tabs can be closed.');
+    state.tabs=state.tabs.filter(t=>t.id!==tab.id);
+    if (state.right===tab.id) {
+      if (state.left===tab.profileId) { state.right=null; state.focus='left'; }
+      else state.right=tab.profileId;
+    } else if (state.left===tab.id) {
+      if (state.right===tab.profileId) { state.right=null; state.focus='left'; }
+      state.left=tab.profileId;
+    }
   } else if (command?.action === 'select') {
     const side = command.side;
     if (!['left','right'].includes(side) || !exists(command.id)) throw new Error('Unknown pane or browser container.');
@@ -88,4 +159,4 @@ function allowNavigation(raw, fixture) {
     return url.protocol === 'https:' && Boolean(url.hostname) && !url.username && !url.password;
   } catch { return false; }
 }
-module.exports = { ORIGINAL, PROVIDERS, normalize, mutation, partition, paneBounds, allowNavigation };
+module.exports = { ORIGINAL, PROVIDERS, normalize, viewState, mutation, observe, chatPage, restoreObservation, partition, paneBounds, allowNavigation };

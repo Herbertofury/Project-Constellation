@@ -197,7 +197,17 @@
   function renderBrowser(next) {
     if (next) browserConfig = next;
     const state = browserConfig;
-    const choices = [{id:'original', name:'Original ChatGPT'}, ...state.profiles];
+    const profileById = new Map(state.profiles.map(p=>[p.id,p]));
+    const tabs = state.tabs || state.profiles.map(p=>({id:p.id,profileId:p.id}));
+    const profileFor = id => tabs.find(t=>t.id===id)?.profileId;
+    const num = new Map();
+    const choices = [{id:'original', name:'Original ChatGPT'}, ...tabs.flatMap(t=>{
+      const profile = profileById.get(t.profileId);
+      if (!profile) return [];
+      const n=(num.get(t.profileId)||0)+1;
+      num.set(t.profileId,n);
+      return [{id:t.id,name:n===1?profile.name:profile.name+' / tab '+n}];
+    })];
     for (const side of ['left','right']) {
       const pick = $('browser-'+side), value = state[side] || '';
       const signature = JSON.stringify(choices);
@@ -215,8 +225,12 @@
     size.hidden = size.disabled = !state.right;
     size.value = state.splitSize || 'equal';
     const active = state[state.focus || 'left'];
-    $('browser-rename').disabled = active === 'original';
-    $('browser-status').textContent = state.right ? 'Two separate sign-ins' :
+    const owner = profileFor(active);
+    $('browser-rename').disabled = !owner;
+    $('browser-new-tab').disabled = !owner;
+    $('browser-close-tab').disabled = !owner || owner===active;
+    $('browser-status').textContent = state.right ?
+      (profileFor(state.left) && profileFor(state.left)===profileFor(state.right) ? 'Two tabs in this account' : 'Two separate sign-ins') :
       active === 'original' ? 'Existing sign-in preserved' : 'Local tools stay in Original ChatGPT';
   }
   async function changeBrowser(command) {
@@ -230,7 +244,9 @@
     }
   }
   async function openBrowserForm(rename) {
-    profileEdit=rename ? browserConfig.profiles.find(item=>item.id===browserConfig[browserConfig.focus || 'left']) : null;
+    const active = browserConfig[browserConfig.focus || 'left'];
+    const owner = browserConfig.tabs?.find(t=>t.id===active)?.profileId || active;
+    profileEdit=rename ? browserConfig.profiles.find(item=>item.id===owner) : null;
     if (rename && !profileEdit) return;
     $('browser-profile-title').textContent=rename?'Rename browser container':'New browser account';
     $('browser-profile-submit').textContent=rename?'Save name':'Create';
@@ -245,6 +261,8 @@
   $('browser-right').addEventListener('change', e=>void changeBrowser(e.target.value?{action:'select',side:'right',id:e.target.value}:{action:'single'}));
   $('browser-split-size').addEventListener('change',e=>void changeBrowser({action:'resize',size:e.target.value}));
   $('browser-swap').addEventListener('click',()=>void changeBrowser({action:'swap'}));
+  $('browser-new-tab').addEventListener('click',()=>void changeBrowser({action:'new-tab',openerId:browserConfig[browserConfig.focus || 'left']}));
+  $('browser-close-tab').addEventListener('click',()=>void changeBrowser({action:'close-tab',id:browserConfig[browserConfig.focus || 'left']}));
   $('browser-add').addEventListener('click',()=>void openBrowserForm(false).catch(error=>{$('browser-status').textContent=String(error.message||error);}));
   $('browser-rename').addEventListener('click',()=>void openBrowserForm(true).catch(error=>{$('browser-status').textContent=String(error.message||error);}));
   $('browser-profile-cancel').addEventListener('click',()=>$('browser-profile-dialog').close());
@@ -321,6 +339,7 @@
       activity.splice(20);
     }
     if (evt.type === 'browser-focus') renderBrowser({...browserConfig,focus:detail.side});
+    if (evt.type === 'browser-restore-save-failed') $('browser-status').textContent='Could not remember this page for next time.';
     if (evt.type === 'browser-load-failed' && [browserConfig.left,browserConfig.right].includes(detail.id)) $('browser-status').textContent='Account page could not load. Select that pane, then reload or try its start page.';
     if (evt.type === 'chat-state' || evt.type === 'config-changed' || evt.type === 'emergency-lock' || evt.type === 'sidebar-collapsed' || evt.type === 'outbox-changed' || evt.type === 'task-progress' || evt.type === 'update-state') void refresh();
     renderActivity();
