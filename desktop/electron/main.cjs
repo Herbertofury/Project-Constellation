@@ -330,7 +330,7 @@ async function setEmergencyLock(value) {
   const enabled = Boolean(value);
   emergencyLock = enabled;
   runtime.config.emergencyLock = enabled;
-  if (enabled) { nativeAccessEpoch++; nativeAccessRevoking++; }
+  if (enabled) { nativeAccessEpoch++; nativeAccessRevoking++; fallbackBridge?.revokeSessions?.(); }
   let persistenceError;
   try {
     try { await persistConfigChange('emergencyLock', enabled); }
@@ -386,7 +386,7 @@ async function startFallbackBridge() {
   if (runtime?.config?.browserBridgeEnabled === false) return;
   try {
     const { createBrowserBridge } = await importEsm('src/browser-bridge.mjs');
-    fallbackBridge = await createBrowserBridge();
+    fallbackBridge = await createBrowserBridge({ loadedConfig: runtime, isOwnerStopping: () => Boolean(emergencyLock || quitCleanup || nativeAccessRevoking || runtime.state.shuttingDown) });
     await fallbackBridge.start();
   } catch (error) {
     console.warn('[Commander] fallback browser bridge unavailable:', error?.message || error);
@@ -822,7 +822,7 @@ function installShellIpc() {
     requireTrusted(event);
     const mode = String(payload.mode || 'auto');
     if (!['auto', 'always', 'off'].includes(mode)) throw new Error('Invalid local tool mode.');
-    if (mode === 'off') { nativeAccessEpoch++; nativeAccessRevoking++; }
+    if (mode === 'off') { nativeAccessEpoch++; nativeAccessRevoking++; fallbackBridge?.revokeSessions?.(); }
     try {
       await persistConfigChange('localToolMode', mode);
       if (mode === 'off') {

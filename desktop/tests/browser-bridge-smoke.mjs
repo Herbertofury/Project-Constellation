@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
+import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import fsp from 'node:fs/promises';
 import { createBrowserBridge } from '../src/browser-bridge.mjs';
-import { VERSION } from '../src/config.mjs';
+import { loadConfig, VERSION } from '../src/config.mjs';
 
 const root = await fsp.mkdtemp(path.join(os.tmpdir(), 'cc-bridge-smoke-'));
 process.env.CONSTELLATION_COMMANDER_HOME = path.join(root, 'home');
@@ -11,7 +12,9 @@ process.env.CONSTELLATION_ALLOWED_ROOTS = root;
 const port = 47731;
 const origin = 'chrome-extension://geljambmkfjkhodgkpjhnmfojkpcamig';
 const base = `http://127.0.0.1:${port}`;
-const bridge = await createBrowserBridge({ port });
+const loadedConfig = await loadConfig();
+let onOwnerCheck;
+const bridge = await createBrowserBridge({ port, loadedConfig, isOwnerStopping: () => { onOwnerCheck?.(); return false; } });
 await bridge.start();
 
 async function json(url, options = {}) {
@@ -109,6 +112,43 @@ try {
   assert.equal(await fsp.readFile(target, 'utf8'), 'normal-chat-bridge-proof');
   assert.equal((await post('call', { ...edit, nonce: refreshed.body.nonce })).status, 200);
   assert.equal(await fsp.readFile(target, 'utf8'), 'verified-local-edit');
+
+  assert(!boot.body.tools.some(tool => ['shutdown','set_config_value'].includes(tool.name)));
+  assert.equal((await post('call', { nonce: refreshed.body.nonce, id: 'owner-only-tool', tool: 'set_config_value' })).status, 404);
+  loadedConfig.config.localToolMode = 'off';
+  assert.equal((await post('call', { nonce: refreshed.body.nonce, id: 'owner-disabled', tool: 'ping' })).status, 403);
+  assert.equal((await post('refresh', { nonce: refreshed.body.nonce })).status, 403);
+  loadedConfig.config.localToolMode = 'auto';
+  assert.equal((await post('call', { nonce: refreshed.body.nonce, id: 'owner-restored', tool: 'ping' })).status, 401);
+  const reconnected = await post('bootstrap', { chatId: 'reconnected-smoke-chat' });
+  assert.equal(reconnected.status, 200);
+  assert.notEqual(reconnected.body.sessionToken, boot.body.sessionToken);
+  assert.equal((await json(`${base}/v1/session/call`, {
+    method: 'POST', headers: { ...headers, authorization: `Bearer ${reconnected.body.sessionToken}` },
+    body: JSON.stringify({ nonce: reconnected.body.nonce, id: 'new-owner-session', tool: 'ping' })
+  })).status, 200);
+  assert.equal(await fsp.readFile(target, 'utf8'), 'verified-local-edit');
+
+  // A request that was only waiting for its body cannot acquire fresh access
+  // across a deliberate Owner stop, even if computer tools are now re-enabled.
+  const waiting = JSON.stringify({ chatId: 'request-waiting-at-owner-stop' });
+  let pendingRequest;
+  const pending = new Promise((resolve, reject) => {
+    pendingRequest = http.request(`${base}/v1/session/bootstrap`, {
+      method: 'POST', headers: { origin, 'content-type':'application/json', 'content-length': Buffer.byteLength(waiting) },
+      timeout: 5000
+    }, response => { response.resume(); response.once('end', () => resolve(response.statusCode)); });
+    pendingRequest.once('error', reject);
+    pendingRequest.once('timeout', () => pendingRequest.destroy(new Error('Timed out waiting for held test request')));
+  });
+  const reached = new Promise(resolve => { onOwnerCheck = () => { onOwnerCheck = null; resolve(true); }; });
+  pendingRequest.flushHeaders();
+  const started = await Promise.race([reached, pending.then(() => false)]);
+  assert.equal(started, true);
+  bridge.revokeSessions();
+  pendingRequest.end(waiting);
+  assert.equal(await pending, 403);
+  assert.equal((await post('bootstrap', { chatId: 'new-explicit-conversation' })).status, 200);
 
   console.log('Project Constellation browser bridge smoke: PASS');
 } finally {
