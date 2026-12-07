@@ -488,6 +488,15 @@ function createChatWindow() {
         return { ok:false, reason:'shell-bridge-missing', missing, hasApi:Boolean(api) };
       }
       const snapshot = await api.snapshot();
+      const originalShellRoute = location.href;
+      let historySidebar = false;
+      try {
+        history.replaceState(null,'','#sessions?q=smoke');
+        historySidebar = (await api.setSidebarCollapsed(true))?.collapsed === true;
+      } finally {
+        history.replaceState(null,'',originalShellRoute);
+        await api.setSidebarCollapsed(false);
+      }
       const tools = await api.listTools();
       const directPing = await api.runTool('ping', {});
       const health = await api.runHealth();
@@ -499,7 +508,7 @@ function createChatWindow() {
         const toolResult = await api.runTool('get_computer_link_status', {});
         nativeTools = { required:true, ok:status?.owner?.available === true && status?.owner?.running === false && session?.verified === true && toolResult?.ok === true && toolResult?.result?.mcp?.available === true, ownerRunning:status?.owner?.running, protocolVersion:session?.protocolVersion, status:session?.status, command:status?.mcp?.command };
       }
-      return { ok: missing.length === 0 && snapshot?.ok === true && snapshot?.singleInstanceOwner === true && health?.ok === true && tools?.ok === true && tools?.tools?.length === snapshot?.toolCount && directPing?.ok === true && directPing?.result?.pong === true && (!nativeRequired || nativeTools.ok), missing, version:snapshot?.version, toolCount:snapshot?.toolCount, listedToolCount:tools?.tools?.length || 0, directPing:directPing?.result || null, localToolMode:snapshot?.config?.localToolMode, singleInstanceOwner:snapshot?.singleInstanceOwner === true, health, nativeTools };
+      return { ok: missing.length === 0 && historySidebar && snapshot?.ok === true && snapshot?.singleInstanceOwner === true && health?.ok === true && tools?.ok === true && tools?.tools?.length === snapshot?.toolCount && directPing?.ok === true && directPing?.result?.pong === true && (!nativeRequired || nativeTools.ok), missing, historySidebar, version:snapshot?.version, toolCount:snapshot?.toolCount, listedToolCount:tools?.tools?.length || 0, directPing:directPing?.result || null, localToolMode:snapshot?.config?.localToolMode, singleInstanceOwner:snapshot?.singleInstanceOwner === true, health, nativeTools };
     })()`, true).then(async result => {
       if(result?.ok){
         const {runRuntimeFeatureProof}=await importEsm('src/runtime-feature-proof.mjs');
@@ -709,7 +718,12 @@ function installIpc() {
 }
 
 function installShellIpc() {
-  const trusted = event => event.sender === win?.webContents && event.senderFrame === win?.webContents.mainFrame && event.senderFrame.url === pathToFileURL(path.join(__dirname,'shell.html')).href;
+  const shellUrl = pathToFileURL(path.join(__dirname,'shell.html')).href;
+  // Session History stores local filters in the fragment of this same document.
+  // Keep binding IPC to the owning window, top frame, and exact shell file.
+  const trusted = event => Boolean(win && event.sender === win.webContents &&
+    event.senderFrame && event.senderFrame === win.webContents.mainFrame &&
+    event.senderFrame.url.split('#', 1)[0] === shellUrl);
   const requireTrusted = event => { if (!trusted(event)) throw new Error('Untrusted Project Constellation shell caller.'); };
 
   ipcMain.handle('cc-shell:remote-connect',async(event,payload={})=>{
