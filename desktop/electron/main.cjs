@@ -547,11 +547,11 @@ async function verifyBrowserWorkspaceSessions() {
     await a.cookies.set({url,name,value:'left'});
     await b.cookies.set({url,name,value:'right'});
     const values=await Promise.all([a,b].map(async ses=>(await ses.cookies.get({url,name})).map(c=>c.value)));
-    const {left,right}=browserWorkspace.paneBounds({x:72,y:56,width:920,height:640},true);
+    const {left,right}=browserWorkspace.paneBounds({x:72,y:56,width:920,height:640},true,'right');
     views[0].setBounds(left); views[1].setBounds(right);
     const first=views[0].getBounds(), second=views[1].getBounds();
     if (String(values[0]) !== 'left' || String(values[1]) !== 'right' ||
-        first.x + first.width >= second.x || !first.width || !second.width) {
+        first.x + first.width >= second.x || first.width < 260 || second.width <= first.width) {
       throw new Error('Browser cookie jars or split geometry were not isolated.');
     }
     return {ok:true,cookieIsolation:true,splitBounds:true,liveAccount:false};
@@ -575,7 +575,7 @@ function layoutChatView() {
   const {left,right} = state;
   for (const profile of state.profiles) if ([left,right].includes(profile.id)) mountBrowserProfile(profile);
   const [width,height] = win.getContentSize();
-  const bounds = browserWorkspace.paneBounds(uiState.layout(width,height,shellCollapsed),Boolean(right));
+  const bounds = browserWorkspace.paneBounds(uiState.layout(width,height,shellCollapsed),Boolean(right),state.splitSize);
   browserView(left)?.setBounds(bounds.left);
   if (right) browserView(right)?.setBounds(bounds.right);
   syncBrowserVisibility();

@@ -5,7 +5,7 @@ const { ORIGINAL, normalize, mutation, partition, paneBounds, allowNavigation }=
 const create=(name,provider='chatgpt')=>({action:'create',name,provider});
 
 test('default upgrade does not replace the existing session',()=>{
- assert.deepEqual(normalize(),{profiles:[],left:ORIGINAL,right:null,focus:'left'});
+ assert.deepEqual(normalize(),{profiles:[],left:ORIGINAL,right:null,focus:'left',splitSize:'equal'});
  assert.throws(()=>partition(ORIGINAL), /Unknown isolated/);
 });
 
@@ -34,7 +34,7 @@ test('only known profile IDs may move into panes; duplicate IDs swap rather than
  assert.throws(()=>mutation(a,{action:'select',side:'left',id:'persist:constellation-chatgpt'}),/Unknown/);
  assert.throws(()=>mutation(a,create('Unknown','constructor')),/supported/);
  assert.deepEqual(normalize({profiles:[{id:ORIGINAL,name:'spoof',provider:'chatgpt'}],right:ORIGINAL}),
-  {profiles:[],left:ORIGINAL,right:null,focus:'left'});
+  {profiles:[],left:ORIGINAL,right:null,focus:'left',splitSize:'equal'});
 });
 
 test('panes never overlap; local and non-HTTPS navigation is rejected',()=>{
@@ -47,4 +47,34 @@ test('panes never overlap; local and non-HTTPS navigation is rejected',()=>{
  for(const url of ['file:///C:/private','javascript:alert(1)','data:text/html,no','http://127.0.0.1:47721','https://user:pass@example.test/'])
   assert.equal(allowNavigation(url),false);
  assert.equal(allowNavigation('https://accounts.google.com/'),true);
+});
+
+test('split size persists independently from accounts, focus and swapping',()=>{
+ const saved=mutation(undefined,create('Studio'));
+ const split=mutation(saved,{action:'select',side:'right',id:ORIGINAL});
+ const wide=mutation(split,{action:'resize',size:'right'});
+ assert.deepEqual(wide,{...split,splitSize:'right'});
+ assert.equal(normalize(JSON.parse(JSON.stringify(wide))).splitSize,'right');
+ assert.equal(mutation(wide,{action:'swap'}).splitSize,'right');
+ assert.equal(mutation(wide,{action:'single'}).splitSize,'right');
+ assert.equal(normalize({...wide,splitSize:'constructor'}).splitSize,'equal');
+ for (const size of ['constructor', {}, NaN]) assert.throws(()=>mutation(split,{action:'resize',size}),/split size/);
+ assert.throws(()=>mutation(saved,{action:'resize',size:'right'}),/split size/);
+});
+
+test('each layout fits the host pixel bounds without overlap or clipping',()=>{
+ for (const width of [1,2,9,519,520,700,827,920,1301,3440]) {
+  const box={x:72,y:56,width,height:600};
+  const bounds=['left','equal','right'].map(size=>paneBounds(box,true,size));
+  for (const {left,right} of bounds) {
+   assert.equal(left.x,box.x);
+   assert.ok(left.x+left.width <= right.x);
+   assert.equal(right.x+right.width,box.x+width);
+   if (width >= 528) assert.ok(left.width>=260 && right.width>=260);
+  }
+  if (width>=827) {
+   assert.ok(bounds[0].left.width>bounds[1].left.width);
+   assert.ok(bounds[2].right.width>bounds[1].right.width);
+  }
+ }
 });

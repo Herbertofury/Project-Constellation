@@ -127,6 +127,11 @@
 <section class="browser-tools" aria-label="Browser accounts" id="browser-tools">
   <label class="browser-pane-pick">Left <select id="browser-left" aria-label="Left browser account"></select></label>
   <label class="browser-pane-pick">Right <select id="browser-right" aria-label="Right browser account"></select></label>
+  <select id="browser-split-size" aria-label="Split pane widths" title="Split pane widths" disabled hidden>
+    <option value="equal">Equal widths</option>
+    <option value="left">Wider left</option>
+    <option value="right">Wider right</option>
+  </select>
   <button class="ghost" id="browser-swap" title="Swap the left and right panes" disabled>Swap</button>
   <button class="ghost" id="browser-add">New account</button>
   <button class="ghost" id="browser-rename" title="Rename the selected container">Rename</button>
