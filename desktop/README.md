@@ -73,7 +73,7 @@ The stable extension ID is:
 geljambmkfjkhodgkpjhnmfojkpcamig
 ```
 
-The companion talks to the local desktop bridge over loopback and preserves the existing bearer-session/per-chat-nonce authorization boundary. It supports ChatGPT plus the existing provider host set retained by the extension manifest.
+The companion talks to the local desktop bridge over loopback and preserves the existing bearer-session/per-chat-nonce authorization boundary. It supports ChatGPT plus the existing provider host set retained by the extension manifest. Both the session token and the current conversation nonce are required for tool calls and renewal. Renewal invalidates the previous nonce without changing the owner’s permissions.
 
 ## Saved tasks
 
