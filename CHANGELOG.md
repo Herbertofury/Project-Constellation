@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.27.3 — Multiple tabs in browser accounts
+
+- Open and close additional pages in each named browser account.
+- Reopen supported last chat pages privately; returning home clears the saved address.
+- Adjust split-pane widths without reloading either view.
+
 ## 0.27.2 — Isolated browser accounts and split views
 
 - Preserve Original ChatGPT while adding separate named browser containers.

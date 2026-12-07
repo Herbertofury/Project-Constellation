@@ -1,8 +1,15 @@
-# Active continuation: Project Constellation 0.27.2
+# Active continuation: Project Constellation 0.27.3
 
 Review the [browser container guide](BROWSER-CONTAINERS.md) and
-[preview notes](v0.27.2-release-notes.md). The signing and live target-account
-checks are separate from packaging.
+[preview notes](v0.27.3-release-notes.md). This is a Windows preview;
+release workflow receipts, signing, and real account acceptance are separate.
+
+## 0.27.2 verified published prerelease
+
+[Download 0.27.2](https://github.com/Herbertofury/Project-Constellation/releases/tag/v0.27.2),
+published from a29ae8c5031d3f2ba9183de55e02e40eeb65e080 by
+[run 47931233756](https://github.com/Herbertofury/Project-Constellation/actions/runs/47931233756).
+Verified all 17 public asset hashes, 1,116 source files, and the live Wiki.
 
 ## 0.27.1 verified published prerelease
 

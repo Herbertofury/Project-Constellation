@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const VERSION = '0.27.2';
+  const VERSION = '0.27.3';
   const existing = globalThis.ProjectConstellationLiveSentinel;
   if (existing?.version === VERSION) return;
   try { existing?.dispose?.(); } catch (_) {}
