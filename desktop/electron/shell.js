@@ -193,31 +193,39 @@
   }
 
   let browserConfig = {profiles:[], left:'original', right:null, focus:'left'};
-  let profileEdit = null;
+  let browserEdit = null;
+  const providerLabels = new Map([['chatgpt','ChatGPT'],['claude','Claude'],['grok','Grok'],['gemini','Gemini']]);
   function renderBrowser(next) {
     if (next) browserConfig = next;
     const state = browserConfig;
-    const profileById = new Map(state.profiles.map(p=>[p.id,p]));
     const tabs = state.tabs || state.profiles.map(p=>({id:p.id,profileId:p.id}));
     const profileFor = id => tabs.find(t=>t.id===id)?.profileId;
-    const num = new Map();
-    const choices = [{id:'original', name:'Original ChatGPT'}, ...tabs.flatMap(t=>{
-      const profile = profileById.get(t.profileId);
-      if (!profile) return [];
-      const n=(num.get(t.profileId)||0)+1;
-      num.set(t.profileId,n);
-      return [{id:t.id,name:n===1?profile.name:profile.name+' / tab '+n}];
-    })];
+    const accounts = new Map(state.profiles.map(profile=>[profile.id,{profile, tabs:[]}]));
+    for (const tab of tabs) accounts.get(tab.profileId)?.tabs.push(tab);
+    const groups = [...accounts.values()].map(({profile,tabs:items})=>({
+      label: profile.name+' · '+(providerLabels.get(profile.provider) || 'Browser account'),
+      choices: items.map((tab,index)=>({
+        id:tab.id,
+        name:profile.name+(tab.name ? ' / '+tab.name : index===0 ? '' : ' / tab '+(index+1))
+      }))
+    }));
+    const signature = JSON.stringify(groups);
     for (const side of ['left','right']) {
       const pick = $('browser-'+side), value = state[side] || '';
-      const signature = JSON.stringify(choices);
       if (pick.dataset.choices !== signature) {
         pick.replaceChildren();
         if (side === 'right') pick.append(new Option('Single view', ''));
-        for (const item of choices) pick.append(new Option(item.name,item.id));
+        pick.append(new Option('Original ChatGPT','original'));
+        for (const items of groups) {
+          const group = document.createElement('optgroup');
+          group.label = items.label;
+          for (const item of items.choices) group.append(new Option(item.name,item.id));
+          pick.append(group);
+        }
         pick.dataset.choices = signature;
       }
       pick.value = value;
+      pick.title = pick.selectedOptions[0]?.text || '';
       for (const option of pick.options) option.disabled = side === 'right' && !state.right && option.value === state.left;
     }
     $('browser-swap').disabled = !state.right;
@@ -227,6 +235,7 @@
     const active = state[state.focus || 'left'];
     const owner = profileFor(active);
     $('browser-rename').disabled = !owner;
+    $('browser-rename-tab').disabled = !owner;
     $('browser-new-tab').disabled = !owner;
     $('browser-close-tab').disabled = !owner || owner===active;
     $('browser-status').textContent = state.right ?
@@ -243,19 +252,32 @@
       return false;
     }
   }
-  async function openBrowserForm(rename) {
+  async function openBrowserForm(mode) {
     const active = browserConfig[browserConfig.focus || 'left'];
-    const owner = browserConfig.tabs?.find(t=>t.id===active)?.profileId || active;
-    profileEdit=rename ? browserConfig.profiles.find(item=>item.id===owner) : null;
-    if (rename && !profileEdit) return;
-    $('browser-profile-title').textContent=rename?'Rename browser container':'New browser account';
-    $('browser-profile-submit').textContent=rename?'Save name':'Create';
-    $('browser-name').value=profileEdit?.name || '';
-    $('browser-profile-error').hidden=true;
-    $('browser-provider').hidden=rename; $('browser-provider-label').hidden=rename;
+    const tab = browserConfig.tabs?.find(t=>t.id===active);
+    const owner = tab?.profileId || active;
+    const profile = browserConfig.profiles.find(item=>item.id===owner);
+    if (mode !== 'create' && !profile) return;
+    browserEdit = mode === 'rename-tab' ? {id:active, action:mode} :
+      mode === 'rename' ? {id:owner, action:mode} : null;
+    const renamingTab = mode === 'rename-tab';
+    const name = $('browser-name');
+    $('browser-profile-title').textContent = renamingTab ? 'Name browser tab' :
+      mode === 'rename' ? 'Rename browser account' : 'New browser account';
+    $('browser-profile-submit').textContent = browserEdit ? 'Save name' : 'Create';
+    $('browser-name-label').textContent = renamingTab ? 'Tab name' : 'Account name';
+    $('browser-profile-description').textContent = renamingTab ?
+      'Only you choose this label. Leave it blank to use the default name.' :
+      'Each account keeps its own sign-in and website data.';
+    name.value = renamingTab ? tab?.name || '' : mode === 'rename' ? profile.name : '';
+    name.required = !renamingTab;
+    name.placeholder = renamingTab ? 'Planning or Research' : 'Personal or Work';
+    $('browser-profile-error').hidden = true;
+    $('browser-provider').hidden = !!browserEdit;
+    $('browser-provider-label').hidden = !!browserEdit;
     await api.setOverlayVisible(true);
     $('browser-profile-dialog').showModal();
-    $('browser-name').focus();
+    name.focus();
   }
   $('browser-left').addEventListener('change', e=>void changeBrowser({action:'select',side:'left',id:e.target.value}));
   $('browser-right').addEventListener('change', e=>void changeBrowser(e.target.value?{action:'select',side:'right',id:e.target.value}:{action:'single'}));
@@ -263,8 +285,9 @@
   $('browser-swap').addEventListener('click',()=>void changeBrowser({action:'swap'}));
   $('browser-new-tab').addEventListener('click',()=>void changeBrowser({action:'new-tab',openerId:browserConfig[browserConfig.focus || 'left']}));
   $('browser-close-tab').addEventListener('click',()=>void changeBrowser({action:'close-tab',id:browserConfig[browserConfig.focus || 'left']}));
-  $('browser-add').addEventListener('click',()=>void openBrowserForm(false).catch(error=>{$('browser-status').textContent=String(error.message||error);}));
-  $('browser-rename').addEventListener('click',()=>void openBrowserForm(true).catch(error=>{$('browser-status').textContent=String(error.message||error);}));
+  $('browser-add').addEventListener('click',()=>void openBrowserForm('create').catch(error=>{$('browser-status').textContent=String(error.message||error);}));
+  $('browser-rename').addEventListener('click',()=>void openBrowserForm('rename').catch(error=>{$('browser-status').textContent=String(error.message||error);}));
+  $('browser-rename-tab').addEventListener('click',()=>void openBrowserForm('rename-tab').catch(error=>{$('browser-status').textContent=String(error.message||error);}));
   $('browser-profile-cancel').addEventListener('click',()=>$('browser-profile-dialog').close());
   $('browser-profile-dialog').addEventListener('close',()=>void api.setOverlayVisible(false));
   $('browser-profile-form').addEventListener('submit',async event=>{
@@ -272,7 +295,7 @@
     const button=$('browser-profile-submit'); button.disabled=true;
     try {
       const name=$('browser-name').value;
-      const command=profileEdit?{action:'rename',id:profileEdit.id,name}:{action:'create',name,provider:$('browser-provider').value};
+      const command=browserEdit?{...browserEdit,name}:{action:'create',name,provider:$('browser-provider').value};
       if (await changeBrowser(command)) $('browser-profile-dialog').close();
     } finally { button.disabled=false; }
   });

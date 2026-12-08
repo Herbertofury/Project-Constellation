@@ -11,12 +11,15 @@ Chromium partition, sign-in, and existing local tool bridge are unchanged.
    both side by side. Changing the active account doesn't sign the other one
    out. **Swap** exchanges panes. **Split pane widths** gives either account
    more room without reloading either pane; the choice is saved for next time.
-   **Single view** keeps the focused account full width. Use **Rename** to
-   change a container's display name
-   without moving its session.
+   **Single view** keeps the focused account full width. Use **Name account**
+   to change an account's display name without moving its session. The Left and
+   Right lists group tabs by account and show each group's provider.
 3. Select a named account and choose **New tab** to open another independent
    page in that account, then select its first tab in the other pane if desired.
-   **Close tab** closes only the extra page and keeps the account signed in.
+   **Name tab** gives the focused page a local label such as “Planning” or
+   “Research.” The label stays with that page across restarts and never comes
+   from the provider. Clear the name to return to the default. **Close tab**
+   closes only the extra page and keeps the account signed in.
    On reopen, supported ChatGPT, Claude and Gemini chat page addresses can be
    restored locally. Returning to the provider home clears that tab’s saved
    address. Other unsupported routes do not replace a saved chat. No drafts,

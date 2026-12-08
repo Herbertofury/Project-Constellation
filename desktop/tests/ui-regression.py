@@ -66,7 +66,8 @@ async def main():
    window.__nativeAccess={};window.__nativeFixture=null;window.__nativeReads=0;window.__nativeOpens=0;
    window.__emit=e=>{for(const fn of window.__eventListeners)fn(e);};
    window.commanderShell={
-     snapshot:async()=>{const s=await window.__tool('snapshot');return {...s,config:{...s.config,...window.__nativeAccess},emergencyLock:Boolean(window.__nativeAccess.emergencyLock),ui:window.__ui,platform:window.__nativeFixture?.platform||'linux'};},
+     snapshot:async()=>{const s=await window.__tool('snapshot');return {...s,config:{...s.config,...window.__nativeAccess},emergencyLock:Boolean(window.__nativeAccess.emergencyLock),ui:window.__ui,platform:window.__nativeFixture?.platform||'linux',browserWorkspace:await window.__tool('browser-workspace-fixture')};},
+     browserWorkspace:command=>window.__tool('browser-workspace-fixture',command),
      listTools:()=>window.__tool('listTools'),runTool:(name,args)=>window.__tool('runTool',{name,args}),
      onEvent:fn=>{window.__eventListeners.add(fn);return ()=>window.__eventListeners.delete(fn);},
      setWorkspaceVisible:()=>Promise.resolve({ok:true}),setView:async(view)=>{window.__views.push(view);return {ok:true,view}},
@@ -95,6 +96,44 @@ async def main():
    await page.goto('https://constellation-shell.test/shell')
    await mount_shell_assets()
    await page.wait_for_function("document.getElementById('workspace-path').value.length>0")
+   # Production renderer and workspace model, with test-only IPC transport.
+   tab_name=page.get_by_role('button',name='Name tab',exact=True)
+   assert await tab_name.is_disabled()
+   await page.click('#browser-add');await page.get_by_label('Account name',exact=True).fill('Work')
+   await page.get_by_role('button',name='Create',exact=True).click()
+   await page.wait_for_function("document.querySelector('#browser-left optgroup')?.label==='Work · ChatGPT'")
+   first=await page.locator('#browser-left').input_value()
+   await tab_name.click()
+   await page.get_by_label('Tab name',exact=True).fill('Inbox')
+   await page.get_by_label('Tab name',exact=True).press('Enter')
+   await page.wait_for_function("document.querySelector('#browser-left option:checked')?.text==='Work / Inbox'")
+   await page.click('#browser-new-tab')
+   await page.wait_for_function("document.querySelector('#browser-left option:checked')?.text==='Work / tab 2'")
+   extra=await page.locator('#browser-left').input_value()
+   await page.locator('#browser-right').select_option(first)
+   await page.wait_for_function("document.getElementById('browser-status').textContent==='Two tabs in this account'")
+   await page.evaluate("window.__emit({type:'browser-focus',detail:{side:'left'}})")
+   await tab_name.click()
+   await page.get_by_label('Tab name',exact=True).fill('<Review>')
+   await page.evaluate("window.__emit({type:'browser-focus',detail:{side:'right'}})")
+   await page.get_by_role('button',name='Save name',exact=True).click()
+   await page.wait_for_function("document.querySelector('#browser-left option:checked')?.text==='Work / <Review>'")
+   assert await page.locator('#browser-right option:checked').text_content()=='Work / Inbox'
+   await page.click('#browser-add')
+   await page.get_by_label('Account name',exact=True).fill('Personal')
+   await page.locator('#browser-provider').select_option('claude')
+   await page.get_by_role('button',name='Create',exact=True).click()
+   await page.wait_for_function("document.querySelectorAll('#browser-left optgroup').length===2")
+   assert await page.locator('#browser-left optgroup').evaluate_all('(groups)=>groups.map(group=>[group.label,group.children.length])')==[['Work · ChatGPT',2],['Personal · Claude',1]]
+   await page.locator('#browser-left').select_option(extra)
+   await page.evaluate("window.__emit({type:'browser-focus',detail:{side:'left'}})")
+   await tab_name.click()
+   assert await page.get_by_label('Tab name',exact=True).input_value()=='<Review>'
+   await page.get_by_label('Tab name',exact=True).fill('')
+   await page.get_by_role('button',name='Save name',exact=True).click()
+   await page.wait_for_function("document.querySelector('#browser-left option:checked')?.text==='Work / tab 2'")
+   assert await page.locator('#browser-left option').first.text_content()=='Original ChatGPT'
+   results.append('browser account groups and keyboard tab naming preserve exact tab on focus change; empty name resets')
    await page.locator('.rail-button[data-view=workspace]').click();await page.wait_for_function("document.body.dataset.view==='workspace'")
    await page.click('#workspace-browse');await page.get_by_text('File: example.txt',exact=True).click();await page.wait_for_function("document.getElementById('workspace-editor').value==='original text\\n'")
    await page.fill('#workspace-editor','saved via real controls\n');await page.click('#workspace-save');await page.wait_for_function("document.getElementById('workspace-status').textContent==='Saved and verified.'")
