@@ -1,5 +1,7 @@
 # Project Constellation Wiki
 
+[Release 0.27.18](Release-0.27.18) keeps new accounts in the pane where the form was opened.
+
 [Release 0.27.17](Release-0.27.17) withholds pending reads when existing access stops.
 
 [Release 0.27.16](Release-0.27.16) provides guarded batch reads.

@@ -1,8 +1,12 @@
-# Active continuation: Project Constellation 0.27.17
+# Active continuation: Project Constellation 0.27.18
 
 Review the [browser container guide](BROWSER-CONTAINERS.md) and
-[preview notes](v0.27.17-release-notes.md). Source, Windows packaging, and
+[preview notes](v0.27.18-release-notes.md). Source, Windows packaging, and
 live signed-in acceptance are distinct.
+
+## 0.27.17 verified published prerelease
+
+[Windows preview](https://github.com/Herbertofury/Project-Constellation/releases/tag/v0.27.17) and [unified release acceptance](https://github.com/Herbertofury/Project-Constellation/actions/runs/48124188030) qualify withholding still-pending scoped read results when access stops.
 
 ## 0.27.16 verified published prerelease
 
