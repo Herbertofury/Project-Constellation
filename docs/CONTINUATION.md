@@ -1,8 +1,15 @@
-# Active continuation: Project Constellation 0.27.12
+# Active continuation: Project Constellation 0.27.13
 
 Review the [browser container guide](BROWSER-CONTAINERS.md) and
-[preview notes](v0.27.12-release-notes.md). Source, Windows packaging, and
+[preview notes](v0.27.13-release-notes.md). Source, Windows packaging, and
 live signed-in acceptance are distinct.
+
+## 0.27.12 verified published prerelease
+
+[Windows preview](https://github.com/Herbertofury/Project-Constellation/releases/tag/v0.27.12),
+[protected source](https://github.com/Herbertofury/Project-Constellation/commit/348dcd197db641458b0ada0cd74f7ecfd0f35bc3),
+and [hosted acceptance](https://github.com/Herbertofury/Project-Constellation/actions/runs/48070456021)
+preserve the focused-account Home navigation fix.
 
 ## 0.27.11 verified published prerelease
 
