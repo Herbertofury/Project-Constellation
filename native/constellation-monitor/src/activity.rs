@@ -92,6 +92,7 @@ pub struct Row {
     pub focusable: bool,
     pub observed_at: u64,
     pub deadline: Option<u64>,
+    preview_priority: u8,
 }
 
 impl Row {
@@ -236,6 +237,17 @@ impl View {
             } else {
                 format!("{} · {}", browser, profile_id)
             };
+            // The hover thumbnail has room for only a few rows. Keep
+            // live next actions up top without hiding retained incidents.
+            let preview_priority = match (connected, raw_status, attention) {
+                (true, "permission_required" | "waiting_for_user", _) => 0,
+                (true, _, true) => 1,
+                (true, "running", _) => 2,
+                (true, "queued", _) => 3,
+                (false, _, true) => 4,
+                _ => 5,
+            };
+
             result.rows.push(Row {
                 target: FocusTarget {
                     session_id: text(session, "sessionId"),
@@ -261,11 +273,12 @@ impl View {
                 focusable: connected && raw_status != "suspended",
                 observed_at: observed,
                 deadline,
+                preview_priority,
             });
         }
         result.rows.sort_by(|a, b| {
-            b.attention
-                .cmp(&a.attention)
+            a.preview_priority
+                .cmp(&b.preview_priority)
                 .then_with(|| a.source.cmp(&b.source))
                 .then_with(|| a.title.cmp(&b.title))
                 .then_with(|| a.target.session_id.cmp(&b.target.session_id))
@@ -361,6 +374,42 @@ mod tests {
     fn row(profile: &str, session: &str, status: &str) -> Value {
         json!({"sessionId":session,"browser":"chrome","profileId":profile,"url":"https://chatgpt.com/c/private", "documentId":"document-secret","runId":"run-secret","title":"Private account title","reason":"Private reason","status":status,"observedAt":1000,"connected":true})
     }
+    #[test]
+    fn taskbar_preview_prioritizes_actionable_and_active_over_old_offline_rows() {
+        let mut offline = row("a-first", "old-offline", "error");
+        offline["connected"] = json!(false);
+        let view = View::from_snapshot(
+            &json!({"sessions":[
+                offline,
+                row("b", "done", "completed"),
+                row("c", "waiting", "queued"),
+                row("d", "active", "running"),
+                row("e", "error", "error"),
+                row("z-last", "approve", "permission_required"),
+            ]}),
+            &Settings::default(),
+            1_001,
+        );
+        let order: Vec<_> = view
+            .rows
+            .iter()
+            .map(|r| r.target.session_id.as_str())
+            .collect();
+        assert_eq!(
+            order,
+            [
+                "approve",
+                "error",
+                "active",
+                "waiting",
+                "old-offline",
+                "done"
+            ]
+        );
+        assert_eq!((view.attention, view.running, view.offline), (3, 1, 1));
+        assert!(!view.rows[4].focusable);
+    }
+
     #[test]
     fn privacy_redacts_every_public_surface_but_retains_exact_internal_focus() {
         let view = View::from_snapshot(
