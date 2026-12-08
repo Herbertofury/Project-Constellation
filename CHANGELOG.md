@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.27.14 - Protect adjacent bytes in local text edits
+
+- Invalid UTF-8 and binary input are rejected without writing. A valid block edit keeps its byte-order mark, line endings, and unrelated Unicode unchanged.
+
 ## 0.27.13 - Keep unresolved offline issues visible
 
 - The Windows taskbar preview shows known open incidents before healthy running and queued agents, even after the affected browser goes offline. Active approvals and connected errors still come first.

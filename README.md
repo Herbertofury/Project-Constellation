@@ -1,6 +1,6 @@
 # Project Constellation
 
-The 0.27.13 Windows preview keeps known open incidents ahead of healthy work in the taskbar, even when the affected browser is offline. [Preview notes](docs/v0.27.13-release-notes.md).
+The 0.27.14 Windows preview rejects unsafe text edits instead of rewriting bytes outside the requested change. [Preview notes](docs/v0.27.14-release-notes.md).
 
 The 0.27.9 Windows preview opens a new tab in the split pane that requested it, even if focus moves before the action finishes. [Named browser tabs and split views](docs/BROWSER-CONTAINERS.md) stay independent. See the [preview notes](docs/v0.27.9-release-notes.md).
 

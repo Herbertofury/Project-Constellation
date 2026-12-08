@@ -1,8 +1,12 @@
-# Active continuation: Project Constellation 0.27.13
+# Active continuation: Project Constellation 0.27.14
 
 Review the [browser container guide](BROWSER-CONTAINERS.md) and
-[preview notes](v0.27.13-release-notes.md). Source, Windows packaging, and
+[preview notes](v0.27.14-release-notes.md). Source, Windows packaging, and
 live signed-in acceptance are distinct.
+
+## 0.27.13 verified published prerelease
+
+[Windows preview](https://github.com/Herbertofury/Project-Constellation/releases/tag/v0.27.13) and [unified release acceptance](https://github.com/Herbertofury/Project-Constellation/actions/runs/48076213113) preserve taskbar priority for unresolved offline incidents.
 
 ## 0.27.12 verified published prerelease
 
