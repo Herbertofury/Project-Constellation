@@ -1,5 +1,7 @@
 # Project Constellation Wiki
 
+[Release 0.27.11](Release-0.27.11) makes open taskbar issues readable without relying on color.
+
 [Release 0.27.10](Release-0.27.10) bounds how long stale evidence can keep an agent marked Running.
 
 [Release 0.27.9](Release-0.27.9) keeps newly opened tabs in their originating split pane.

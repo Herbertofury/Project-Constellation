@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.27.11 - Make taskbar attention readable
+
+- A healthy live provider report can coexist with an unresolved issue. The Windows Activity Center now labels the issue in text while preserving the actual provider status, privacy, and exact focus routing.
+
 ## 0.27.10 - Keep taskbar activity evidence current
 
 - A fast browser clock no longer extends the time an agent appears Running after its last evidence. Fresh observations still update the display without reannouncing the run.
