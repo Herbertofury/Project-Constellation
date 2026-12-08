@@ -73,7 +73,7 @@ jobs:
           # Retain the same signed Ubuntu release, suites, and keyrings.
           for source in /etc/apt/sources.list /etc/apt/sources.list.d/ubuntu.sources; do
             if test -f "$source"; then
-              sudo sed -Ei '/^(URIs:|deb )/s@https?://[a-z0-9-]+\.ec2\.archive\.ubuntu\.com/ubuntu/?([[:space:]]|$)@https://archive.ubuntu.com/ubuntu/\1@g' "$source"
+              sudo sed -Ei '/^(URIs:|deb )/s@(mirror\+file:/etc/apt/apt-mirrors\.txt|https?://[a-z0-9-]+\.ec2\.archive\.ubuntu\.com/ubuntu/?)([[:space:]]|$)@https://archive.ubuntu.com/ubuntu/\2@g' "$source"
             fi
           done
       - run: python -m playwright install --with-deps chromium firefox

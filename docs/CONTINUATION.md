@@ -1,8 +1,12 @@
-# Active continuation: Project Constellation 0.27.14
+# Active continuation: Project Constellation 0.27.15
 
 Review the [browser container guide](BROWSER-CONTAINERS.md) and
-[preview notes](v0.27.14-release-notes.md). Source, Windows packaging, and
+[preview notes](v0.27.15-release-notes.md). Source, Windows packaging, and
 live signed-in acceptance are distinct.
+
+## 0.27.14 verified published prerelease
+
+[Windows preview](https://github.com/Herbertofury/Project-Constellation/releases/tag/v0.27.14) and [unified release acceptance](https://github.com/Herbertofury/Project-Constellation/actions/runs/48096625811) reject lossy edits to malformed files.
 
 ## 0.27.13 verified published prerelease
 
