@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.27.13 - Keep unresolved offline issues visible
+
+- The Windows taskbar preview shows known open incidents before healthy running and queued agents, even after the affected browser goes offline. Active approvals and connected errors still come first.
+
 ## 0.27.12 - Keep Home navigation in the focused account
 
 - Home waits for the selected browser pane to finish loading. A refused load is visible, a superseded request is not an error, and the other account stays untouched.
