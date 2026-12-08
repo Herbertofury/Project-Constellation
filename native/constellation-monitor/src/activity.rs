@@ -92,12 +92,45 @@ pub struct Row {
     pub focusable: bool,
     pub observed_at: u64,
     pub deadline: Option<u64>,
+    has_open_issue: bool,
     preview_priority: u8,
 }
 
 impl Row {
+    fn display_status(&self) -> std::borrow::Cow<'_, str> {
+        // A retained incident can coexist with a newer healthy provider
+        // report. Keep the real provider state for counts and automation,
+        // but present the unresolved action as text, not just a color.
+        if self.attention
+            && matches!(
+                self.status.as_str(),
+                "Running"
+                    | "Idle"
+                    | "Queued"
+                    | "Provider complete"
+                    | "Suspended"
+                    | "Offline"
+                    | "Unknown"
+            )
+        {
+            let action = if self.has_open_issue {
+                "Review open issue"
+            } else {
+                "Needs attention"
+            };
+            format!("{action} | {}", self.status).into()
+        } else {
+            self.status.as_str().into()
+        }
+    }
+
     pub fn label(&self) -> String {
-        format!("{}  |  {}  |  {}", self.status, self.source, self.title)
+        format!(
+            "{}  |  {}  |  {}",
+            self.display_status(),
+            self.source,
+            self.title
+        )
     }
 }
 
@@ -278,6 +311,7 @@ impl View {
                 focusable: connected && raw_status != "suspended",
                 observed_at: observed,
                 deadline,
+                has_open_issue: retained_attention,
                 preview_priority,
             });
         }
@@ -305,7 +339,7 @@ impl View {
         // Focus identities remain internal even when titles are made visible.
         // This command is a display/diagnostic surface, never an identity dump.
         json!({"available":cfg!(windows),"settings":settings.json(),"summary":self.summary(),
-            "agents":self.rows.iter().map(|row| json!({"title":row.title,"source":row.source,"status":row.status,
+            "agents":self.rows.iter().map(|row| json!({"title":row.title,"source":row.source,"status":row.status,"displayStatus":row.display_status(),
                 "reason":row.reason,"attention":row.attention,"focusable":row.focusable})).collect::<Vec<_>>(),
             "completionMeaning":"Provider completion is not verification of deliverables"})
     }
@@ -532,6 +566,64 @@ mod tests {
             View::from_snapshot(&changed, &Settings::default(), 2000).attention,
             0
         );
+    }
+
+    #[test]
+    fn explicitly_labels_an_open_issue_even_if_the_live_report_is_healthy() {
+        let mut healthy = row("p", "new", "running");
+        healthy["observedAt"] = json!(1600);
+        let snapshot = json!({"sessions":[row("p","old","suspended"),healthy,
+            row("other-profile","unrelated","idle")],"incidents":[{"sessionId":"old",
+            "documentId":"document-secret","runId":"run-secret","url":"https://chatgpt.com/c/private",
+            "reason":"private-incident-details","resolvedAt":null}]});
+        let view = View::from_snapshot(&snapshot, &Settings::default(), 2000);
+        assert_eq!((view.attention, view.running), (1, 1));
+        assert_eq!(view.rows[0].status, "Running");
+        assert!(
+            view.rows[0]
+                .label()
+                .starts_with("Review open issue | Running")
+        );
+        assert!(view.rows[0].focusable);
+        assert!(!view.rows[1].label().contains("Review open issue"));
+        let serial = view.json(&Settings::default());
+        assert_eq!(serial["agents"][0]["status"], "Running");
+        assert_eq!(
+            serial["agents"][0]["displayStatus"],
+            "Review open issue | Running"
+        );
+        assert!(!serial.to_string().contains("private-incident-details"));
+        let mut stale_context = snapshot;
+        stale_context["incidents"][0]["runId"] = json!("separate-run");
+        let view = View::from_snapshot(&stale_context, &Settings::default(), 2000);
+        assert_eq!(view.attention, 0);
+        assert!(
+            view.rows
+                .iter()
+                .all(|row| !row.label().contains("Review open issue"))
+        );
+    }
+
+    #[test]
+    fn distinguishes_derived_attention_from_a_retained_incident() {
+        let mut offline = row("p", "off", "failed");
+        offline["connected"] = json!(false);
+        let view = View::from_snapshot(&json!({"sessions":[offline]}), &Settings::default(), 2000);
+        assert_eq!(view.attention, 1);
+        assert!(!view.rows[0].focusable);
+        assert!(
+            view.rows[0]
+                .label()
+                .starts_with("Needs attention | Offline")
+        );
+        assert!(!view.rows[0].label().contains("Review open issue"));
+        let permission = row("p", "permission", "permission_required");
+        let view = View::from_snapshot(
+            &json!({"sessions":[permission]}),
+            &Settings::default(),
+            2000,
+        );
+        assert!(view.rows[0].label().starts_with("Approval needed  |"));
     }
 
     #[test]
