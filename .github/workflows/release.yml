@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Release tag, for example v0.27.3
+        description: Release tag, for example v0.27.4
         required: true
-        default: v0.27.3
+        default: v0.27.4
   push:
     tags: ['v*']
     branches: ['release/v*']
@@ -19,7 +19,7 @@ permissions:
   contents: write
 
 env:
-  VERSION: 0.27.3
+  VERSION: 0.27.4
 
 jobs:
   verify-linux:
@@ -179,7 +179,7 @@ jobs:
           [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/$PC_RELEASE_TAG" --jq .sha)" == "$GITHUB_SHA" ]]
           gh release create "$PC_RELEASE_TAG" "$PC_SOURCE_ROOT"/build/releases/v${VERSION}/* \
             --verify-tag --target "$GITHUB_SHA" --prerelease --latest=false \
-            --title "Project Constellation $PC_RELEASE_TAG — Isolated browser accounts and split views" \
+            --title "Project Constellation $PC_RELEASE_TAG — Named tabs and account organization" \
             --notes-file "$PC_SOURCE_ROOT/docs/v${VERSION}-release-notes.md"
           mkdir -p "$RUNNER_TEMP/release-readback"
           gh release download "$PC_RELEASE_TAG" --dir "$RUNNER_TEMP/release-readback"

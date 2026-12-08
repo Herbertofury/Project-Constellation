@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.27.4 — Account-organized browser tabs
+
+- Group tab choices by the account that owns them.
+- Name individual tabs locally without changing their page or sign-in.
+- Preserve which tab is being renamed even if pane focus moves.
+
 ## 0.27.3 — Multiple tabs in browser accounts
 
 - Open and close additional pages in each named browser account.

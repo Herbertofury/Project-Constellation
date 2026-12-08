@@ -38,7 +38,7 @@ async function dashboard(fixture,{firefox=false,sharedSettingsError='',connectRe
   const context={console,URL:urlClass,Date:clock?class extends Date{static now(){return clock();}}:Date,Blob,Promise,queueMicrotask,
     setTimeout:(fn,ms)=>{const id=++nextTimer;timers?.set(id,{fn,ms});return id;},clearTimeout:id=>timers?.delete(id),
     document,
-    chrome:{runtime:{getManifest:()=>({version:'0.27.3'}),onMessage:{addListener:fn=>events.push(fn)},sendMessage:async message=>{
+    chrome:{runtime:{getManifest:()=>({version:'0.27.4'}),onMessage:{addListener:fn=>events.push(fn)},sendMessage:async message=>{
       calls.push(structuredClone(message));
       if(readErrors[message.type])throw new Error(readErrors[message.type]);
       if(incompleteReads[message.type])return {ok:true};
