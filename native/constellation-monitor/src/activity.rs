@@ -114,6 +114,13 @@ fn text(value: &Value, name: &str) -> String {
     value[name].as_str().unwrap_or("").to_owned()
 }
 
+fn freshness_at(session: &Value) -> u64 {
+    session["activityFreshAt"]
+        .as_u64()
+        .or_else(|| session["observedAt"].as_u64())
+        .unwrap_or(0)
+}
+
 impl View {
     pub fn from_snapshot(snapshot: &Value, settings: &Settings, now: u64) -> Self {
         let unresolved: BTreeSet<_> = snapshot["incidents"]
@@ -152,12 +159,7 @@ impl View {
             )) {
                 unresolved_contexts.insert(key.clone());
             }
-            let priority = |s: &Value| {
-                (
-                    s["connected"].as_bool().unwrap_or(false),
-                    s["observedAt"].as_u64().unwrap_or(0),
-                )
-            };
+            let priority = |s: &Value| (s["connected"].as_bool().unwrap_or(false), freshness_at(s));
             if sessions
                 .get(&key)
                 .is_none_or(|old| priority(session) > priority(old))
@@ -178,8 +180,11 @@ impl View {
             let raw_status = session["status"].as_str().unwrap_or("unknown");
             let connected = session["connected"].as_bool().unwrap_or(false);
             let observed = session["observedAt"].as_u64().unwrap_or(0);
-            let expiry = observed.saturating_add(LIVE_EVIDENCE_MS);
-            let stale = raw_status == "running" && (observed == 0 || now >= expiry);
+            let fresh_at = freshness_at(session);
+            let expiry = fresh_at.saturating_add(LIVE_EVIDENCE_MS);
+            // A backward local clock change cannot prove that a run is still active.
+            let stale =
+                raw_status == "running" && (fresh_at == 0 || fresh_at > now || now >= expiry);
             let attention = matches!(
                 raw_status,
                 "permission_required"

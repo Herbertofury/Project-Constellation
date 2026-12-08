@@ -246,6 +246,8 @@ pub struct Session {
     pub connected: bool,
     pub updated_at: u64,
     pub observed_at: u64,
+    // Local display freshness is bounded by when this evidence reached the hub.
+    activity_fresh_at: u64,
 }
 
 impl Session {
@@ -271,6 +273,7 @@ impl Session {
             connected: true,
             updated_at: now,
             observed_at,
+            activity_fresh_at: observed_at.min(now),
         })
     }
     fn same_evidence(&self, other: &Self) -> bool {
@@ -684,6 +687,7 @@ impl Store {
                 // remain read-only and do not repeat the durable write.
                 if previous.observed_at != session.observed_at {
                     previous.observed_at = session.observed_at;
+                    previous.activity_fresh_at = session.activity_fresh_at;
                     self.closures.remove(&session.id);
                     self.ordering_serial = self.ordering_serial.wrapping_add(1);
                 }
@@ -860,6 +864,19 @@ impl Store {
             "limits":{"clients":MAX_CLIENTS,"sessions":MAX_SESSIONS,"incidents":MAX_INCIDENTS},
             "capabilities":{"focus":true,"sharedAlertSettings":true,"consentAutomation":false,"externalNetwork":false}})
     }
+    pub(crate) fn activity_snapshot(&self) -> Value {
+        let sessions: Vec<_> = self
+            .sessions
+            .values()
+            .map(|session| {
+                let mut row = session.json();
+                row["activityFreshAt"] = json!(session.activity_fresh_at);
+                row
+            })
+            .collect();
+        json!({"sessions":sessions,"incidents":self.incidents.iter().map(Incident::json).collect::<Vec<_>>()})
+    }
+
     pub(crate) fn persisted_snapshot(&self) -> Value {
         let mut value = self.snapshot();
         value["closureFences"] = json!(
@@ -1075,6 +1092,61 @@ mod tests {
     }
     fn event(status: &str, now: u64) -> Value {
         json!({"tabId":3,"documentId":"doc","runId":"run","url":"https://chatgpt.com/c/test?secret=not-stored#fragment","title":"Test","status":status,"reason":"Short reason","observedAt":now})
+    }
+
+    #[test]
+    fn activity_never_extends_live_evidence_with_a_fast_source_clock() {
+        use crate::activity::{LIVE_EVIDENCE_MS, Settings, View};
+        let mut store = Store::default();
+        let client = store.hello(&hello("chrome"), 1000).unwrap();
+        let skew = LIVE_EVIDENCE_MS;
+        store
+            .observe(&client, &event("running", 1001 + skew), 1001)
+            .unwrap();
+        assert_eq!(store.snapshot()["sessions"][0]["observedAt"], 1001 + skew);
+        let settings = Settings::default();
+        assert!(
+            store.snapshot()["sessions"][0]
+                .get("activityFreshAt")
+                .is_none()
+        );
+        assert!(
+            store.persisted_snapshot()["sessions"][0]
+                .get("activityFreshAt")
+                .is_none()
+        );
+        let view =
+            |store: &Store, now| View::from_snapshot(&store.activity_snapshot(), &settings, now);
+        assert_eq!(
+            view(&store, 1001).next_deadline,
+            Some(1001 + LIVE_EVIDENCE_MS)
+        );
+        assert_eq!(view(&store, 1001 + LIVE_EVIDENCE_MS).running, 0);
+        assert_eq!(view(&store, 1000).running, 0, "local clock moved backward");
+
+        let revision = store.revision;
+        assert!(
+            !store
+                .observe(&client, &event("running", 1001 + skew), 1020)
+                .unwrap()
+        );
+        assert_eq!(
+            view(&store, 1020).next_deadline,
+            Some(1001 + LIVE_EVIDENCE_MS)
+        );
+        assert!(
+            !store
+                .observe(&client, &event("running", 1021 + skew), 1021)
+                .unwrap()
+        );
+        assert_eq!(
+            store.revision, revision,
+            "fresh evidence must not reannounce a run"
+        );
+        assert_eq!(
+            view(&store, 1021).next_deadline,
+            Some(1021 + LIVE_EVIDENCE_MS)
+        );
     }
 
     #[test]

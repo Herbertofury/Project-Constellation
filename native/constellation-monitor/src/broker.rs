@@ -132,7 +132,7 @@ impl Hub {
         result
     }
     fn publish_activity(&self) {
-        let mut snapshot = self.store.snapshot();
+        let mut snapshot = self.store.activity_snapshot();
         snapshot["activityError"] = json!(self.activity_error);
         self.activity
             .publish(snapshot, self.activity_settings.clone());
@@ -435,7 +435,7 @@ fn connection(
                 };
                 let response = match result {
                     Ok(()) => {
-                        json!({"v":1,"ok":true,"kind":"taskbar","data":activity::inspect(&hub.store.snapshot(), &hub.activity_settings)})
+                        json!({"v":1,"ok":true,"kind":"taskbar","data":activity::inspect(&hub.store.activity_snapshot(), &hub.activity_settings)})
                     }
                     Err(message) => error(None, "invalid_activity_settings", message),
                 };
