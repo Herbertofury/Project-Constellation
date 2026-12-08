@@ -1,6 +1,6 @@
 [package]
 name = "constellation-monitor"
-version = "0.27.16"
+version = "0.27.17"
 edition = "2024"
 rust-version = "1.89"
 description = "Local event-driven native messaging hub for Project Constellation"

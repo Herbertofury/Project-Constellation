@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Release tag, for example v0.27.16
+        description: Release tag, for example v0.27.17
         required: true
-        default: v0.27.16
+        default: v0.27.17
   push:
     tags: ['v*']
     branches: ['release/v*']
@@ -19,7 +19,7 @@ permissions:
   contents: write
 
 env:
-  VERSION: 0.27.16
+  VERSION: 0.27.17
 
 jobs:
   verify-linux:
