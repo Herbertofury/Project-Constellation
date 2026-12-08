@@ -293,7 +293,12 @@ export function createToolHandler({ config, configPath, state, onShutdown }) {
         case 'read_multiple_files': {
           const files = [];
           for (const raw of args.paths || []) {
-            try { const p=assertAllowedPath(raw,config); files.push({ path:p, content:await fsp.readFile(p,'utf8') }); }
+            try {
+              const p=assertAllowedPath(raw,config);
+              const bytes=await fsp.readFile(p);
+              const content=decodeEditableText(bytes);
+              files.push({ path:p, content, sha256:sha256(bytes) });
+            }
             catch(e){ files.push({ path:raw, error:String(e.message||e) }); }
           }
           result = { files }; break;
