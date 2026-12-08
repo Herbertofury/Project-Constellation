@@ -136,14 +136,15 @@
   <button class="ghost" id="browser-add">New account</button>
   <button class="ghost" id="browser-new-tab" title="Open another tab in this account" disabled>New tab</button>
   <button class="ghost" id="browser-close-tab" title="Close this extra tab, not the account" disabled>Close tab</button>
-  <button class="ghost" id="browser-rename" title="Rename the selected container">Rename</button>
+  <button class="ghost" id="browser-rename" title="Rename the selected account">Name account</button>
+  <button class="ghost" id="browser-rename-tab" title="Give the focused tab a local name" disabled>Name tab</button>
   <span class="browser-caption" id="browser-status" role="status"></span>
 </section>
-<dialog id="browser-profile-dialog" aria-labelledby="browser-profile-title">
+<dialog id="browser-profile-dialog" aria-labelledby="browser-profile-title" aria-describedby="browser-profile-description">
   <form id="browser-profile-form">
     <h2 id="browser-profile-title">New browser account</h2>
-    <p class="muted">Each container keeps its own sign-in and website data.</p>
-    <label class="field-label" for="browser-name">Container name</label>
+    <p class="muted" id="browser-profile-description">Each account keeps its own sign-in and website data.</p>
+    <label class="field-label" id="browser-name-label" for="browser-name">Account name</label>
     <input id="browser-name" autocomplete="off" maxlength="60" required placeholder="Personal or Work"/>
     <label class="field-label" id="browser-provider-label" for="browser-provider">Start page</label>
     <select id="browser-provider"><option value="chatgpt">ChatGPT</option><option value="claude">Claude</option><option value="grok">Grok</option><option value="gemini">Gemini</option></select>

@@ -33,6 +33,13 @@ const isId = value => typeof value === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4})
 function label(value) {
   return typeof value === 'string' ? value.trim().replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 60) : '';
 }
+// Tab labels are local user metadata, never derived from a provider page.
+function tabLabel(value) {
+  if (typeof value !== 'string') return '';
+  const plain = value.replace(/[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim();
+  // Limit by UTF-16 units (the form's limit) without bisecting a code point.
+  return plain.slice(0, 60).replace(/[\ud800-\udbff]$/, '').trimEnd();
+}
 function normalize(input) {
   const profiles = [], ids = new Set([ORIGINAL]);
   for (const item of Array.isArray(input?.profiles) ? input.profiles : []) {
@@ -41,7 +48,7 @@ function normalize(input) {
     ids.add(item.id);
     profiles.push({id:item.id, name, provider:item.provider});
   }
-  const tabs = profiles.map(p=>({id:p.id,profileId:p.id,url:null}));
+  const tabs = profiles.map(p=>({id:p.id,profileId:p.id,name:'',url:null}));
   const byTab = new Map(tabs.map(t=>[t.id,t]));
   const profileById = new Map(profiles.map(p=>[p.id,p]));
   const accepted = new Set();
@@ -52,10 +59,11 @@ function normalize(input) {
     const existing = byTab.get(item.id);
     if (!profile || (existing && existing.profileId !== profile.id)) continue;
     const url = chatPage(profile.provider,item.url);
-    if (existing) existing.url = url;
+    const name = tabLabel(item.name);
+    if (existing) Object.assign(existing, {name, url});
     else {
       if (tabs.length >= profiles.length+MAX_EXTRA_TABS || ids.has(item.id)) continue;
-      ids.add(item.id); tabs.push({id:item.id,profileId:profile.id,url});
+      ids.add(item.id); tabs.push({id:item.id,profileId:profile.id,name,url});
     }
     accepted.add(item.id);
   }
@@ -65,7 +73,7 @@ function normalize(input) {
   return {profiles, tabs, left, right, focus: right && input?.focus === 'right' ? 'right' : 'left', splitSize};
 }
 function viewState(state) {
-  return {...state,tabs:state.tabs.map(({id,profileId})=>({id,profileId}))};
+  return {...state,tabs:state.tabs.map(({id,profileId,name})=>({id,profileId,name}))};
 }
 function observe(input, id, url) {
   const state = normalize(input);
@@ -91,13 +99,17 @@ function mutation(input, command) {
     const item = state.profiles.find(p => p.id === command.id), name = label(command.name);
     if (!item || !name) throw new Error('Select a named container and enter a new name.');
     item.name = name;
+  } else if (command?.action === 'rename-tab') {
+    const tab = state.tabs.find(t=>t.id===command.id);
+    if (!tab || typeof command.name !== 'string') throw new Error('Select a tab in a named browser account.');
+    tab.name = tabLabel(command.name);
   } else if (command?.action === 'new-tab') {
     const opener=state.tabs.find(t=>t.id===command.openerId);
     if (!opener || state.tabs.length-state.profiles.length>=MAX_EXTRA_TABS) {
       throw new Error('Select a named account and keep fewer than 32 additional tabs.');
     }
     const id=randomUUID();
-    state.tabs.push({id,profileId:opener.profileId,url:null});
+    state.tabs.push({id,profileId:opener.profileId,name:'',url:null});
     state[state.focus]=id;
   } else if (command?.action === 'close-tab') {
     const tab=state.tabs.find(t=>t.id===command.id);

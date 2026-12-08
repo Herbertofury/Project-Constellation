@@ -1,3 +1,4 @@
+import {normalize as normalizeBrowser, mutation as browserMutation, viewState as browserViewState} from '../electron/browser-workspace.cjs';
 import readline from 'node:readline';import fs from 'node:fs/promises';import path from 'node:path';
 import {createToolHandler} from '../src/tools.mjs';
 import {createRuntimeState} from '../src/state.mjs';
@@ -8,10 +9,11 @@ import {isolatedRoots,claude,codex,opencode2} from './fixtures/session-history.m
 const dir=process.env.COMMANDER_UI_TEST_HOME,root=path.join(dir,'workspace');await fs.mkdir(root,{recursive:true});await fs.mkdir(path.join(dir,'searches'),{recursive:true});
 await fs.writeFile(path.join(root,'example.txt'),'original text\n');
 const state=createRuntimeState(dir),config={allowedRoots:[root],enableShell:true,enableGuiAutomation:false,blockedCommands:[],searchIgnore:[],localToolMode:'auto',deviceName:'UI fixture host',defaultShell:process.platform==='win32'?'powershell':'bash'};
-const call=createToolHandler({config,configPath:path.join(dir,'config.json'),state});let chatCalls=0;const pending=new Map(),diagnostics=[];
+const call=createToolHandler({config,configPath:path.join(dir,'config.json'),state});let browserFixture=normalizeBrowser();let chatCalls=0;const pending=new Map(),diagnostics=[];
 for await(const line of readline.createInterface({input:process.stdin})){
  const request=JSON.parse(line);try{let result;const {op,args={}}=request;
  if(op==='snapshot')result={ok:true,version:'0.27.3',config,chat:{phase:'error',lastError:'Offline fixture',pageHookReady:false},recentCalls:[],stats:{totalCalls:0},toolCount:toolDefinitions().length,pendingResults:[...pending.values()]};
+ else if(op==='browser-workspace-fixture'){browserFixture=args.action?browserMutation(browserFixture,args):browserFixture;result=browserViewState(browserFixture);}
  else if(op==='session-fixtures'){
    const fixtureRoot=path.join(dir,'session-fixtures');await fs.mkdir(fixtureRoot,{recursive:true});const roots=isolatedRoots(fixtureRoot);config.allowedRoots=[root,fixtureRoot];config.sessionHistory={enabled:false,historyDays:null,roots};
    await Promise.all(Array.from({length:46},(_,i)=>claude(roots,{id:'ui-session-'+i,cwd:root,turns:[`sessionbeacon first prompt ${i}: <script>not executable</script>`,...Array.from({length:5},(_,j)=>`follow-up ${i}-${j}`)],timestamp:`2026-11-${String(1+i%25).padStart(2,'0')}T10:00:00Z`})));

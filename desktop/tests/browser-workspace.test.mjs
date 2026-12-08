@@ -131,3 +131,45 @@ test('returning to provider home clears the last chat without saving callback UR
  assert.equal(normalize(JSON.parse(JSON.stringify(home))).tabs[0].url,null);
  assert.equal(observe(home,s.left,'https://chatgpt.com/'),null);
 });
+
+test('per-tab names survive restoration without changing provider, seat or address',()=>{
+ let s=mutation(undefined,create('Work'));
+ const work=s.left;
+ s=mutation(s,{action:'new-tab',openerId:work});
+ const additional=s.left;
+ s=observe(s,additional,'https://chatgpt.com/c/private-chat');
+ s=mutation(s,create('Work'));
+ const other=s.left;
+ s=mutation(s,{action:'rename-tab',id:work,name:'  Planning  '});
+ s=mutation(s,{action:'rename-tab',id:additional,name:'<Draft>\u202e\u0000 📌'});
+ s=mutation(s,{action:'rename-tab',id:other,name:'Separate'});
+ const restored=normalize(JSON.parse(JSON.stringify(s)));
+ assert.deepEqual(restored,s);
+ assert.deepEqual(restored.profiles.map(t=>t.name),['Work','Work']);
+ const expected=[
+  {id:work,profileId:work,name:'Planning'},
+  {id:other,profileId:other,name:'Separate'},
+  {id:additional,profileId:work,name:'<Draft> 📌'}
+ ];
+ assert.deepEqual(viewState(restored).tabs,expected);
+ assert.equal(restored.tabs.find(t=>t.id===additional).url,'https://chatgpt.com/c/private-chat');
+ assert.ok(!JSON.stringify(viewState(s)).includes('private-chat'));
+ assert.deepEqual([s.left,s.right,s.focus],[other,null,'left']);
+ assert.throws(()=>mutation(s,{action:'rename-tab',id:ORIGINAL,name:'Forbidden'}),/named|tab/);
+ assert.throws(()=>mutation(s,{action:'rename-tab',id:'missing',name:'Stale'}),/named|tab/);
+ assert.throws(()=>mutation(s,{action:'rename-tab',id:additional,name:{name:'Wrong'}}),/name/);
+ s=mutation(s,{action:'rename-tab',id:additional,name:''});
+ assert.equal(s.tabs.find(t=>t.id===additional).name,'');
+ assert.equal(s.tabs.find(t=>t.id===additional).url,'https://chatgpt.com/c/private-chat');
+ s=mutation(s,{action:'close-tab',id:additional});
+ assert.equal(s.tabs.find(t=>t.id===work).name,'Planning');
+ assert.throws(()=>mutation(s,{action:'rename-tab',id:additional,name:'Stale'}),/named|tab/);
+});
+
+test('old workspace tabs remain unnamed and length limits do not bisect a surrogate pair',()=>{
+ const s=mutation(undefined,create('Account'));
+ const legacy=normalize({...s,tabs:[{id:s.left,profileId:s.left}]});
+ assert.equal(legacy.tabs[0].name,'');
+ const named=mutation(legacy,{action:'rename-tab',id:s.left,name:'x'.repeat(59)+'😀'});
+ assert.equal(named.tabs[0].name,'x'.repeat(59));
+});
