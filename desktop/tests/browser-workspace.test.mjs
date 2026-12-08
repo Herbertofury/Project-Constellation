@@ -50,6 +50,20 @@ test('a new named tab stays in its requested pane even after focus changes',()=>
  assert.throws(()=>mutation(split,{...command,side:'stale'}),/pane changed/i);
 });
 
+test('a new account targets the pane from which the form opened',()=>{
+ const originalLeft=mutation(undefined,create('Work'));
+ const split=mutation(originalLeft,{action:'select',side:'right',id:ORIGINAL});
+ const command={...create('Personal','claude'),side:'right',expectedTabId:ORIGINAL};
+ const result=mutation({...split,focus:'left'},command);
+ assert.equal(result.left,split.left);
+ assert.equal(result.focus,'left');
+ assert.equal(result.right,result.profiles.at(-1).id);
+ assert.notEqual(partition(result.right),partition(result.left));
+ assert.throws(()=>mutation(mutation(split,{action:'swap'}),command),/pane changed/i);
+ assert.throws(()=>mutation(originalLeft,{...command,expectedTabId:null}),/pane changed/i);
+ assert.throws(()=>mutation(split,{...command,side:'bogus'}),/pane changed/i);
+});
+
 test('panes never overlap; local and non-HTTPS navigation is rejected',()=>{
  const box={x:72,y:56,width:740,height:600};
  const bounds=paneBounds(box,true);

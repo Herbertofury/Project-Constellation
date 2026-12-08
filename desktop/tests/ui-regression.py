@@ -141,8 +141,13 @@ async def main():
    await page.click('#browser-add')
    await page.get_by_label('Account name',exact=True).fill('Personal')
    await page.locator('#browser-provider').select_option('claude')
+   await page.get_by_text('Opens in the right pane.',exact=False).wait_for()
+   await page.evaluate("window.__emit({type:'browser-focus',detail:{side:'left'}})")
    await page.get_by_role('button',name='Create',exact=True).click()
+   await page.wait_for_function("document.querySelector('#browser-right option:checked')?.text==='Personal'")
+   assert await page.locator('#browser-left').input_value()==extra
    await page.wait_for_function("document.querySelectorAll('#browser-left optgroup').length===2")
+   results.append('new named account stays in the initiating split pane when focus moves')
    assert await page.locator('#browser-left optgroup').evaluate_all('(groups)=>groups.map(group=>[group.label,group.children.length])')==[['Work · ChatGPT',2],['Personal · Claude',1]]
    await page.locator('#browser-left').select_option(extra)
    await page.evaluate("window.__emit({type:'browser-focus',detail:{side:'left'}})")

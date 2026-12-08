@@ -6,7 +6,10 @@ Chromium partition, sign-in, and existing local tool bridge are unchanged.
 
 1. In Chat, select **New account**. Label it, for example “Work”, and choose a
    start page: ChatGPT, Claude, Grok, or Gemini. Sign in within that container
-   using the provider's normal sign-in flow.
+   using the provider's normal sign-in flow. In split view, the form tells you
+   which pane will open the new account. A focus change leaves that target
+   unchanged; if its tab was replaced, close the form and reopen it from the
+   pane you intend to use.
 2. Switch using **Left**, or choose a different account in **Right** to open
    both side by side. Changing the active account doesn't sign the other one
    out. **Swap** exchanges panes. **Split pane widths** gives either account

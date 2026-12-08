@@ -259,28 +259,31 @@
     }
   }
   async function openBrowserForm(mode) {
-    const active = browserConfig[browserConfig.focus || 'left'];
+    const side = browserConfig.focus || 'left';
+    const active = browserConfig[side];
+    const creating = mode === 'create';
     const tab = browserConfig.tabs?.find(t=>t.id===active);
     const owner = tab?.profileId || active;
     const profile = browserConfig.profiles.find(item=>item.id===owner);
     if (mode !== 'create' && !profile) return;
     browserEdit = mode === 'rename-tab' ? {id:active, action:mode} :
-      mode === 'rename' ? {id:owner, action:mode} : null;
+      mode === 'rename' ? {id:owner, action:mode} : {action:mode,side,expectedTabId:active};
     const renamingTab = mode === 'rename-tab';
     const name = $('browser-name');
     $('browser-profile-title').textContent = renamingTab ? 'Name browser tab' :
       mode === 'rename' ? 'Rename browser account' : 'New browser account';
-    $('browser-profile-submit').textContent = browserEdit ? 'Save name' : 'Create';
+    $('browser-profile-submit').textContent = creating ? 'Create' : 'Save name';
     $('browser-name-label').textContent = renamingTab ? 'Tab name' : 'Account name';
     $('browser-profile-description').textContent = renamingTab ?
       'Only you choose this label. Leave it blank to use the default name.' :
+      creating && browserConfig.right ? 'Opens in the '+side+' pane. Each account keeps its own sign-in and website data.' :
       'Each account keeps its own sign-in and website data.';
     name.value = renamingTab ? tab?.name || '' : mode === 'rename' ? profile.name : '';
     name.required = !renamingTab;
     name.placeholder = renamingTab ? 'Planning or Research' : 'Personal or Work';
     $('browser-profile-error').hidden = true;
-    $('browser-provider').hidden = !!browserEdit;
-    $('browser-provider-label').hidden = !!browserEdit;
+    $('browser-provider').hidden = !creating;
+    $('browser-provider-label').hidden = !creating;
     await api.setOverlayVisible(true);
     $('browser-profile-dialog').showModal();
     name.focus();
@@ -304,7 +307,9 @@
     const button=$('browser-profile-submit'); button.disabled=true;
     try {
       const name=$('browser-name').value;
-      const command=browserEdit?{...browserEdit,name}:{action:'create',name,provider:$('browser-provider').value};
+      if (!browserEdit) return;
+      const command={...browserEdit,name};
+      if (command.action==='create') command.provider=$('browser-provider').value;
       if (await changeBrowser(command)) $('browser-profile-dialog').close();
     } finally { button.disabled=false; }
   });
