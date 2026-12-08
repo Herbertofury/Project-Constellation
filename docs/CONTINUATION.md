@@ -1,8 +1,14 @@
-# Active continuation: Project Constellation 0.27.11
+# Active continuation: Project Constellation 0.27.12
 
 Review the [browser container guide](BROWSER-CONTAINERS.md) and
-[preview notes](v0.27.11-release-notes.md). Source, Windows packaging, and
+[preview notes](v0.27.12-release-notes.md). Source, Windows packaging, and
 live signed-in acceptance are distinct.
+
+## 0.27.11 verified published prerelease
+
+[Windows preview](https://github.com/Herbertofury/Project-Constellation/releases/tag/v0.27.11)
+from [protected source](https://github.com/Herbertofury/Project-Constellation/commit/6bac376587b005e973cdd9400a60a54c07db9d8b)
+keeps unresolved taskbar issues visible independently of provider status.
 
 ## 0.27.10 verified published prerelease
 

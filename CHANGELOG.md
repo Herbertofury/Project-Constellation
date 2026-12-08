@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.27.12 - Keep Home navigation in the focused account
+
+- Home waits for the selected browser pane to finish loading. A refused load is visible, a superseded request is not an error, and the other account stays untouched.
+
 ## 0.27.11 - Make taskbar attention readable
 
 - A healthy live provider report can coexist with an unresolved issue. The Windows Activity Center now labels the issue in text while preserving the actual provider status, privacy, and exact focus routing.
