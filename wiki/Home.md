@@ -1,5 +1,7 @@
 # Project Constellation Wiki
 
+[Release 0.27.12](Release-0.27.12) reports Home navigation failures in the focused account.
+
 [Release 0.27.11](Release-0.27.11) makes open taskbar issues readable without relying on color.
 
 [Release 0.27.10](Release-0.27.10) bounds how long stale evidence can keep an agent marked Running.
