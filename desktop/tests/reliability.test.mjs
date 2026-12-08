@@ -22,6 +22,25 @@ await test('symlink or junction cannot escape roots',async()=>{const outside=pat
 await test('30 simultaneous calls all recorded exactly once',async()=>{const before=JSON.parse(await fs.readFile(state.statsPath,'utf8')).totalCalls;await Promise.all(Array.from({length:30},()=>call('ping',{})));const after=JSON.parse(await fs.readFile(state.statsPath,'utf8')).totalCalls;assert.equal(after-before,30);});
 await test('stale save is rejected without changing newer bytes',async()=>{const p=path.join(workspace,'conflict.txt');await fs.writeFile(p,'original');const opened=await call('read_file',{path:p,length:0});await fs.writeFile(p,'external update');await assert.rejects(call('write_file',{path:p,content:'stale',expected_sha256:opened.sha256}),/changed since/);assert.equal(await fs.readFile(p,'utf8'),'external update');});
 await test('valid hash save returns verified hash',async()=>{const p=path.join(workspace,'save.txt');await fs.writeFile(p,'first');const opened=await call('read_file',{path:p});const saved=await call('write_file',{path:p,content:'second',expected_sha256:opened.sha256});assert.equal((await call('read_file',{path:p})).sha256,saved.sha256);});
+await test('text edit refuses invalid UTF-8 and NUL without rewriting unrelated bytes',async()=>{
+ for(const [name,original,error] of [
+  ['invalid',Buffer.concat([Buffer.from('prefix FIND suffix '),Buffer.from([0xff]),Buffer.from('\r\n')]),/not valid UTF-8/],
+  ['binary',Buffer.from('prefix FIND suffix \x00\r\n'),/Binary or UTF-16/],
+ ]){
+  const p=path.join(workspace,name+'.dat');
+  await fs.writeFile(p,original);
+  await assert.rejects(call('edit_block',{path:p,old_string:'FIND',new_string:'changed'}),error);
+  assert.deepEqual(await fs.readFile(p),original);
+ }
+});
+await test('valid block edit preserves UTF-8 BOM, CRLF and surrounding Unicode',async()=>{
+ const p=path.join(workspace,'block-with-bom.txt');
+ await fs.writeFile(p,'\uFEFFfirst\r\nsource FIND \u96ea\r\n','utf8');
+ const read=await call('read_file',{path:p});
+ const result=await call('edit_block',{path:p,old_string:'FIND',new_string:'changed',expected_sha256:read.sha256});
+ assert.equal(result.replacements,1);
+ assert.deepEqual(await fs.readFile(p),Buffer.from('\uFEFFfirst\r\nsource changed \u96ea\r\n','utf8'));
+});
 await test('empty edit match cannot corrupt file',async()=>{await assert.rejects(call('edit_block',{path:path.join(workspace,'save.txt'),old_string:'',new_string:'x'}),/cannot be empty/);});
 await test('missing required arguments rejected before mutation',async()=>{await assert.rejects(call('write_file',{path:path.join(workspace,'oops')}),/required argument/);});
 await test('invalid search regex fails immediately',async()=>{await assert.rejects(call('start_search',{path:workspace,query:'[',regex:true}),/regular expression/i);});

@@ -31,6 +31,19 @@ function redactConfig(config) {
   return out;
 }
 
+function decodeEditableText(bytes) {
+  if (bytes.includes(0)) {
+    throw new Error('Binary or UTF-16 file: use base64 mode. The text editor will not rewrite this file.');
+  }
+  // Keep an existing BOM; never turn malformed bytes into replacement
+  // characters during an otherwise exact text edit.
+  try {
+    return new TextDecoder('utf-8', {fatal:true, ignoreBOM:true}).decode(bytes);
+  } catch {
+    throw new Error('File is not valid UTF-8. Use base64 mode; no bytes were changed.');
+  }
+}
+
 function linesSlice(text, offset = 0, length = 1000, cursor = 0) {
   const lines = text.split(/\r?\n/);
   if (offset < 0) return { lines: lines.slice(Math.max(0, lines.length + offset)), next: lines.length };
@@ -269,8 +282,7 @@ export function createToolHandler({ config, configPath, state, onShutdown }) {
           const enc = args.encoding || 'utf8';
           if (enc === 'base64') { const b = await fsp.readFile(p); result = { path:p, encoding:'base64', content:b.toString('base64'), bytes:b.length }; break; }
           const rawBytes = await fsp.readFile(p);
-          if(rawBytes.includes(0))throw new Error('Binary or UTF-16 file: use base64 mode. The text editor will not rewrite this file.');
-          let text;try{text=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(rawBytes);}catch{throw new Error('File is not valid UTF-8. Use base64 mode; no bytes were changed.');}
+          const text = decodeEditableText(rawBytes);
           const sliced = linesSlice(text, Number(args.offset || 0), Number(args.length ?? 1000), 0);
           result = { path:p, encoding:'utf8', content:sliced.lines.join('\n'), line_ending:text.includes('\r\n')?'crlf':'lf', sha256:sha256(Buffer.from(text,'utf8')), next_offset:sliced.next, total_lines:text.split(/\r?\n/).length };
           break;
@@ -294,7 +306,7 @@ export function createToolHandler({ config, configPath, state, onShutdown }) {
         }
         case 'edit_block': {
           if(!args.old_string)throw new Error('old_string cannot be empty.');
-          const p=assertAllowedPath(args.path,config);const bytes=await fsp.readFile(p);const text=bytes.toString('utf8');
+          const p=assertAllowedPath(args.path,config);const bytes=await fsp.readFile(p);const text=decodeEditableText(bytes);
           const parts=text.split(args.old_string),count=parts.length-1,expected=args.expected_replacements??1;
           if(count!==expected||count===0)throw new Error(`Expected ${expected} replacement(s), found ${count}`);
           result={...await atomicWrite(p,parts.join(args.new_string),{expectedSha256:args.expected_sha256??sha256(bytes)}),replacements:count};break;
