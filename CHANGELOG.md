@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.27.6 - Actionable Windows taskbar preview
+
+- Show live approval and input requests first, followed by other live issues and running or queued work.
+- Keep disconnected incidents available without letting them hide active work. Activity counts, focus targets and private previews are unchanged.
+
 ## 0.27.5 — Browser tab restart feedback
 
 - The focused named tab reports when its current page cannot be saved for restart.
