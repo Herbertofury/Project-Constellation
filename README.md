@@ -1,6 +1,6 @@
 # Project Constellation
 
-The 0.27.4 source adds [isolated accounts and split views](docs/BROWSER-CONTAINERS.md). See the [preview notes](docs/v0.27.4-release-notes.md).
+The 0.27.5 preview explains which pages can reopen in [named browser tabs and split views](docs/BROWSER-CONTAINERS.md). See the [preview notes](docs/v0.27.5-release-notes.md).
 
 The 0.27.1 source adds browser computer-session controls. [Read the preview notes](docs/v0.27.1-release-notes.md). The previous published release and its receipts are preserved below.
 

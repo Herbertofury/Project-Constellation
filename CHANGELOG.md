@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.27.5 — Browser tab restart feedback
+
+- The focused named tab reports when its current page cannot be saved for restart.
+- Other accounts, signed-in partitions, eligible saved chats and computer access permissions stay unchanged.
+
 ## 0.27.4 — Account-organized browser tabs
 
 - Group tab choices by the account that owns them.
