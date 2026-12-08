@@ -66,6 +66,11 @@ async def main():
    window.__browserRestoreNotices={};
    let browserFocus=null;
    const browserSnapshot=async command=>{
+     if(command?.action==='new-tab'&&window.__holdNewTab){
+       window.__holdNewTab=false;
+       await new Promise(resolve=>{window.__releaseNewTab=resolve;});
+       delete window.__releaseNewTab;
+     }
      const focus=browserFocus;
      const state=await window.__tool('browser-workspace-fixture',{...command,fixtureFocus:focus});
      if(command?.action && browserFocus===focus)browserFocus=null;
@@ -181,8 +186,17 @@ async def main():
    await page.evaluate("window.__emit({type:'browser-focus',detail:{side:'left'}})")
    results.append('load errors stay with the failed named pane through refresh and clear only on recovery')
    other=await page.locator('#browser-right').input_value()
+   await page.evaluate("window.__holdNewTab=true")
    await page.click('#browser-new-tab')
+   await page.wait_for_function("typeof window.__releaseNewTab==='function'")
+   await page.evaluate("""()=>{
+     window.__emit({type:'browser-focus',detail:{side:'right'}});
+     window.__releaseNewTab();
+   }""")
    await page.wait_for_function("document.querySelector('#browser-left option:checked')?.text==='Work / tab 3'")
+   assert await page.locator('#browser-right').input_value()==other
+   results.append('new tab stays in its initiating pane after the other pane gains focus')
+   await page.evaluate("window.__emit({type:'browser-focus',detail:{side:'left'}})")
    await page.get_by_role('button',name='Close tab',exact=True).click()
    await page.wait_for_function("id=>document.querySelector('#browser-left').value===id",arg=extra)
    assert await page.locator('#browser-right').input_value()==other

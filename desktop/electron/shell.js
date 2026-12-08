@@ -289,7 +289,10 @@
   $('browser-right').addEventListener('change', e=>void changeBrowser(e.target.value?{action:'select',side:'right',id:e.target.value}:{action:'single'}));
   $('browser-split-size').addEventListener('change',e=>void changeBrowser({action:'resize',size:e.target.value}));
   $('browser-swap').addEventListener('click',()=>void changeBrowser({action:'swap'}));
-  $('browser-new-tab').addEventListener('click',()=>void changeBrowser({action:'new-tab',openerId:browserConfig[browserConfig.focus || 'left']}));
+  $('browser-new-tab').addEventListener('click',()=>{
+    const side = browserConfig.focus || 'left';
+    void changeBrowser({action:'new-tab',openerId:browserConfig[side],side});
+  });
   $('browser-close-tab').addEventListener('click',()=>void changeBrowser({action:'close-tab',id:browserConfig[browserConfig.focus || 'left']}));
   $('browser-add').addEventListener('click',()=>void openBrowserForm('create').catch(error=>{$('browser-status').textContent=String(error.message||error);}));
   $('browser-rename').addEventListener('click',()=>void openBrowserForm('rename').catch(error=>{$('browser-status').textContent=String(error.message||error);}));
@@ -311,7 +314,7 @@
     window.dispatchEvent(new CustomEvent('commander-snapshot',{detail:next}));
     const chat = next.chat || {};
     const config = next.config || {};
-    $('version').textContent = `v${next.version || '0.27.8'}`;
+    $('version').textContent = `v${next.version || '0.27.9'}`;
     document.body.classList.toggle('sidebar-collapsed', Boolean(next.shellCollapsed));
     $('controls').textContent = 'Computer access';$('controls').setAttribute('aria-expanded',String(!next.shellCollapsed));
     const off=config.localToolMode==='off';

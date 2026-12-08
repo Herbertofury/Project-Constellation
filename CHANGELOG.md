@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.27.9 - Keep new tabs in the right split pane
+
+- A new tab stays in the pane where it was requested, rather than replacing whichever account gained focus while the command was queued.
+- If the initiating tab has moved out of that pane, the command reports it and leaves both panes intact.
+
 ## 0.27.8 - Keep your last working conversation
 
 - An error page no longer replaces a named tab’s last successfully loaded conversation.
