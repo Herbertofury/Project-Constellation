@@ -1,6 +1,6 @@
 # Project Constellation Windows Setup
 
-`Constellation-0.27.14-Windows-Setup.exe` is a self-contained, current-user
+`Constellation-0.27.15-Windows-Setup.exe` is a self-contained, current-user
 Windows x64 installer for the browser hub, browser sensors, and the migrated
 Computer Tools executables. Double-click it, click **Install / Repair**, then
 choose the browsers you want to connect. The destination computer does not
@@ -180,14 +180,14 @@ and preserves an existing redirected output pipe. Setup commands, `verify`, and
 `doctor` emit JSON. Use `--quiet` to suppress result message boxes.
 
 ```powershell
-.\Constellation-0.27.14-Windows-Setup.exe install --quiet
-.\Constellation-0.27.14-Windows-Setup.exe manage
-.\Constellation-0.27.14-Windows-Setup.exe doctor --quiet
-.\Constellation-0.27.14-Windows-Setup.exe verify --quiet
-.\Constellation-0.27.14-Windows-Setup.exe rollback --quiet
-.\Constellation-0.27.14-Windows-Setup.exe uninstall --quiet
-.\Constellation-0.27.14-Windows-Setup.exe install --dir "D:\Apps\Constellation" --quiet
-.\Constellation-0.27.14-Windows-Setup.exe payload-info
+.\Constellation-0.27.15-Windows-Setup.exe install --quiet
+.\Constellation-0.27.15-Windows-Setup.exe manage
+.\Constellation-0.27.15-Windows-Setup.exe doctor --quiet
+.\Constellation-0.27.15-Windows-Setup.exe verify --quiet
+.\Constellation-0.27.15-Windows-Setup.exe rollback --quiet
+.\Constellation-0.27.15-Windows-Setup.exe uninstall --quiet
+.\Constellation-0.27.15-Windows-Setup.exe install --dir "D:\Apps\Constellation" --quiet
+.\Constellation-0.27.15-Windows-Setup.exe payload-info
 ```
 
 `verify` checks active installed files and the retained setup manager and reports
@@ -245,7 +245,7 @@ icon, a Windows `asInvoker` manifest and version resources. Use `--prepare-only`
 to create the verified embedded payload without linking. A reduced monitor-only
 package is possible only with an explicit `--monitor-only` flag.
 
-Output: `build/monitor-artifacts/Constellation-0.27.14-Windows-Setup.exe`, its
+Output: `build/monitor-artifacts/Constellation-0.27.15-Windows-Setup.exe`, its
 `.sha256`, and `windows-setup-receipt.json`. The intermediate payload manifest
 records every embedded file. Build receipts truthfully record unsigned status,
 browser confirmation requirements, scoped source commit/dirty status and the
@@ -280,7 +280,7 @@ it never drives the user's mouse, browser profile, or permission prompts.
 ```sh
 python tools/build-windows-setup.py --require-clean-source --acceptance-fixture --output build/windows-setup-fixture-artifacts
 python tools/build-windows-setup.py --require-clean-source --output build/monitor-artifacts
-python tools/windows-setup-acceptance.py --setup build/monitor-artifacts/Constellation-0.27.14-Windows-Setup.exe --fixture build/windows-setup-fixture-artifacts/Constellation-0.27.14-Windows-Setup-Acceptance-Fixture.exe --allow-disposable-user-integration
+python tools/windows-setup-acceptance.py --setup build/monitor-artifacts/Constellation-0.27.15-Windows-Setup.exe --fixture build/windows-setup-fixture-artifacts/Constellation-0.27.15-Windows-Setup-Acceptance-Fixture.exe --allow-disposable-user-integration
 ```
 
 The labeled fixture is the same source revision with an extra marker file,

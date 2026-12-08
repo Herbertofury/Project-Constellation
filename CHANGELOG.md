@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.27.15 - Read exact line endings before local text edits
+
+- Opt-in file reads preserve original line endings across pages, including mixed LF and CRLF. The default read mode and access permissions are unchanged.
+
 ## 0.27.14 - Protect adjacent bytes in local text edits
 
 - Invalid UTF-8 and binary input are rejected without writing. A valid block edit keeps its byte-order mark, line endings, and unrelated Unicode unchanged.

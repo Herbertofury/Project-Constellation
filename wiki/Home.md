@@ -1,5 +1,7 @@
 # Project Constellation Wiki
 
+[Release 0.27.15](Release-0.27.15) can preserve exact line endings before local text edits.
+
 [Release 0.27.14](Release-0.27.14) protects unrelated bytes during local text edits.
 
 [Release 0.27.13](Release-0.27.13) keeps known offline incidents ahead of healthy activity in the taskbar preview.
