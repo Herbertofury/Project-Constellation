@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.27.16 - Guard batch reads and edits
+
+- Scoped batch reads keep exact UTF-8 text and SHA-256 per valid file. Binary, malformed and out-of-scope entries report individual errors rather than suppressing valid files.
+
 ## 0.27.15 - Read exact line endings before local text edits
 
 - Opt-in file reads preserve original line endings across pages, including mixed LF and CRLF. The default read mode and access permissions are unchanged.
