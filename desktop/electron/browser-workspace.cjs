@@ -119,14 +119,23 @@ function mutation(input, command) {
   } else if (command?.action === 'close-tab') {
     const tab=state.tabs.find(t=>t.id===command.id);
     if (!tab || tab.id===tab.profileId) throw new Error('Only additional browser tabs can be closed.');
-    state.tabs=state.tabs.filter(t=>t.id!==tab.id);
-    if (state.right===tab.id) {
-      if (state.left===tab.profileId) { state.right=null; state.focus='left'; }
-      else state.right=tab.profileId;
-    } else if (state.left===tab.id) {
-      if (state.right===tab.profileId) { state.right=null; state.focus='left'; }
-      state.left=tab.profileId;
+    const side = state.left === tab.id ? 'left' : state.right === tab.id ? 'right' : null;
+    if (side) {
+      const other = side === 'left' ? 'right' : 'left';
+      const accountTabs = state.tabs.filter(t=>t.profileId===tab.profileId);
+      const at = accountTabs.findIndex(t=>t.id===tab.id);
+      const neighbor = [...accountTabs.slice(at+1), ...accountTabs.slice(0,at).reverse()]
+        .find(t=>t.id!==state[other]);
+      if (neighbor) state[side] = neighbor.id;
+      else {
+        // The account's remaining tab is already in the other pane. Keep its
+        // exact view rather than duplicating it or choosing another account.
+        state.left = state[other];
+        state.right = null;
+        state.focus = 'left';
+      }
     }
+    state.tabs=state.tabs.filter(t=>t.id!==tab.id);
   } else if (command?.action === 'select') {
     const side = command.side;
     if (!['left','right'].includes(side) || !exists(command.id)) throw new Error('Unknown pane or browser container.');

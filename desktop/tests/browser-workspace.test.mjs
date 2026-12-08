@@ -111,6 +111,41 @@ test('same-account tabs keep separate pages while another account stays isolated
  assert.throws(()=>mutation(s,{action:'new-tab',openerId:ORIGINAL}),/named account/);
 });
 
+test('closing visible tabs restores a neighboring tab in the same account',()=>{
+ let s=mutation(undefined,create('Work'));
+ const work=s.left;
+ s=mutation(s,{action:'new-tab',openerId:work});
+ const first=s.left;
+ s=mutation(s,{action:'new-tab',openerId:work});
+ const second=s.left;
+ s=mutation(s,{action:'new-tab',openerId:work});
+ const third=s.left;
+ s=observe(s,second,'https://chatgpt.com/c/synthetic-second');
+ s=mutation(s,{action:'select',side:'right',id:first});
+ s=mutation(s,{action:'select',side:'left',id:first});
+ s=mutation(s,{action:'resize',size:'right'});
+ s=mutation(s,{action:'close-tab',id:first});
+ assert.deepEqual([s.left,s.right,s.focus,s.splitSize],[second,third,'left','right']);
+ assert.equal(s.tabs.find(t=>t.id===second).url,'https://chatgpt.com/c/synthetic-second');
+ assert.equal(observe(s,first,'https://chatgpt.com/c/late'),null);
+ s=mutation(s,{action:'close-tab',id:third});
+ assert.deepEqual([s.left,s.right,s.focus],[second,work,'left']);
+ s=mutation(s,{action:'close-tab',id:second});
+ assert.deepEqual([s.left,s.right,s.focus],[work,null,'left']);
+});
+
+test('closing a hidden tab does not change visible panes or reopen another account',()=>{
+ let s=mutation(undefined,create('Work'));
+ const work=s.left;
+ s=mutation(s,{action:'new-tab',openerId:work});
+ const hidden=s.left;
+ s=mutation(s,{action:'select',side:'right',id:ORIGINAL});
+ s=mutation(s,{action:'select',side:'left',id:work});
+ s=mutation(s,{action:'close-tab',id:hidden});
+ assert.deepEqual([s.left,s.right,s.focus],[work,ORIGINAL,'left']);
+ assert.equal(s.tabs.length,1);
+});
+
 test('legacy panes and protected account assignments survive migration',()=>{
  const a='11111111-1111-4111-8111-111111111111', b='22222222-2222-4222-8222-222222222222';
  const profiles=[{id:a,name:'A',provider:'chatgpt'},{id:b,name:'B',provider:'claude'}];

@@ -19,7 +19,10 @@ Chromium partition, sign-in, and existing local tool bridge are unchanged.
    **Name tab** gives the focused page a local label such as “Planning” or
    “Research.” The label stays with that page across restarts and never comes
    from the provider. Clear the name to return to the default. **Close tab**
-   closes only the extra page and keeps the account signed in.
+   closes only the extra page and keeps the account signed in. The pane
+   shows the next available tab in that same account, or the previous one
+   if needed. If its only remaining tab is already in the other pane, that
+   existing view takes the full width.
    On reopen, supported ChatGPT, Claude and Gemini chat page addresses can be
    restored locally. Returning to the provider home clears that tab’s saved
    address. Other unsupported routes do not replace a saved chat. The focused
