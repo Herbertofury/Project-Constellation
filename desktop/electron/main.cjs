@@ -513,7 +513,6 @@ function mountBrowserProfile(profile, tab = {id:profile.id,url:null}) {
     if (!browserWorkspace.allowNavigation(url, fixture)) event.preventDefault();
   }
   wc.on('focus', () => recordBrowserFocus(tab.id));
-  let navigationRevision = 0;
   const setRestoreNotice = notice => {
     if (browserViews.get(tab.id)!==view || (browserRestoreNotices.get(tab.id) ?? null)===notice) return;
     if (notice) browserRestoreNotices.set(tab.id,notice);
@@ -521,22 +520,15 @@ function mountBrowserProfile(profile, tab = {id:profile.id,url:null}) {
     // Only an ephemeral category crosses IPC. No live URL or identifying data.
     emitShell('browser-restore-notice',{id:tab.id});
   };
-  const recordPage = url => {
-    if (TEST_MODE || browserViews.get(tab.id)!==view) return;
-    const revision = ++navigationRevision;
-    if (browserWorkspace.restoreObservation(profile.provider,url)===undefined) {
-      setRestoreNotice('unsupported');
-      return;
-    }
-    setRestoreNotice(null);
-    // Recheck in the config queue so late navigation cannot resurrect a closed tab.
-    void persistConfigChange('browserWorkspace', prior=>browserWorkspace.observe(prior,tab.id,url) ?? prior)
-      .catch(()=>{
-        if (revision===navigationRevision) setRestoreNotice('save-failed');
-      });
-  };
-  wc.on('did-navigate',(_event,url,_code)=>{if (_code>=200 && _code<400) recordPage(url);});
-  wc.on('did-navigate-in-page',(_event,url,isMainFrame)=>{if (isMainFrame) recordPage(url);});
+  const recorder = browserWorkspace.restoreRecorder(profile.provider, {
+    notice:setRestoreNotice,
+    // Look up the exact live tab again when the serialized config writer runs.
+    remember:url=>persistConfigChange('browserWorkspace', prior=>
+      browserViews.get(tab.id)===view ? (browserWorkspace.observe(prior,tab.id,url) ?? prior) : prior)
+  });
+  const currentView = () => browserViews.get(tab.id)===view;
+  wc.on('did-navigate',(_event,url,code)=>{if (!TEST_MODE && currentView()) void recorder.commit(url,code);});
+  wc.on('did-navigate-in-page',(_event,url,isMainFrame)=>{if (!TEST_MODE && currentView()) void recorder.inPage(url,isMainFrame);});
   wc.on('will-navigate', checkNavigation);
   wc.on('will-frame-navigate', checkNavigation);
   wc.on('will-redirect', checkNavigation);
@@ -551,13 +543,16 @@ function mountBrowserProfile(profile, tab = {id:profile.id,url:null}) {
     ? {action:'allow',overrideBrowserWindowOptions:{parent:win,webPreferences:{...isolated}}}
     : {action:'deny'});
   wc.on('did-fail-load', (_event,code,_message,_url,isMainFrame) => {
-    if (isMainFrame !== false && code !== -3) emitShell('browser-load-failed',{id:tab.id});
+    if (currentView()) recorder.failed(code,isMainFrame);
   });
   wc.setZoomFactor(uiState.preferences(runtime.config.uiPreferences).chatZoom);
   browserViews.set(tab.id, view);
   view.setVisible(false);
   win.contentView.addChildView(view);
-  void wc.loadURL(fixture || tab.url || browserWorkspace.PROVIDERS[profile.provider]).catch(() => emitShell('browser-load-failed',{id:tab.id}));
+  const openingRevision=recorder.revision();
+  void wc.loadURL(fixture || tab.url || browserWorkspace.PROVIDERS[profile.provider]).catch(error => {
+    if (currentView() && error?.code !== 'ERR_ABORTED') recorder.failed(error?.errno,true,openingRevision);
+  });
 }
 
 async function verifyBrowserWorkspaceSessions() {

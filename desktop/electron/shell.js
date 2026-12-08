@@ -194,6 +194,7 @@
 
   let browserConfig = {profiles:[], left:'original', right:null, focus:'left'};
   let browserEdit = null;
+  let browserFocusRevision = 0;
   const providerLabels = new Map([['chatgpt','ChatGPT'],['claude','Claude'],['grok','Grok'],['gemini','Gemini']]);
   function renderBrowser(next) {
     if (next) browserConfig = next;
@@ -243,7 +244,8 @@
       active === 'original' ? 'Existing sign-in preserved' : 'Local tools stay in Original ChatGPT';
     const restoreNotice = state.restoreNotices?.[active];
     $('browser-status').title = paneState;
-    $('browser-status').textContent = restoreNotice === 'unsupported' ? 'This page won’t reopen after restart.' :
+    $('browser-status').textContent = restoreNotice === 'load-failed' ? 'This account page could not load. Reload or open its start page.' :
+      restoreNotice === 'unsupported' ? 'This page won’t reopen after restart.' :
       restoreNotice === 'save-failed' ? 'Could not remember this page for next time.' : paneState;
   }
   async function changeBrowser(command) {
@@ -309,7 +311,7 @@
     window.dispatchEvent(new CustomEvent('commander-snapshot',{detail:next}));
     const chat = next.chat || {};
     const config = next.config || {};
-    $('version').textContent = `v${next.version || '0.27.7'}`;
+    $('version').textContent = `v${next.version || '0.27.8'}`;
     document.body.classList.toggle('sidebar-collapsed', Boolean(next.shellCollapsed));
     $('controls').textContent = 'Computer access';$('controls').setAttribute('aria-expanded',String(!next.shellCollapsed));
     const off=config.localToolMode==='off';
@@ -349,11 +351,20 @@
   let snapshotGeneration = 0;
   async function refresh() {
     const generation = ++snapshotGeneration;
+    const focusRevision = browserFocusRevision;
     try {
       const next = await api.snapshot();
       // IPC can complete out of order. An older reply must not undo a newer
       // access or lock event, or overwrite the account and connection display.
-      if (generation === snapshotGeneration) render(next);
+      if (generation !== snapshotGeneration) return;
+      // A snapshot can be captured before the user focuses another pane.
+      // Keep that newer focus only if the same two tabs still occupy the panes.
+      const workspace = next.browserWorkspace;
+      if (focusRevision !== browserFocusRevision && workspace &&
+          workspace.left === browserConfig.left && workspace.right === browserConfig.right) {
+        next.browserWorkspace = {...workspace,focus:browserConfig.focus};
+      }
+      render(next);
     } catch (error) {
       if (generation !== snapshotGeneration) return;
       $('agent-state').textContent = 'Project Constellation shell offline';
@@ -372,9 +383,11 @@
       activity.unshift({ at: evt.at, tool: detail.tool, ok: evt.type === 'tool-finish', durationMs: detail.durationMs, message: detail.error || '' });
       activity.splice(20);
     }
-    if (evt.type === 'browser-focus') renderBrowser({...browserConfig,focus:detail.side});
+    if (evt.type === 'browser-focus' && ['left','right'].includes(detail.side) && browserConfig[detail.side]) {
+      browserFocusRevision++;
+      renderBrowser({...browserConfig,focus:detail.side});
+    }
     if (evt.type === 'browser-restore-notice') void refresh();
-    if (evt.type === 'browser-load-failed' && [browserConfig.left,browserConfig.right].includes(detail.id)) $('browser-status').textContent='Account page could not load. Select that pane, then reload or try its start page.';
     if (evt.type === 'chat-state' || evt.type === 'config-changed' || evt.type === 'emergency-lock' || evt.type === 'sidebar-collapsed' || evt.type === 'outbox-changed' || evt.type === 'task-progress' || evt.type === 'update-state') void refresh();
     renderActivity();
   }

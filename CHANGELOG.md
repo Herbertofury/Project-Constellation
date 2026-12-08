@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.27.8 - Keep your last working conversation
+
+- An error page no longer replaces a named tab’s last successfully loaded conversation.
+- Load messages stay with the affected pane through refresh and clear on a successful load. The other account and pane width stay unchanged.
+
 ## 0.27.7 - Keep your place when closing browser tabs
 
 - Closing an extra tab selects the next available tab in the same account, or the previous one if needed.

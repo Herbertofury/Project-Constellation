@@ -1,6 +1,6 @@
 # Project Constellation Wiki
 
-See [Release 0.27.7](Release-0.27.7) for nearby tab selection and separate browser panes.
+See [Release 0.27.8](Release-0.27.8) for accurate load errors and safer conversation restore. [Release 0.27.7](Release-0.27.7) documents nearby tab selection.
 
 See [Release 0.27.3](Release-0.27.3) for named-account tabs, chat restore, and adjustable split panes.
 
