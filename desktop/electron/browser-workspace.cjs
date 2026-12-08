@@ -127,16 +127,24 @@ function observe(input, id, url) {
   tab.url=page;
   return state;
 }
+// New tabs and account forms bind to the pane the owner was using when they started.
+function destinationPane(state, requested, expectedTab) {
+  if (requested != null &&
+      (!['left','right'].includes(requested) || !state[requested] || state[requested] !== expectedTab)) {
+    throw new Error('This browser pane changed. Close this action and try again from the intended pane.');
+  }
+  return requested ?? state.focus;
+}
 function mutation(input, command) {
   const state = normalize(input);
   const exists = id => id === ORIGINAL || state.tabs.some(t => t.id === id);
   if (command?.action === 'create') {
     const name = label(command.name);
     if (!name || !Object.hasOwn(PROVIDERS, command.provider)) throw new Error('Enter a name and choose a supported browser provider.');
+    const side = destinationPane(state, command.side, command.expectedTabId);
     const id = randomUUID();
     state.profiles.push({id,name,provider:command.provider});
-    if (state.right && state.focus === 'right') state.right = id;
-    else state.left = id;
+    state[side]=id;
   } else if (command?.action === 'rename') {
     const item = state.profiles.find(p => p.id === command.id), name = label(command.name);
     if (!item || !name) throw new Error('Select a named container and enter a new name.');
@@ -147,12 +155,7 @@ function mutation(input, command) {
     tab.name = tabLabel(command.name);
   } else if (command?.action === 'new-tab') {
     const opener=state.tabs.find(t=>t.id===command.openerId);
-    const side = command.side ?? state.focus;
-    // Bind UI requests to the originating pane; a later focus change must not
-    // replace the other account, and a moved opener makes the request stale.
-    if (command.side != null && (!['left','right'].includes(side) || state[side] !== command.openerId)) {
-      throw new Error('This browser pane changed. Select its tab and try again.');
-    }
+    const side = destinationPane(state, command.side, command.openerId);
     if (!opener || state.tabs.length-state.profiles.length>=MAX_EXTRA_TABS) {
       throw new Error('Select a named account and keep fewer than 32 additional tabs.');
     }
