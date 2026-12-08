@@ -194,6 +194,7 @@
 
   let browserConfig = {profiles:[], left:'original', right:null, focus:'left'};
   let browserEdit = null;
+  let browserFocusRevision = 0;
   const providerLabels = new Map([['chatgpt','ChatGPT'],['claude','Claude'],['grok','Grok'],['gemini','Gemini']]);
   function renderBrowser(next) {
     if (next) browserConfig = next;
@@ -350,11 +351,20 @@
   let snapshotGeneration = 0;
   async function refresh() {
     const generation = ++snapshotGeneration;
+    const focusRevision = browserFocusRevision;
     try {
       const next = await api.snapshot();
       // IPC can complete out of order. An older reply must not undo a newer
       // access or lock event, or overwrite the account and connection display.
-      if (generation === snapshotGeneration) render(next);
+      if (generation !== snapshotGeneration) return;
+      // A snapshot can be captured before the user focuses another pane.
+      // Keep that newer focus only if the same two tabs still occupy the panes.
+      const workspace = next.browserWorkspace;
+      if (focusRevision !== browserFocusRevision && workspace &&
+          workspace.left === browserConfig.left && workspace.right === browserConfig.right) {
+        next.browserWorkspace = {...workspace,focus:browserConfig.focus};
+      }
+      render(next);
     } catch (error) {
       if (generation !== snapshotGeneration) return;
       $('agent-state').textContent = 'Project Constellation shell offline';
@@ -373,7 +383,10 @@
       activity.unshift({ at: evt.at, tool: detail.tool, ok: evt.type === 'tool-finish', durationMs: detail.durationMs, message: detail.error || '' });
       activity.splice(20);
     }
-    if (evt.type === 'browser-focus') renderBrowser({...browserConfig,focus:detail.side});
+    if (evt.type === 'browser-focus' && ['left','right'].includes(detail.side) && browserConfig[detail.side]) {
+      browserFocusRevision++;
+      renderBrowser({...browserConfig,focus:detail.side});
+    }
     if (evt.type === 'browser-restore-notice') void refresh();
     if (evt.type === 'chat-state' || evt.type === 'config-changed' || evt.type === 'emergency-lock' || evt.type === 'sidebar-collapsed' || evt.type === 'outbox-changed' || evt.type === 'task-progress' || evt.type === 'update-state') void refresh();
     renderActivity();

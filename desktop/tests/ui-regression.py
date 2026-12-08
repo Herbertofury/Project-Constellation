@@ -64,9 +64,15 @@ async def main():
    mock=r'''window.__ui={theme:'dark',chatZoom:1,alwaysOnTop:false};
    window.__views=[];window.__overlay=false;window.__eventListeners=new Set();
    window.__browserRestoreNotices={};
-   const browserSnapshot=async command=>({...await window.__tool('browser-workspace-fixture',command),restoreNotices:window.__browserRestoreNotices});
+   let browserFocus=null;
+   const browserSnapshot=async command=>{
+     const focus=browserFocus;
+     const state=await window.__tool('browser-workspace-fixture',{...command,fixtureFocus:focus});
+     if(command?.action && browserFocus===focus)browserFocus=null;
+     return {...state,restoreNotices:window.__browserRestoreNotices};
+   };
    window.__nativeAccess={};window.__nativeFixture=null;window.__nativeReads=0;window.__nativeOpens=0;
-   window.__emit=e=>{for(const fn of window.__eventListeners)fn(e);};
+   window.__emit=e=>{if(e.type==='browser-focus')browserFocus=e.detail.side;for(const fn of window.__eventListeners)fn(e);};
    window.commanderShell={
      snapshot:async()=>{
        const hold=window.__holdNextSnapshot;window.__holdNextSnapshot=false;
@@ -156,8 +162,18 @@ async def main():
    other_id=await page.locator('#browser-right').input_value()
    await page.evaluate("id=>{window.__browserRestoreNotices[id]='load-failed';window.__emit({type:'browser-restore-notice',detail:{id}});}",other_id)
    await page.wait_for_function("caption=>document.getElementById('browser-status').textContent===caption",arg=pane_caption)
-   await page.evaluate("window.__emit({type:'browser-focus',detail:{side:'right'}})")
-   await page.wait_for_function("document.getElementById('browser-status').textContent.includes('could not load')")
+   await page.evaluate("""()=>{
+     window.__holdNextSnapshot=true;
+     window.__emit({type:'config-changed',detail:{}});
+   }""")
+   await page.wait_for_function("typeof window.__releaseHeldSnapshot==='function'")
+   await page.evaluate("""()=>{
+     window.__emit({type:'browser-focus',detail:{side:'right'}});
+     window.addEventListener('commander-snapshot',()=>{window.__paneSnapshotRendered=true;},{once:true});
+     window.__releaseHeldSnapshot();
+   }""")
+   await page.wait_for_function("window.__paneSnapshotRendered===true")
+   assert 'could not load' in await page.locator('#browser-status').inner_text()
    await page.evaluate("window.__emit({type:'config-changed',detail:{}})")
    await page.wait_for_function("document.getElementById('browser-status').textContent.includes('could not load')")
    await page.evaluate("id=>{delete window.__browserRestoreNotices[id];window.__emit({type:'browser-restore-notice',detail:{id}});}",other_id)
