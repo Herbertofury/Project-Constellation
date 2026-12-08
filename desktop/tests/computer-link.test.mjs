@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {
   getComputerLinkStatus, getComputerLinkMcpStatus, launchComputerLinkOwner,
-  stopComputerLinkOwner, resolveComputerLinkBinary, subscribeComputerLink,
+  stopComputerLinkOwner, resolveComputerLinkBinary, subscribeComputerLink, parseLocalMcpStatusTranscript,
 } from '../src/computer-link.mjs';
 
 async function directory(t) {
@@ -45,6 +45,47 @@ test('fixed executable IDs and explicit trusted directories cannot escape into f
   assert.equal(await resolveComputerLinkBinary('mcp', { binaryDirectory }), null);
 });
 
+const localOnly = 'Protocol initialized. Dot integration: NOT CONNECTED. No file, browser, desktop or command access. No endpoint or credentials.';
+function statusRows() {
+  return [
+    {jsonrpc:'2.0',id:1,result:{protocolVersion:'2025-06-18',capabilities:{tools:{}},serverInfo:{name:'Computer-Link local session',version:'0.1.0'}}},
+    {jsonrpc:'2.0',id:2,result:{tools:[{name:'connection_status',description:'Only reports readiness.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false}}]}},
+    {jsonrpc:'2.0',id:3,result:{isError:false,content:[{type:'text',text:localOnly}]}},
+  ];
+}
+const encode = rows => Buffer.from(rows.map(row=>JSON.stringify(row)).join('\n')+'\n');
+
+test('status-only wire evidence never verifies a provider connection', () => {
+  const result = parseLocalMcpStatusTranscript(encode(statusRows()));
+  assert.equal(result.verified,true);
+  assert.equal(result.scope,'native-status-only');
+  assert.equal(result.providerConnected,false);
+  for (const mutate of [
+    rows=>rows[0].result.capabilities.resources={},
+    rows=>rows[0].result.capabilities.tools.listChanged=true,
+    rows=>rows[0].result.serverInfo.name='different server',
+    rows=>rows[1].result.tools[0].inputSchema.additionalProperties=true,
+    rows=>rows[1].result.tools[0].annotations.readOnlyHint=false,
+    rows=>rows[1].result.tools.push({name:'read_owner_snapshot'}),
+    rows=>rows[2].result.content[0].text='Dot integration: CONNECTED',
+    rows=>rows[2].result.structuredContent={providerConnected:true},
+    rows=>rows[2].error=null,
+  ]) {
+    const rows=statusRows(); mutate(rows);
+    assert.throws(()=>parseLocalMcpStatusTranscript(encode(rows)));
+  }
+});
+test('status-only wire evidence rejects malformed UTF-8 rather than replacing bytes', () => {
+  const rows=statusRows();
+  rows[1].result.tools[0].description='split é';
+  const bytes=encode(rows);
+  assert.equal(parseLocalMcpStatusTranscript(bytes).tools[0].description,'split é');
+  const offset=bytes.indexOf(Buffer.from('é'));
+  assert.ok(offset>=0);
+  bytes[offset]=0xff;
+  assert.throws(()=>parseLocalMcpStatusTranscript(bytes),TypeError);
+});
+
 // Executable fixtures cover host process behavior. They do not replace the real
 // Rust transcript acceptance below or Windows native/GUI tests.
 async function fixture(t, body) {
@@ -60,13 +101,14 @@ test('native status adapter negotiates exact read-only transcript and waits for 
     process.stdin.on('end',()=>{
       const rows=input.trim().split('\\n').map(JSON.parse);
       if(JSON.stringify(process.argv.slice(2))!=='["--status-only"]'||rows.length!==4||rows[3].params.name!=='connection_status')process.exit(3);
-      const out=[{jsonrpc:'2.0',id:1,result:{protocolVersion:'2025-06-18',serverInfo:{name:'fixture'}}},{jsonrpc:'2.0',id:2,result:{tools:[{name:'connection_status'}]}},{jsonrpc:'2.0',id:3,result:{isError:false,content:[{type:'text',text:'fixture-local-only'}]}}];
+      const out=${JSON.stringify(statusRows())};
       process.stdout.write(out.map(JSON.stringify).join('\\n')+'\\n');
     });
   `);
   const result = await getComputerLinkMcpStatus({ binaryDirectory });
   assert.equal(result.verified, true);
-  assert.equal(result.status, 'fixture-local-only');
+  assert.equal(result.status, localOnly);
+  assert.equal(result.providerConnected, false);
   assert.deepEqual(result.tools.map(item => item.name), ['connection_status']);
   assert.equal((await getComputerLinkStatus({ binaryDirectory })).owner.running, false);
 });
@@ -107,6 +149,8 @@ test('actual integrated Rust binary completes MCP status without creating owner 
   assert.equal(result.verified, true, JSON.stringify(result));
   assert.equal(result.protocolVersion, '2025-06-18');
   assert.match(result.status, /NOT CONNECTED/);
+  assert.equal(result.scope, 'native-status-only');
+  assert.equal(result.providerConnected, false);
   assert.deepEqual(result.tools.map(item => item.name), ['connection_status']);
   assert.equal((await getComputerLinkStatus()).owner.running, false);
 });
@@ -126,6 +170,8 @@ test('packaged resource discovery executes the actual Rust sibling outside ASAR'
     const result = await getComputerLinkMcpStatus();
     assert.equal(result.verified, true, JSON.stringify(result));
     assert.match(result.status, /NOT CONNECTED/);
+  assert.equal(result.scope, 'native-status-only');
+  assert.equal(result.providerConnected, false);
     assert.equal((await getComputerLinkStatus()).owner.running, false);
   } finally {
     if (original) Object.defineProperty(process, 'resourcesPath', original);
