@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.27.18 - Keep new accounts in the initiating pane
+
+- The New account form names its target pane. Moving focus does not redirect creation; if that pane changes tabs, the form keeps your input and asks you to reopen it from the intended pane.
+
 ## 0.27.17 - Stop in-progress scoped reads when access ends
 
 - Single and batch reads withhold contents if the existing session is stopped before delivery. No partial batch result or additional access is granted.
