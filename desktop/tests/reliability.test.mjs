@@ -41,6 +41,25 @@ await test('valid block edit preserves UTF-8 BOM, CRLF and surrounding Unicode',
  assert.equal(result.replacements,1);
  assert.deepEqual(await fs.readFile(p),Buffer.from('\uFEFFfirst\r\nsource changed \u96ea\r\n','utf8'));
 });
+await test('verbatim text pages round trip exact Windows and mixed line endings',async()=>{
+ const p=path.join(workspace,'verbatim.txt');
+ const original='\uFEFFfirst\r\nsecond \u96ea\nthird\r\n';
+ await fs.writeFile(p,original,'utf8');
+ const normalized=await call('read_file',{path:p,length:0});
+ const opts={path:p,preserve_line_endings:true};
+ const first=await call('read_file',{...opts,length:2});
+ const next=await call('read_file',{...opts,offset:first.next_offset,length:2});
+ assert.equal(normalized.content,'\uFEFFfirst\nsecond \u96ea\nthird\n');
+ assert.equal(first.content,'\uFEFFfirst\r\nsecond \u96ea\n');
+ assert.equal(first.next_offset,2);
+ assert.equal(first.content+next.content,original);
+ assert.equal(next.next_offset,normalized.total_lines);
+ assert.equal(first.sha256,normalized.sha256);
+ assert.equal((await call('read_file',{...opts,offset:-2})).content,'third\r\n');
+ assert.equal((await call('read_file',{...opts,length:0})).content,original);
+ await call('edit_block',{path:p,old_string:first.content,new_string:'\uFEFFedited\r\nsecond \u96ea\n',expected_sha256:first.sha256});
+ assert.deepEqual(await fs.readFile(p),Buffer.from('\uFEFFedited\r\nsecond \u96ea\nthird\r\n','utf8'));
+});
 await test('empty edit match cannot corrupt file',async()=>{await assert.rejects(call('edit_block',{path:path.join(workspace,'save.txt'),old_string:'',new_string:'x'}),/cannot be empty/);});
 await test('missing required arguments rejected before mutation',async()=>{await assert.rejects(call('write_file',{path:path.join(workspace,'oops')}),/required argument/);});
 await test('invalid search regex fails immediately',async()=>{await assert.rejects(call('start_search',{path:workspace,query:'[',regex:true}),/regular expression/i);});
