@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.27.7 - Keep your place when closing browser tabs
+
+- Closing an extra tab selects the next available tab in the same account, or the previous one if needed.
+- The other pane and its width stay unchanged; if the only remaining tab is there, that existing view fills the window. Hidden-tab closes leave both panes unchanged.
+
 ## 0.27.6 - Actionable Windows taskbar preview
 
 - Show live approval and input requests first, followed by other live issues and running or queued work.

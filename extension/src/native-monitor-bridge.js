@@ -441,7 +441,7 @@
         const requestedAt=Date.now();
         const state=await ask(tab.id,'PC_GET_LIVE_SENTINEL_STATE');
         const observedAt=state?.observedAt===undefined?requestedAt:state.observedAt;
-        if(state?.ok&&state.source==='live-sentinel'&&state.version==='0.27.6'&&canonical(state.chat?.url)===canonical(tab.url)&&Number.isSafeInteger(observedAt)&&observedAt>0){
+        if(state?.ok&&state.source==='live-sentinel'&&state.version==='0.27.7'&&canonical(state.chat?.url)===canonical(tab.url)&&Number.isSafeInteger(observedAt)&&observedAt>0){
           const current=await api.tabs.get(tab.id);
           if(current.discarded||current.frozen){result.suspended++;return;}
           if(canonical(current.url)!==canonical(tab.url)){result.unavailable++;return;}
