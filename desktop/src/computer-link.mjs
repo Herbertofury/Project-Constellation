@@ -131,6 +131,35 @@ const statusTranscript = [
   { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'connection_status', arguments: {} } },
 ].map(value => JSON.stringify(value)).join('\n') + '\n';
 
+// This is the deliberately narrow Rust --status-only contract, not general
+// MCP discovery or proof the owner, Dot, or a signed-in provider is paired.
+const statusOnlyText = 'Protocol initialized. Dot integration: NOT CONNECTED. No file, browser, desktop or command access. No endpoint or credentials.';
+const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+const sameKeys = (value, ...keys) => record(value) && Object.keys(value).length === keys.length &&
+  keys.every(key => Object.hasOwn(value, key));
+
+export function parseLocalMcpStatusTranscript(bytes) {
+  const output = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  const rows = output.trim().split(/\r?\n/).map(line => JSON.parse(line));
+  if (rows.length !== 3 || rows.some((row, index) => !sameKeys(row,'jsonrpc','id','result') || row.jsonrpc !== '2.0' || row.id !== index + 1)) throw new Error('Invalid status envelopes');
+  const [{ result:hello }, { result:catalog }, { result:result }] = rows;
+  if (!sameKeys(hello,'protocolVersion','capabilities','serverInfo') || hello.protocolVersion !== '2025-06-18' ||
+      !sameKeys(hello.capabilities,'tools') || !sameKeys(hello.capabilities.tools) ||
+      !sameKeys(hello.serverInfo,'name','version') || hello.serverInfo.name !== 'Computer-Link local session' ||
+      typeof hello.serverInfo.version !== 'string' || !/^\d+\.\d+\.\d+$/.test(hello.serverInfo.version) ||
+      !sameKeys(catalog,'tools') || !Array.isArray(catalog.tools) || catalog.tools.length !== 1) throw new Error('Not the status-only capability set');
+  const [tool] = catalog.tools;
+  if (!sameKeys(tool,'name','description','inputSchema','annotations') || tool.name !== 'connection_status' || typeof tool.description !== 'string' ||
+      !sameKeys(tool.inputSchema,'type','properties','additionalProperties') || tool.inputSchema.type !== 'object' ||
+      !sameKeys(tool.inputSchema.properties) || tool.inputSchema.additionalProperties !== false ||
+      !sameKeys(tool.annotations,'readOnlyHint','destructiveHint','openWorldHint') || tool.annotations.readOnlyHint !== true ||
+      tool.annotations.destructiveHint !== false || tool.annotations.openWorldHint !== false ||
+      !sameKeys(result,'isError','content') || result.isError !== false || !Array.isArray(result.content) || result.content.length !== 1 ||
+      !sameKeys(result.content[0],'type','text') || result.content[0].type !== 'text' || result.content[0].text !== statusOnlyText) throw new Error('Unexpected status-only result');
+  return { available: true, verified: true, scope: 'native-status-only', providerConnected: false,
+    protocolVersion: hello.protocolVersion, server: hello.serverInfo, tools: catalog.tools, status: statusOnlyText };
+}
+
 // Small single-use status exchange. No persistent child, listener, owner grant,
 // workspace argument, snapshot read or provider endpoint is created here.
 export async function getComputerLinkMcpStatus(options = {}) {
@@ -140,7 +169,7 @@ export async function getComputerLinkMcpStatus(options = {}) {
   if (!Number.isInteger(timeoutMs) || timeoutMs < 100 || timeoutMs > 5000) throw new Error('Status timeout must be 100..5000 ms');
   return new Promise(resolve => {
     let finished = false;
-    let output = '';
+    const output = [];
     let outputBytes = 0;
     let failure = null;
     let cleanupDeadline;
@@ -160,20 +189,14 @@ export async function getComputerLinkMcpStatus(options = {}) {
     child.stdout.on('data', data => {
       outputBytes += data.length;
       if (outputBytes > 65536) { fail('native-status-output-limit'); return; }
-      output += data.toString('utf8');
+      output.push(data);
     });
     child.stderr.on('data', data => { outputBytes += data.length; if (outputBytes > 65536) fail('native-status-output-limit'); });
     child.on('close', code => {
       if (finished) return;
       if (failure || code !== 0) return complete({ available: true, verified: false, reason: failure || 'native-status-exit-failed' });
       try {
-        const rows = output.trim().split(/\r?\n/).map(line => JSON.parse(line));
-        if (rows.length !== 3 || rows.some((row, index) => row.jsonrpc !== '2.0' || row.id !== index + 1 || row.error)) throw new Error();
-        const [hello, catalog, result] = rows;
-        if (hello.result.protocolVersion !== '2025-06-18' || !Array.isArray(catalog.result.tools) || catalog.result.tools.length !== 1 || catalog.result.tools[0].name !== 'connection_status' || result.result.isError !== false) throw new Error();
-        const content = result.result.content;
-        if (!Array.isArray(content) || content.length !== 1 || content[0].type !== 'text' || typeof content[0].text !== 'string') throw new Error();
-        complete({ available: true, verified: true, protocolVersion: hello.result.protocolVersion, server: hello.result.serverInfo, tools: catalog.result.tools, status: content[0].text });
+        complete(parseLocalMcpStatusTranscript(Buffer.concat(output)));
       } catch { complete({ available: true, verified: false, reason: 'native-status-protocol-invalid' }); }
     });
     child.stdin.end(statusTranscript);
