@@ -227,3 +227,48 @@ test('old workspace tabs remain unnamed and length limits do not bisect a surrog
  const named=mutation(legacy,{action:'rename-tab',id:s.left,name:'x'.repeat(59)+'😀'});
  assert.equal(named.tabs[0].name,'x'.repeat(59));
 });
+
+test('a failed main document never replaces a named tab’s last successful conversation',async()=>{
+ const initial=mutation(undefined,create('Work'));
+ const id=initial.left;
+ let state=initial, notice=null;
+ const recorder=workspace.restoreRecorder('chatgpt',{
+   notice:value=>{notice=value;},
+   remember:url=>{state=observe(state,id,url)??state;}
+ });
+ await recorder.commit('https://chatgpt.com/c/last-good',200);
+ assert.equal(state.tabs[0].url,'https://chatgpt.com/c/last-good');
+ await recorder.commit('https://chatgpt.com/c/unavailable',404);
+ assert.equal(notice,'load-failed');
+ await recorder.inPage('https://chatgpt.com/c/error-document-route',true);
+ assert.equal(notice,'load-failed');
+ assert.equal(state.tabs[0].url,'https://chatgpt.com/c/last-good');
+ await recorder.inPage('https://chatgpt.com/c/frame',false);
+ assert.equal(state.tabs[0].url,'https://chatgpt.com/c/last-good');
+ assert.deepEqual(viewState(state,new Map([[id,notice],[ORIGINAL,'load-failed']])).restoreNotices,{[id]:'load-failed'});
+ assert.doesNotMatch(JSON.stringify(viewState(state,new Map([[id,notice]]))),/error-document-route|last-good/);
+ await recorder.commit('https://chatgpt.com/c/recovered',200);
+ assert.equal(notice,null);
+ await recorder.inPage('https://chatgpt.com/c/next',true);
+ assert.equal(state.tabs[0].url,'https://chatgpt.com/c/next');
+});
+
+test('stale navigation errors and canceled transitions do not overwrite a newer successful pane',async()=>{
+ let notice=null, reject;
+ const slow=new Promise((_,fail)=>{reject=fail;});
+ const recorder=workspace.restoreRecorder('chatgpt',{
+   notice:value=>{notice=value;},
+   remember:url=>url.endsWith('/slow')?slow:undefined
+ });
+ const initial=recorder.revision();
+ const stalled=recorder.commit('https://chatgpt.com/c/slow',200);
+ await recorder.commit('https://chatgpt.com/c/current',200);
+ await recorder.failed(-3,true);
+ await recorder.failed(-105,false);
+ await recorder.failed(-105,true,initial);
+ reject(new Error('old write'));
+ await stalled;
+ assert.equal(notice,null);
+ await recorder.failed(-105,true);
+ assert.equal(notice,'load-failed');
+});

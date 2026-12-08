@@ -30,6 +30,43 @@ function restoreObservation(provider, url) {
   if (!Object.hasOwn(CHAT_PATH, provider)) return undefined;
   return chatPage(provider, url) ?? undefined;
 }
+// History events belong to the last committed main document. A failed
+// document can change its own address but cannot supply a restore target.
+function restoreRecorder(provider, {notice, remember}) {
+  let revision = 0;
+  let committed = false;
+  function failed(code, mainFrame, expected = revision) {
+    if (code === -3 || mainFrame !== true || expected !== revision) return;
+    revision++;
+    committed = false;
+    notice('load-failed');
+  }
+  async function good(url) {
+    const current = ++revision;
+    if (restoreObservation(provider, url) === undefined) {
+      notice('unsupported');
+      return;
+    }
+    notice(null);
+    try { await remember(url); }
+    catch { if (revision === current) notice('save-failed'); }
+  }
+  return {
+    revision: () => revision,
+    commit(url, status) {
+      if (!Number.isInteger(status) || status < 200 || status >= 400) {
+        failed(status, true);
+        return;
+      }
+      committed = true;
+      return good(url);
+    },
+    inPage(url, mainFrame) {
+      if (committed && mainFrame === true) return good(url);
+    },
+    failed
+  };
+}
 const isId = value => typeof value === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(value);
 function label(value) {
   return typeof value === 'string' ? value.trim().replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 60) : '';
@@ -76,7 +113,7 @@ function normalize(input) {
 function viewState(state, notices = new Map()) {
   const selectedNotices = Object.fromEntries(state.tabs.flatMap(({id})=>{
     const notice = notices.get(id);
-    return notice === 'unsupported' || notice === 'save-failed' ? [[id,notice]] : [];
+    return notice === 'unsupported' || notice === 'save-failed' || notice === 'load-failed' ? [[id,notice]] : [];
   }));
   return {...state,tabs:state.tabs.map(({id,profileId,name})=>({id,profileId,name})),restoreNotices:selectedNotices};
 }
@@ -185,4 +222,4 @@ function allowNavigation(raw, fixture) {
     return url.protocol === 'https:' && Boolean(url.hostname) && !url.username && !url.password;
   } catch { return false; }
 }
-module.exports = { ORIGINAL, PROVIDERS, normalize, viewState, mutation, observe, chatPage, restoreObservation, partition, paneBounds, allowNavigation };
+module.exports = { ORIGINAL, PROVIDERS, normalize, viewState, mutation, observe, chatPage, restoreObservation, restoreRecorder, partition, paneBounds, allowNavigation };
