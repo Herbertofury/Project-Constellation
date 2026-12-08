@@ -44,12 +44,14 @@ function decodeEditableText(bytes) {
   }
 }
 
-function linesSlice(text, offset = 0, length = 1000, cursor = 0) {
-  const lines = text.split(/\r?\n/);
-  if (offset < 0) return { lines: lines.slice(Math.max(0, lines.length + offset)), next: lines.length };
-  const start = offset === 0 ? cursor : offset;
+function linesSlice(text, offset = 0, length = 1000, preserveLineEndings = false) {
+  const lines = preserveLineEndings ? text.split(/(?<=\n)/) : text.split(/\r?\n/);
+  // Match the legacy final empty row so both modes have equivalent cursors.
+  if (preserveLineEndings && text.endsWith('\n')) lines.push('');
+  if (offset < 0) return { lines: lines.slice(Math.max(0, lines.length + offset)), next: lines.length, total: lines.length };
+  const start = offset;
   const end = length && length > 0 ? Math.min(lines.length, start + length) : lines.length;
-  return { lines: lines.slice(start, end), next: end };
+  return { lines: lines.slice(start, end), next: end, total: lines.length };
 }
 
 async function listDir(root, depth, current = 0, out = []) {
@@ -283,8 +285,9 @@ export function createToolHandler({ config, configPath, state, onShutdown }) {
           if (enc === 'base64') { const b = await fsp.readFile(p); result = { path:p, encoding:'base64', content:b.toString('base64'), bytes:b.length }; break; }
           const rawBytes = await fsp.readFile(p);
           const text = decodeEditableText(rawBytes);
-          const sliced = linesSlice(text, Number(args.offset || 0), Number(args.length ?? 1000), 0);
-          result = { path:p, encoding:'utf8', content:sliced.lines.join('\n'), line_ending:text.includes('\r\n')?'crlf':'lf', sha256:sha256(Buffer.from(text,'utf8')), next_offset:sliced.next, total_lines:text.split(/\r?\n/).length };
+          const preserveLineEndings = args.preserve_line_endings === true;
+          const sliced = linesSlice(text, Number(args.offset || 0), Number(args.length ?? 1000), preserveLineEndings);
+          result = { path:p, encoding:'utf8', content:sliced.lines.join(preserveLineEndings?'':'\n'), line_ending:text.includes('\r\n')?'crlf':'lf', sha256:sha256(rawBytes), next_offset:sliced.next, total_lines:sliced.total };
           break;
         }
         case 'read_multiple_files': {
