@@ -63,17 +63,19 @@ async def main():
    await page.expose_function('__tool',rpc)
    mock=r'''window.__ui={theme:'dark',chatZoom:1,alwaysOnTop:false};
    window.__views=[];window.__overlay=false;window.__eventListeners=new Set();
+   window.__browserRestoreNotices={};
+   const browserSnapshot=async command=>({...await window.__tool('browser-workspace-fixture',command),restoreNotices:window.__browserRestoreNotices});
    window.__nativeAccess={};window.__nativeFixture=null;window.__nativeReads=0;window.__nativeOpens=0;
    window.__emit=e=>{for(const fn of window.__eventListeners)fn(e);};
    window.commanderShell={
      snapshot:async()=>{
        const hold=window.__holdNextSnapshot;window.__holdNextSnapshot=false;
        const s=await window.__tool('snapshot');
-       const snapshot={...s,config:{...s.config,...window.__nativeAccess},emergencyLock:Boolean(window.__nativeAccess.emergencyLock),ui:window.__ui,platform:window.__nativeFixture?.platform||'linux',browserWorkspace:await window.__tool('browser-workspace-fixture')};
+       const snapshot={...s,config:{...s.config,...window.__nativeAccess},emergencyLock:Boolean(window.__nativeAccess.emergencyLock),ui:window.__ui,platform:window.__nativeFixture?.platform||'linux',browserWorkspace:await browserSnapshot()};
        if(hold){await new Promise(resolve=>{window.__releaseHeldSnapshot=resolve;});delete window.__releaseHeldSnapshot;}
        return snapshot;
      },
-     browserWorkspace:command=>window.__tool('browser-workspace-fixture',command),
+     browserWorkspace:command=>browserSnapshot(command),
      listTools:()=>window.__tool('listTools'),runTool:(name,args)=>window.__tool('runTool',{name,args}),
      onEvent:fn=>{window.__eventListeners.add(fn);return ()=>window.__eventListeners.delete(fn);},
      setWorkspaceVisible:()=>Promise.resolve({ok:true}),setView:async(view)=>{window.__views.push(view);return {ok:true,view}},
@@ -140,6 +142,17 @@ async def main():
    await page.wait_for_function("document.querySelector('#browser-left option:checked')?.text==='Work / tab 2'")
    assert await page.locator('#browser-left option').first.text_content()=='Original ChatGPT'
    results.append('browser account groups and keyboard tab naming preserve exact tab on focus change; empty name resets')
+   pane_caption=await page.locator('#browser-status').inner_text()
+   assert pane_caption in ['Two tabs in this account','Two separate sign-ins']
+   await page.evaluate("id=>{window.__browserRestoreNotices[id]='unsupported';window.__emit({type:'browser-restore-notice',detail:{id}});}",extra)
+   await page.wait_for_function("document.getElementById('browser-status').textContent.includes('reopen after restart')")
+   await page.evaluate("window.__emit({type:'browser-focus',detail:{side:'right'}})")
+   await page.wait_for_function("caption=>document.getElementById('browser-status').textContent===caption",arg=pane_caption)
+   await page.evaluate("window.__emit({type:'browser-focus',detail:{side:'left'}})")
+   await page.wait_for_function("document.getElementById('browser-status').textContent.includes('reopen after restart')")
+   await page.evaluate("id=>{delete window.__browserRestoreNotices[id];window.__emit({type:'browser-restore-notice',detail:{id}});}",extra)
+   await page.wait_for_function("caption=>document.getElementById('browser-status').textContent===caption",arg=pane_caption)
+   results.append('restart notices follow the focused named tab and clear when a supported page opens')
    await page.locator('.rail-button[data-view=workspace]').click();await page.wait_for_function("document.body.dataset.view==='workspace'")
    await page.click('#workspace-browse');await page.get_by_text('File: example.txt',exact=True).click();await page.wait_for_function("document.getElementById('workspace-editor').value==='original text\\n'")
    await page.fill('#workspace-editor','saved via real controls\n');await page.click('#workspace-save');await page.wait_for_function("document.getElementById('workspace-status').textContent==='Saved and verified.'")

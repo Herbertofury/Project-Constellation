@@ -25,8 +25,9 @@ function chatPage(provider, input) {
 // An explicit provider home clears the previous page. Login and other unsupported
 // routes never overwrite a valid restore address or become restore targets.
 function restoreObservation(provider, url) {
-  if (!Object.hasOwn(CHAT_PATH, provider)) return undefined;
+  if (!Object.hasOwn(PROVIDERS, provider)) return undefined;
   if (url === PROVIDERS[provider]) return null;
+  if (!Object.hasOwn(CHAT_PATH, provider)) return undefined;
   return chatPage(provider, url) ?? undefined;
 }
 const isId = value => typeof value === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(value);
@@ -72,8 +73,12 @@ function normalize(input) {
   const splitSize = typeof input?.splitSize === 'string' && Object.hasOwn(SPLIT_RATIOS, input.splitSize) ? input.splitSize : 'equal';
   return {profiles, tabs, left, right, focus: right && input?.focus === 'right' ? 'right' : 'left', splitSize};
 }
-function viewState(state) {
-  return {...state,tabs:state.tabs.map(({id,profileId,name})=>({id,profileId,name}))};
+function viewState(state, notices = new Map()) {
+  const selectedNotices = Object.fromEntries(state.tabs.flatMap(({id})=>{
+    const notice = notices.get(id);
+    return notice === 'unsupported' || notice === 'save-failed' ? [[id,notice]] : [];
+  }));
+  return {...state,tabs:state.tabs.map(({id,profileId,name})=>({id,profileId,name})),restoreNotices:selectedNotices};
 }
 function observe(input, id, url) {
   const state = normalize(input);

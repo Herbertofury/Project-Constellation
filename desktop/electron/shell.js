@@ -238,9 +238,13 @@
     $('browser-rename-tab').disabled = !owner;
     $('browser-new-tab').disabled = !owner;
     $('browser-close-tab').disabled = !owner || owner===active;
-    $('browser-status').textContent = state.right ?
+    const paneState = state.right ?
       (profileFor(state.left) && profileFor(state.left)===profileFor(state.right) ? 'Two tabs in this account' : 'Two separate sign-ins') :
       active === 'original' ? 'Existing sign-in preserved' : 'Local tools stay in Original ChatGPT';
+    const restoreNotice = state.restoreNotices?.[active];
+    $('browser-status').title = paneState;
+    $('browser-status').textContent = restoreNotice === 'unsupported' ? 'This page won’t reopen after restart.' :
+      restoreNotice === 'save-failed' ? 'Could not remember this page for next time.' : paneState;
   }
   async function changeBrowser(command) {
     try { renderBrowser(await api.browserWorkspace(command)); return true; }
@@ -369,7 +373,7 @@
       activity.splice(20);
     }
     if (evt.type === 'browser-focus') renderBrowser({...browserConfig,focus:detail.side});
-    if (evt.type === 'browser-restore-save-failed') $('browser-status').textContent='Could not remember this page for next time.';
+    if (evt.type === 'browser-restore-notice') void refresh();
     if (evt.type === 'browser-load-failed' && [browserConfig.left,browserConfig.right].includes(detail.id)) $('browser-status').textContent='Account page could not load. Select that pane, then reload or try its start page.';
     if (evt.type === 'chat-state' || evt.type === 'config-changed' || evt.type === 'emergency-lock' || evt.type === 'sidebar-collapsed' || evt.type === 'outbox-changed' || evt.type === 'task-progress' || evt.type === 'update-state') void refresh();
     renderActivity();

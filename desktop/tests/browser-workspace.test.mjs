@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import workspace from '../electron/browser-workspace.cjs';
-const { ORIGINAL, normalize, mutation, observe, viewState, partition, paneBounds, allowNavigation }=workspace;
+const { ORIGINAL, normalize, mutation, observe, viewState, restoreObservation, partition, paneBounds, allowNavigation }=workspace;
 const create=(name,provider='chatgpt')=>({action:'create',name,provider});
 
 test('default upgrade does not replace the existing session',()=>{
@@ -119,6 +119,25 @@ test('legacy panes and protected account assignments survive migration',()=>{
  const restored=normalize({...state,tabs:[{id:a,profileId:b,url:'https://claude.ai/chat/forged'}, {id:b,profileId:b,url:'https://claude.ai/chat/legit'}]});
  assert.deepEqual(restored.tabs.map(t=>t.url),[null,'https://claude.ai/chat/legit']);
  assert.equal(restored.focus,'right');
+});
+
+test('restart feedback is scoped to an existing named tab and does not expose a page or URL',()=>{
+ const s=mutation(undefined,create('Work'));
+ const tab=s.left;
+ const observed=observe(s,tab,'https://chatgpt.com/c/last-supported');
+ assert.equal(observe(observed,tab,'https://example.invalid/login?token=fixture'),null);
+ const notices=new Map([[tab,'unsupported'],[ORIGINAL,'save-failed'],['closed','unsupported']]);
+ const projected=viewState(observed,notices);
+ assert.deepEqual(projected.restoreNotices,{[tab]:'unsupported'});
+ assert.ok(!JSON.stringify(projected).includes('last-supported'));
+ assert.ok(!JSON.stringify(projected).includes('fixture'));
+ assert.deepEqual(viewState(observed,new Map([[tab,'https://example.invalid/login']])).restoreNotices,{});
+});
+
+test('an account start page is restorable even when its chat routes are not supported',()=>{
+ assert.equal(restoreObservation('grok','https://grok.com/'),null);
+ assert.equal(restoreObservation('grok','https://grok.com/c/private-chat'),undefined);
+ assert.equal(restoreObservation('unknown','https://example.invalid/'),undefined);
 });
 
 test('returning to provider home clears the last chat without saving callback URLs',()=>{

@@ -22,8 +22,10 @@ Chromium partition, sign-in, and existing local tool bridge are unchanged.
    closes only the extra page and keeps the account signed in.
    On reopen, supported ChatGPT, Claude and Gemini chat page addresses can be
    restored locally. Returning to the provider home clears that tab’s saved
-   address. Other unsupported routes do not replace a saved chat. No drafts,
-   URL queries, login callbacks, or tool actions are restored.
+   address. Other unsupported routes do not replace a saved chat. The focused
+   pane reports when its current page will not reopen, without displaying or
+   storing that address. No drafts, URL queries, login callbacks, or tool
+   actions are restored.
 4. **Computer access** remains attached to Original ChatGPT. The other
    containers are browser-only: they do not get the owner shell, tools,
    credentials, or permissions from the original.
