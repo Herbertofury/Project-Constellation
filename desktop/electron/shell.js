@@ -342,9 +342,16 @@
     renderActivity();
   }
 
+  let snapshotGeneration = 0;
   async function refresh() {
-    try { render(await api.snapshot()); }
-    catch (error) {
+    const generation = ++snapshotGeneration;
+    try {
+      const next = await api.snapshot();
+      // IPC can complete out of order. An older reply must not undo a newer
+      // access or lock event, or overwrite the account and connection display.
+      if (generation === snapshotGeneration) render(next);
+    } catch (error) {
+      if (generation !== snapshotGeneration) return;
       $('agent-state').textContent = 'Project Constellation shell offline';
       $('agent-detail').textContent = String(error?.message || error);
       dot('agent-dot', 'bad');

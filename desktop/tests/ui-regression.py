@@ -66,7 +66,13 @@ async def main():
    window.__nativeAccess={};window.__nativeFixture=null;window.__nativeReads=0;window.__nativeOpens=0;
    window.__emit=e=>{for(const fn of window.__eventListeners)fn(e);};
    window.commanderShell={
-     snapshot:async()=>{const s=await window.__tool('snapshot');return {...s,config:{...s.config,...window.__nativeAccess},emergencyLock:Boolean(window.__nativeAccess.emergencyLock),ui:window.__ui,platform:window.__nativeFixture?.platform||'linux',browserWorkspace:await window.__tool('browser-workspace-fixture')};},
+     snapshot:async()=>{
+       const hold=window.__holdNextSnapshot;window.__holdNextSnapshot=false;
+       const s=await window.__tool('snapshot');
+       const snapshot={...s,config:{...s.config,...window.__nativeAccess},emergencyLock:Boolean(window.__nativeAccess.emergencyLock),ui:window.__ui,platform:window.__nativeFixture?.platform||'linux',browserWorkspace:await window.__tool('browser-workspace-fixture')};
+       if(hold){await new Promise(resolve=>{window.__releaseHeldSnapshot=resolve;});delete window.__releaseHeldSnapshot;}
+       return snapshot;
+     },
      browserWorkspace:command=>window.__tool('browser-workspace-fixture',command),
      listTools:()=>window.__tool('listTools'),runTool:(name,args)=>window.__tool('runTool',{name,args}),
      onEvent:fn=>{window.__eventListeners.add(fn);return ()=>window.__eventListeners.delete(fn);},
@@ -207,8 +213,25 @@ async def main():
    await page.evaluate("()=>{window.__nativeAccess.enableGuiAutomation=false;window.__emit({type:'config-changed',detail:{config:{enableGuiAutomation:false}}});window.__emit({type:'emergency-lock',detail:{enabled:true}});window.__emit({type:'emergency-lock',detail:{enabled:false}});}")
    assert await page.locator('#native-tools-open').is_disabled()
    assert await page.locator('#native-tools-badge').inner_text()=='Access disabled'
+   # Delay an older disabled-access snapshot until after a newer refresh
+   # confirms enabled access. A stale response must never undo that event.
+   await page.evaluate("()=>{window.__holdNextSnapshot=true;window.__emit({type:'config-changed',detail:{config:{enableGuiAutomation:false}}});}")
+   await page.wait_for_function("typeof window.__releaseHeldSnapshot==='function'")
    await page.evaluate("()=>{window.__nativeAccess.enableGuiAutomation=true;window.__emit({type:'config-changed',detail:{config:{enableGuiAutomation:true}}});}")
+   await page.wait_for_function("document.getElementById('gui-toggle').checked && !document.getElementById('native-tools-open').disabled")
+   await page.evaluate("async()=>{window.__releaseHeldSnapshot();await new Promise(resolve=>requestAnimationFrame(resolve));}")
    assert await page.locator('#native-tools-open').is_enabled()
+   assert await page.locator('#gui-toggle').is_checked()
+   await page.evaluate("()=>{window.__holdNextSnapshot=true;window.__emit({type:'outbox-changed'});}")
+   await page.wait_for_function("typeof window.__releaseHeldSnapshot==='function'")
+   await page.evaluate("()=>{window.__nativeAccess.emergencyLock=true;window.__emit({type:'emergency-lock',detail:{enabled:true}});}")
+   await page.wait_for_function("document.getElementById('emergency').classList.contains('locked') && document.getElementById('native-tools-open').disabled")
+   await page.evaluate("async()=>{window.__releaseHeldSnapshot();await new Promise(resolve=>requestAnimationFrame(resolve));}")
+   assert await page.locator('#native-tools-open').is_disabled()
+   assert await page.locator('#emergency.locked').count()==1
+   await page.evaluate("()=>{window.__nativeAccess.emergencyLock=false;window.__emit({type:'emergency-lock',detail:{enabled:false}});}")
+   await page.wait_for_function("!document.getElementById('emergency').classList.contains('locked') && !document.getElementById('native-tools-open').disabled")
+   results.append('out-of-order shell snapshots cannot revert computer controls or clear Emergency Lock')
    await page.evaluate('window.__nativeProbeFailure=true');await page.click('#native-tools-test');await page.wait_for_function("document.getElementById('native-tools-badge').textContent==='Test failed'")
    assert 'timed out' in await page.locator('#native-tools-status').inner_text()
    await page.evaluate('window.__nativeProbeFailure=false');await page.click('#native-tools-test');await page.wait_for_function("document.getElementById('native-tools-status').textContent.includes('handshake verified')")
