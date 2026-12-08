@@ -116,6 +116,17 @@ await test('a revoked scoped batch returns no partial content and does not evalu
  assert.equal(allowed.files.length,2);
  assert.deepEqual(allowed.files.map(row=>row.content),['synthetic first','synthetic later']);
 });
+await test('scoped reads recheck authorization after the execution audit without double-counting',async()=>{
+ const p=path.join(workspace,'scope-audit.txt');await fs.writeFile(p,'synthetic late read');
+ const before=JSON.parse(await fs.readFile(state.statsPath,'utf8')).totalCalls;
+ let checks=0;
+ await assert.rejects(call('read_file',{path:p},{owner:'browser:synthetic',canContinue:()=>{
+  if(++checks===3)throw new Error('Read access stopped at delivery');
+ }}),/Read access stopped at delivery/);
+ assert.equal(checks,3);
+ const after=JSON.parse(await fs.readFile(state.statsPath,'utf8')).totalCalls;
+ assert.equal(after-before,1);
+});
 await test('empty edit match cannot corrupt file',async()=>{await assert.rejects(call('edit_block',{path:path.join(workspace,'save.txt'),old_string:'',new_string:'x'}),/cannot be empty/);});
 await test('missing required arguments rejected before mutation',async()=>{await assert.rejects(call('write_file',{path:path.join(workspace,'oops')}),/required argument/);});
 await test('invalid search regex fails immediately',async()=>{await assert.rejects(call('start_search',{path:workspace,query:'[',regex:true}),/regular expression/i);});

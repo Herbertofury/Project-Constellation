@@ -199,7 +199,7 @@ export function createToolHandler({ config, configPath, state, onShutdown }) {
   state.tasks=tasks;
   const callTool = async function callTool(name, args = {}, context = {}) {
     const started = Date.now();
-    let ok = true;
+    let recorded = false;
     try {
       validateArguments(name,args);
       if(name.startsWith('session_history_'))assertHistoryActive();
@@ -219,7 +219,8 @@ export function createToolHandler({ config, configPath, state, onShutdown }) {
       }};
       // Stop scoped reads before collecting more bytes or returning results
       // when a chat/browser/remote caller's existing authorization changes.
-      const checkReadAccess = context.canContinue ? guardedContext.canContinue : null;
+      const scopedRead = name==='read_file' || name==='read_multiple_files';
+      const checkReadAccess = scopedRead && context.canContinue ? guardedContext.canContinue : null;
       let result;
       switch (name) {
         case 'session_history_status': result=await (await federation()).status(args);break;
@@ -424,9 +425,14 @@ export function createToolHandler({ config, configPath, state, onShutdown }) {
         default: throw new Error(`Unknown tool: ${name}`);
       }
       await recordCall(state,{tool:name,ok:true,durationMs:Date.now()-started,argsSummary:Object.keys(args||{})});
+      recorded = true;
+      // Disk audit records execution, not delivery. Check again after its
+      // await without counting this same completed operation twice.
+      if (checkReadAccess) await checkReadAccess();
       return result;
     } catch (e) {
-      ok=false; await recordCall(state,{tool:name,ok:false,durationMs:Date.now()-started,error:String(e.message||e),argsSummary:Object.keys(args||{})}); throw e;
+      if (!recorded) await recordCall(state,{tool:name,ok:false,durationMs:Date.now()-started,error:String(e.message||e),argsSummary:Object.keys(args||{})});
+      throw e;
     }
   };
   return callTool;
