@@ -5,11 +5,41 @@ const chat={mainFrame:frame,isDestroyed:()=>false,send:()=>{},getURL:()=>frame.u
 let calls=0;const runtime={dir:'/fixture',configPath:'/fixture/config.json',config:{allowedRoots:['/chosen/project'],localToolMode:'auto',enableShell:true},state:{processes:new Map(),searches:new Map()},saveConfig:async()=>{},toolDefinitions:()=>[{name:'ping',inputSchema:{}},{name:'set_config_value',inputSchema:{}}],callTool:async()=>{calls++;return {pong:true};}};
 const electron={app:{setAppUserModelId:()=>{},quit:()=>{},commandLine:{appendSwitch:()=>{}},requestSingleInstanceLock:()=>true,on:()=>{},whenReady:()=>new Promise(()=>{}),isPackaged:false,hasSingleInstanceLock:()=>true},ipcMain:{handle:(name,fn)=>handlers.set(name,fn)}};
 const context=vm.createContext({require:name=>name==='electron'?electron:nativeRequire(name),process,console,Buffer,URL,__dirname:path.dirname(filename),setTimeout,clearTimeout});
-vm.runInContext(fs.readFileSync(filename,'utf8')+'\nglobalThis.initialize=(r,w,c)=>{runtime=r;win=w;chatView=c;installIpc();installShellIpc();};globalThis.testChatCall=executeChatCall;',context,{filename});
+vm.runInContext(fs.readFileSync(filename,'utf8')+'\nglobalThis.initialize=(r,w,c)=>{runtime=r;win=w;chatView=c;installIpc();installShellIpc();};globalThis.testChatCall=executeChatCall;globalThis.testBrowserViews=browserViews;',context,{filename});
 context.initialize(runtime,{webContents:shell,isDestroyed:()=>false},{webContents:chat});
 await test('IPC rejects foreign frame even when webContents matches',async()=>{await assert.rejects(handlers.get('cc:bootstrap')({sender:chat,senderFrame:{...frame}},{chatId:'test'}),/Untrusted/);});
 await test('IPC rejects login/foreign origins for local calls',async()=>{frame.url='https://accounts.google.com/';await assert.rejects(handlers.get('cc:bootstrap')({sender:chat,senderFrame:frame},{chatId:'test'}),/origin/);frame.url='https://chatgpt.com/c/test';});
 await test('chat manifest cannot offer permission escalation',async()=>{const bootstrap=await handlers.get('cc:bootstrap')({sender:chat,senderFrame:frame},{chatId:'test'});assert.equal(bootstrap.tools.some(t=>t.name==='set_config_value'),false);});
+await test('Home awaits only the focused account and reports load failure without a raw URL',async()=>{
+ const action=handlers.get('cc-shell:go-home');
+ const event={sender:shell,senderFrame:shellFrame};
+ const id='11111111-1111-4111-8111-111111111111';
+ const saved=runtime.config.browserWorkspace;
+ const opened=[];
+ let finish,reject,done=false;
+ const isolated={isDestroyed:()=>false,loadURL:url=>{opened.push(url);return new Promise((r,j)=>{finish=r;reject=j;});}};
+ chat.loadURL=()=>{throw new Error('Original account must not navigate');};
+ context.testBrowserViews.set(id,{webContents:isolated});
+ runtime.config.browserWorkspace={profiles:[{id,name:'Work',provider:'claude'}],left:id,right:'original',focus:'left'};
+ try{
+   const pending=action(event).then(result=>{done=true;return result;});
+   await Promise.resolve();
+   assert.equal(done,false);
+   assert.deepEqual(opened,['https://claude.ai/']);
+   reject(Object.assign(new Error('failed: https://claude.ai/private'),{code:'ERR_INTERNET_DISCONNECTED'}));
+   assert.equal(JSON.stringify(await pending),'{"ok":false,"code":"load-failed"}');
+   const canceled=action(event);
+   reject(Object.assign(new Error('superseded'),{code:'ERR_ABORTED'}));
+   assert.equal(JSON.stringify(await canceled),'{"ok":false,"code":"canceled"}');
+   const success=action(event); finish();
+   assert.equal(JSON.stringify(await success),'{"ok":true}');
+   assert.deepEqual(opened,['https://claude.ai/','https://claude.ai/','https://claude.ai/']);
+ }finally{
+   delete chat.loadURL;
+   if(saved===undefined)delete runtime.config.browserWorkspace;else runtime.config.browserWorkspace=saved;
+   context.testBrowserViews.delete(id);
+ }
+});
 await test('main IPC and sandboxed chat context report the packaged release version',async()=>{
  const expected=nativeRequire('../package.json').version;
  const event={sender:chat,senderFrame:frame};

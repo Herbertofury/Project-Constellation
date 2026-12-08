@@ -415,7 +415,19 @@
     await refresh();
   });
   $('reload').addEventListener('click', () => api.reloadChat());
-  $('home').addEventListener('click', () => api.goHome());
+  let homeRequest = 0;
+  $('home').addEventListener('click', async () => {
+    const request = ++homeRequest;
+    const side = browserConfig.focus || 'left', id = browserConfig[side], revision = browserFocusRevision;
+    let result;
+    try { result=await api.goHome(); }
+    catch (_) { result={ok:false,code:'load-failed'}; }
+    if (request!==homeRequest || revision!==browserFocusRevision ||
+        side!==(browserConfig.focus || 'left') || id!==browserConfig[side] ||
+        result?.ok || result?.code==='canceled') return;
+    $('browser-status').textContent = result?.code==='unavailable' ?
+      'This browser tab is no longer open.' : 'Could not open this account’s start page. Try again.';
+  });
   $('data-folder').addEventListener('click', () => api.openDataFolder());
   $('devtools').addEventListener('click', () => api.openDevTools());
   $('observe-desktop').addEventListener('click', observeDesktop);

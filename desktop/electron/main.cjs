@@ -455,7 +455,7 @@ function createApplicationMenu() {
     { label: 'Navigation', submenu: [
       { label: 'Back', accelerator: 'Alt+Left', click: () => { const nav=activeBrowserContents()?.navigationHistory; if(nav?.canGoBack())nav.goBack(); } },
       { label: 'Forward', accelerator: 'Alt+Right', click: () => { const nav=activeBrowserContents()?.navigationHistory; if(nav?.canGoForward())nav.goForward(); } },
-      { label: 'Home', accelerator: 'Ctrl+Alt+H', click: () => activeBrowserContents()?.loadURL(activeBrowserHome()) }
+      { label: 'Home', accelerator: 'Ctrl+Alt+H', click: () => { void openFocusedBrowserHome(); } }
     ]}
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
@@ -483,11 +483,25 @@ function activeBrowserContents() {
   return browserView(state[state.focus])?.webContents;
 }
 
-function activeBrowserHome() {
+async function openFocusedBrowserHome() {
   const state = browserState();
-  const tab = state.tabs.find(t=>t.id===state[state.focus]);
+  const id = state[state.focus];
+  const contents = browserView(id)?.webContents;
+  if (!contents || contents.isDestroyed()) return {ok:false,code:'unavailable'};
+  const tab = state.tabs.find(t=>t.id===id);
   const profile = tab && state.profiles.find(item => item.id === tab.profileId);
-  return (profile && browserWorkspace.PROVIDERS[profile.provider]) || CHAT_URL;
+  const home = (profile && browserWorkspace.PROVIDERS[profile.provider]) || CHAT_URL;
+  try {
+    await contents.loadURL(home);
+    return {ok:true};
+  } catch (error) {
+    // Superseded navigation is ordinary user behavior, not a provider failure.
+    if (error?.code === 'ERR_ABORTED' || error?.errno === -3 ||
+        browserView(id)?.webContents !== contents || contents.isDestroyed()) {
+      return {ok:false,code:'canceled'};
+    }
+    return {ok:false,code:'load-failed'};
+  }
 }
 
 function syncBrowserVisibility() {
@@ -1159,7 +1173,7 @@ function installShellIpc() {
   });
 
   ipcMain.handle('cc-shell:reload-chat', event => { requireTrusted(event); activeBrowserContents()?.reload(); return { ok: true }; });
-  ipcMain.handle('cc-shell:go-home', event => { requireTrusted(event); void activeBrowserContents()?.loadURL(activeBrowserHome()); return { ok: true }; });
+  ipcMain.handle('cc-shell:go-home', event => { requireTrusted(event); return openFocusedBrowserHome(); });
   ipcMain.handle('cc-shell:open-data-folder', event => { requireTrusted(event); void shell.openPath(runtime.dir); return { ok: true }; });
   ipcMain.handle('cc-shell:open-devtools', event => { requireTrusted(event); chatView?.webContents.openDevTools({ mode: 'detach' }); return { ok: true }; });
   ipcMain.handle('cc-shell:set-start-with-windows', (event, payload = {}) => { requireTrusted(event); return { ok: true, enabled: setStartWithWindows(Boolean(payload.enabled)) }; });
