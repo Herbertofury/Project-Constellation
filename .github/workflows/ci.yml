@@ -66,6 +66,16 @@ jobs:
           cd "$PC_SOURCE_ROOT"
           python -m unittest discover -s tests -p test_external_scheduler_rescue.py -v
       - run: python -m pip install -r "$PC_SOURCE_ROOT/requirements-dev.txt"
+      - name: Use the official Ubuntu archive on EC2 runners
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Retain the same signed Ubuntu release, suites, and keyrings.
+          for source in /etc/apt/sources.list /etc/apt/sources.list.d/ubuntu.sources; do
+            if test -f "$source"; then
+              sudo sed -Ei '/^(URIs:|deb )/s@https?://[a-z0-9-]+\.ec2\.archive\.ubuntu\.com/ubuntu/?([[:space:]]|$)@https://archive.ubuntu.com/ubuntu/\1@g' "$source"
+            fi
+          done
       - run: python -m playwright install --with-deps chromium firefox
       - name: Browser, core, contracts, and development build
         shell: bash
