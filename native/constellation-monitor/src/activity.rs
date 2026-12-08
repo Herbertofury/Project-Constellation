@@ -280,10 +280,13 @@ impl View {
             let preview_priority = match (connected, raw_status, attention) {
                 (true, "permission_required" | "waiting_for_user", _) => 0,
                 (true, _, true) => 1,
-                (true, "running", _) => 2,
-                (true, "queued", _) => 3,
-                (false, _, true) => 4,
-                _ => 5,
+                // An exact unresolved incident remains worth reviewing when
+                // its browser is offline. A bare old error is not equivalent.
+                (false, _, _) if retained_attention => 2,
+                (true, "running", _) => 3,
+                (true, "queued", _) => 4,
+                (false, _, true) => 5,
+                _ => 6,
             };
 
             result.rows.push(Row {
@@ -447,6 +450,32 @@ mod tests {
         );
         assert_eq!((view.attention, view.running, view.offline), (3, 1, 1));
         assert!(!view.rows[4].focusable);
+    }
+
+    #[test]
+    fn retained_offline_issue_stays_in_preview_ahead_of_healthy_work() {
+        let mut offline = row("c", "offline-with-issue", "idle");
+        offline["connected"] = json!(false);
+        let snapshot = json!({"sessions":[row("a","running","running"),row("b","queued","queued"),
+            offline,row("d","input","waiting_for_user")],"incidents":[{"sessionId":"offline-with-issue",
+            "documentId":"document-secret","runId":"run-secret","url":"https://chatgpt.com/c/private",
+            "resolvedAt":null}]});
+        let view = View::from_snapshot(&snapshot, &Settings::default(), 2000);
+        assert_eq!((view.attention, view.running, view.offline), (2, 1, 1));
+        assert_eq!(view.rows[0].target.session_id, "input");
+        assert_eq!(view.rows[1].target.session_id, "offline-with-issue");
+        assert!(
+            view.rows[1]
+                .label()
+                .starts_with("Review open issue | Offline")
+        );
+        assert!(!view.rows[1].focusable);
+        let mut resolved = snapshot;
+        resolved["incidents"][0]["resolvedAt"] = json!(1700);
+        let recovered = View::from_snapshot(&resolved, &Settings::default(), 2000);
+        assert_eq!(recovered.attention, 1);
+        assert_eq!(recovered.rows[1].target.session_id, "running");
+        assert_eq!(recovered.rows[3].target.session_id, "offline-with-issue");
     }
 
     #[test]
