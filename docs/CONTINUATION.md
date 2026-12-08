@@ -1,8 +1,15 @@
-# Active continuation: Project Constellation 0.27.8
+# Active continuation: Project Constellation 0.27.9
 
 Review the [browser container guide](BROWSER-CONTAINERS.md) and
-[preview notes](v0.27.8-release-notes.md). Source, Windows packaging, and
+[preview notes](v0.27.9-release-notes.md). Source, Windows packaging, and
 live signed-in acceptance are distinct.
+
+## 0.27.8 Windows preview
+
+[Load recovery notes](v0.27.8-release-notes.md) are preserved at the protected
+[source revision](https://github.com/Herbertofury/Project-Constellation/commit/78696171b7487dd639a2860ded47bbc26d0d976c).
+[Hosted release and runtime proof](https://github.com/Herbertofury/Project-Constellation/actions/runs/47992103862)
+are tracked separately from the source merge.
 
 ## 0.27.7 verified published prerelease
 

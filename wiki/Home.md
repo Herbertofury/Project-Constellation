@@ -1,5 +1,7 @@
 # Project Constellation Wiki
 
+[Release 0.27.9](Release-0.27.9) keeps newly opened tabs in their originating split pane.
+
 See [Release 0.27.8](Release-0.27.8) for accurate load errors and safer conversation restore. [Release 0.27.7](Release-0.27.7) documents nearby tab selection.
 
 See [Release 0.27.3](Release-0.27.3) for named-account tabs, chat restore, and adjustable split panes.

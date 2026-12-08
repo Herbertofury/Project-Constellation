@@ -147,12 +147,18 @@ function mutation(input, command) {
     tab.name = tabLabel(command.name);
   } else if (command?.action === 'new-tab') {
     const opener=state.tabs.find(t=>t.id===command.openerId);
+    const side = command.side ?? state.focus;
+    // Bind UI requests to the originating pane; a later focus change must not
+    // replace the other account, and a moved opener makes the request stale.
+    if (command.side != null && (!['left','right'].includes(side) || state[side] !== command.openerId)) {
+      throw new Error('This browser pane changed. Select its tab and try again.');
+    }
     if (!opener || state.tabs.length-state.profiles.length>=MAX_EXTRA_TABS) {
       throw new Error('Select a named account and keep fewer than 32 additional tabs.');
     }
     const id=randomUUID();
     state.tabs.push({id,profileId:opener.profileId,name:'',url:null});
-    state[state.focus]=id;
+    state[side]=id;
   } else if (command?.action === 'close-tab') {
     const tab=state.tabs.find(t=>t.id===command.id);
     if (!tab || tab.id===tab.profileId) throw new Error('Only additional browser tabs can be closed.');

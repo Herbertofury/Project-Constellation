@@ -37,6 +37,19 @@ test('only known profile IDs may move into panes; duplicate IDs swap rather than
   {profiles:[],tabs:[],left:ORIGINAL,right:null,focus:'left',splitSize:'equal'});
 });
 
+test('a new named tab stays in its requested pane even after focus changes',()=>{
+ const work=mutation(undefined,create('Work'));
+ const split=mutation(work,{action:'select',side:'right',id:ORIGINAL});
+ const command={action:'new-tab',openerId:work.left,side:'left'};
+ const result=mutation(split,command);
+ assert.equal(result.right,ORIGINAL);
+ assert.equal(result.focus,'right');
+ assert.notEqual(result.left,work.left);
+ assert.equal(result.tabs.find(t=>t.id===result.left).profileId,work.left);
+ assert.throws(()=>mutation(mutation(split,{action:'swap'}),command),/pane changed/i);
+ assert.throws(()=>mutation(split,{...command,side:'stale'}),/pane changed/i);
+});
+
 test('panes never overlap; local and non-HTTPS navigation is rejected',()=>{
  const box={x:72,y:56,width:740,height:600};
  const bounds=paneBounds(box,true);
