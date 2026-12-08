@@ -153,6 +153,14 @@ async def main():
    await page.evaluate("id=>{delete window.__browserRestoreNotices[id];window.__emit({type:'browser-restore-notice',detail:{id}});}",extra)
    await page.wait_for_function("caption=>document.getElementById('browser-status').textContent===caption",arg=pane_caption)
    results.append('restart notices follow the focused named tab and clear when a supported page opens')
+   other=await page.locator('#browser-right').input_value()
+   await page.click('#browser-new-tab')
+   await page.wait_for_function("document.querySelector('#browser-left option:checked')?.text==='Work / tab 3'")
+   await page.get_by_role('button',name='Close tab',exact=True).click()
+   await page.wait_for_function("id=>document.querySelector('#browser-left').value===id",arg=extra)
+   assert await page.locator('#browser-right').input_value()==other
+   assert await page.locator('#browser-left optgroup').evaluate_all('(groups)=>groups.map(g=>g.children.length)')==[2,1]
+   results.append('closing an extra tab returns to its surviving neighbor and preserves the other pane')
    await page.locator('.rail-button[data-view=workspace]').click();await page.wait_for_function("document.body.dataset.view==='workspace'")
    await page.click('#workspace-browse');await page.get_by_text('File: example.txt',exact=True).click();await page.wait_for_function("document.getElementById('workspace-editor').value==='original text\\n'")
    await page.fill('#workspace-editor','saved via real controls\n');await page.click('#workspace-save');await page.wait_for_function("document.getElementById('workspace-status').textContent==='Saved and verified.'")
