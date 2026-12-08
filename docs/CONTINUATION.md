@@ -1,8 +1,15 @@
-# Active continuation: Project Constellation 0.27.3
+# Active continuation: Project Constellation 0.27.4
 
 Review the [browser container guide](BROWSER-CONTAINERS.md) and
-[preview notes](v0.27.3-release-notes.md). This is a Windows preview;
-release workflow receipts, signing, and real account acceptance are separate.
+[preview notes](v0.27.4-release-notes.md). Source, Windows packaging, and
+live signed-in acceptance are distinct.
+
+## 0.27.3 verified published prerelease
+
+[Download 0.27.3](https://github.com/Herbertofury/Project-Constellation/releases/tag/v0.27.3),
+published from 68e587eaeca32d75bd26de139f89dae4be4af903 by
+[run 47948047643](https://github.com/Herbertofury/Project-Constellation/actions/runs/47948047643).
+Verified 14 workflow jobs, all 17 public asset hashes, 1,118 source files and the live Wiki.
 
 ## 0.27.2 verified published prerelease
 

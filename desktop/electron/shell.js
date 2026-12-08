@@ -305,7 +305,7 @@
     window.dispatchEvent(new CustomEvent('commander-snapshot',{detail:next}));
     const chat = next.chat || {};
     const config = next.config || {};
-    $('version').textContent = `v${next.version || '0.27.3'}`;
+    $('version').textContent = `v${next.version || '0.27.4'}`;
     document.body.classList.toggle('sidebar-collapsed', Boolean(next.shellCollapsed));
     $('controls').textContent = 'Computer access';$('controls').setAttribute('aria-expanded',String(!next.shellCollapsed));
     const off=config.localToolMode==='off';
@@ -342,9 +342,16 @@
     renderActivity();
   }
 
+  let snapshotGeneration = 0;
   async function refresh() {
-    try { render(await api.snapshot()); }
-    catch (error) {
+    const generation = ++snapshotGeneration;
+    try {
+      const next = await api.snapshot();
+      // IPC can complete out of order. An older reply must not undo a newer
+      // access or lock event, or overwrite the account and connection display.
+      if (generation === snapshotGeneration) render(next);
+    } catch (error) {
+      if (generation !== snapshotGeneration) return;
       $('agent-state').textContent = 'Project Constellation shell offline';
       $('agent-detail').textContent = String(error?.message || error);
       dot('agent-dot', 'bad');

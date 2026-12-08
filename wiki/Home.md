@@ -1,5 +1,7 @@
 # Project Constellation Wiki
 
+See [Release 0.27.4](Release-0.27.4) for account-grouped pane choices and named tabs.
+
 See [Release 0.27.3](Release-0.27.3) for named-account tabs, chat restore, and adjustable split panes.
 
 See [Release 0.27.2](Release-0.27.2) for isolated sessions, split panes, and the sidebar fix.
