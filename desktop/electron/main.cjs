@@ -11,6 +11,7 @@ const callLedger = new CallLedger();
 const uiState = require('./ui-state.cjs');
 const browserWorkspace = require('./browser-workspace.cjs');
 const browserViews = new Map();
+const browserRestoreNotices = new Map();
 let browserFocus = null;
 let configMutation = Promise.resolve();
 let selectedView = 'chat';
@@ -187,7 +188,7 @@ async function shellSnapshot() {
     singleInstanceOwner: app.hasSingleInstanceLock(),
     startWithWindows: app.isPackaged ? app.getLoginItemSettings().openAtLogin : false,
     config: safeConfig(),
-    browserWorkspace: browserWorkspace.viewState(browserState()),
+    browserWorkspace: browserWorkspace.viewState(browserState(),browserRestoreNotices),
     toolCount: toolManifest().length,
     pendingResults: pendingResults(),
     tasks: runtime.state.tasks ? await runtime.state.tasks.list() : [],
@@ -206,7 +207,7 @@ async function persistConfigChange(key, value) {
     await runtime.saveConfig(runtime.configPath,next);
     Object.assign(runtime.config,next);
     if(['allowedRoots','defaultShell'].includes(key))await runtime.state.sessionHistory?.permissionsChanged();
-    const valueForShell = key === 'browserWorkspace' ? browserWorkspace.viewState(actual) : actual;
+    const valueForShell = key === 'browserWorkspace' ? browserWorkspace.viewState(actual,browserRestoreNotices) : actual;
     emitShell('config-changed',{key,value:valueForShell,config:safeConfig()});
     if(chatView && !chatView.webContents.isDestroyed())chatView.webContents.send('cc:config-changed',safeConfig());
     return actual;
@@ -512,11 +513,27 @@ function mountBrowserProfile(profile, tab = {id:profile.id,url:null}) {
     if (!browserWorkspace.allowNavigation(url, fixture)) event.preventDefault();
   }
   wc.on('focus', () => recordBrowserFocus(tab.id));
+  let navigationRevision = 0;
+  const setRestoreNotice = notice => {
+    if (browserViews.get(tab.id)!==view || (browserRestoreNotices.get(tab.id) ?? null)===notice) return;
+    if (notice) browserRestoreNotices.set(tab.id,notice);
+    else browserRestoreNotices.delete(tab.id);
+    // Only an ephemeral category crosses IPC. No live URL or identifying data.
+    emitShell('browser-restore-notice',{id:tab.id});
+  };
   const recordPage = url => {
-    if (TEST_MODE || browserViews.get(tab.id)!==view || browserWorkspace.restoreObservation(profile.provider,url) === undefined) return;
+    if (TEST_MODE || browserViews.get(tab.id)!==view) return;
+    const revision = ++navigationRevision;
+    if (browserWorkspace.restoreObservation(profile.provider,url)===undefined) {
+      setRestoreNotice('unsupported');
+      return;
+    }
+    setRestoreNotice(null);
     // Recheck in the config queue so late navigation cannot resurrect a closed tab.
     void persistConfigChange('browserWorkspace', prior=>browserWorkspace.observe(prior,tab.id,url) ?? prior)
-      .catch(()=>emitShell('browser-restore-save-failed',{id:tab.id}));
+      .catch(()=>{
+        if (revision===navigationRevision) setRestoreNotice('save-failed');
+      });
   };
   wc.on('did-navigate',(_event,url,_code)=>{if (_code>=200 && _code<400) recordPage(url);});
   wc.on('did-navigate-in-page',(_event,url,isMainFrame)=>{if (isMainFrame) recordPage(url);});
@@ -575,6 +592,7 @@ async function verifyBrowserWorkspaceSessions() {
       const view=browserViews.get(id);
       if(!view)continue;
       browserViews.delete(id);
+      browserRestoreNotices.delete(id);
       if(!view.webContents.isDestroyed()) {
         await view.webContents.session.cookies.remove(url,name);
         if (win && !win.isDestroyed()) win.contentView.removeChildView(view);
@@ -591,6 +609,7 @@ function layoutChatView() {
   const known = new Set(state.tabs.map(tab=>tab.id));
   for (const [id,view] of browserViews) if (!known.has(id)) {
     browserViews.delete(id);
+    browserRestoreNotices.delete(id);
     win.contentView.removeChildView(view);
     if (!view.webContents.isDestroyed()) view.webContents.close();
   }
@@ -698,6 +717,7 @@ function createChatWindow() {
   win.on('closed', () => {
     for (const view of browserViews.values()) if (!view.webContents.isDestroyed()) view.webContents.close();
     browserViews.clear();
+    browserRestoreNotices.clear();
     win = null; chatView = null;
   });
 
@@ -981,7 +1001,7 @@ function installShellIpc() {
       browserFocus ? {...prior,focus:browserFocus} : prior, command));
     browserFocus = null;
     layoutChatView();
-    return browserWorkspace.viewState(state);
+    return browserWorkspace.viewState(state,browserRestoreNotices);
   });
   ipcMain.handle('cc-shell:set-sidebar-collapsed', (event, payload = {}) => {
     requireTrusted(event);
