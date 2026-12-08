@@ -1,8 +1,15 @@
-# Active continuation: Project Constellation 0.27.10
+# Active continuation: Project Constellation 0.27.11
 
 Review the [browser container guide](BROWSER-CONTAINERS.md) and
-[preview notes](v0.27.10-release-notes.md). Source, Windows packaging, and
+[preview notes](v0.27.11-release-notes.md). Source, Windows packaging, and
 live signed-in acceptance are distinct.
+
+## 0.27.10 verified published prerelease
+
+[Windows preview](https://github.com/Herbertofury/Project-Constellation/releases/tag/v0.27.10),
+[protected source](https://github.com/Herbertofury/Project-Constellation/commit/597caf0a0c790c91aae4139486505ed2dcad3584),
+and [hosted release receipt](https://github.com/Herbertofury/Project-Constellation/actions/runs/47998291425)
+preserve the taskbar evidence clock fix.
 
 ## 0.27.9 verified published prerelease
 
