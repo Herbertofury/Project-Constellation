@@ -1,8 +1,15 @@
-# Active continuation: Project Constellation 0.27.9
+# Active continuation: Project Constellation 0.27.10
 
 Review the [browser container guide](BROWSER-CONTAINERS.md) and
-[preview notes](v0.27.9-release-notes.md). Source, Windows packaging, and
+[preview notes](v0.27.10-release-notes.md). Source, Windows packaging, and
 live signed-in acceptance are distinct.
+
+## 0.27.9 verified published prerelease
+
+[Windows preview](https://github.com/Herbertofury/Project-Constellation/releases/tag/v0.27.9),
+[protected source](https://github.com/Herbertofury/Project-Constellation/commit/c452ff0cba072ab106aec95f1a6f48ee34f1d86c),
+and [hosted release receipt](https://github.com/Herbertofury/Project-Constellation/actions/runs/47993836674)
+preserve the split-pane new-tab fix.
 
 ## 0.27.8 Windows preview
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.27.10 - Keep taskbar activity evidence current
+
+- A fast browser clock no longer extends the time an agent appears Running after its last evidence. Fresh observations still update the display without reannouncing the run.
+
 ## 0.27.9 - Keep new tabs in the right split pane
 
 - A new tab stays in the pane where it was requested, rather than replacing whichever account gained focus while the command was queued.

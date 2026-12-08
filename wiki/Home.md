@@ -1,5 +1,7 @@
 # Project Constellation Wiki
 
+[Release 0.27.10](Release-0.27.10) bounds how long stale evidence can keep an agent marked Running.
+
 [Release 0.27.9](Release-0.27.9) keeps newly opened tabs in their originating split pane.
 
 See [Release 0.27.8](Release-0.27.8) for accurate load errors and safer conversation restore. [Release 0.27.7](Release-0.27.7) documents nearby tab selection.
