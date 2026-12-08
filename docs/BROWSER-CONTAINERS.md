@@ -32,6 +32,9 @@ Chromium partition, sign-in, and existing local tool bridge are unchanged.
 4. **Computer access** remains attached to Original ChatGPT. The other
    containers are browser-only: they do not get the owner shell, tools,
    credentials, or permissions from the original.
+   If an existing scoped connection is stopped while a file read is in
+   progress, that request returns no file contents, including no partial
+   results from a batch. This does not retract contents already delivered.
 
 Containers use separate persistent Chromium sessions. Ordinary provider sign-in,
 not cookie export/import, is the supported setup. An identity provider that does

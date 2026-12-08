@@ -13,7 +13,7 @@ const config={allowedRoots:[workspace],blockedCommands:[],enableShell:true,enabl
 const state=createRuntimeState(root),call=createToolHandler({config,configPath:path.join(root,'config.json'),state});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const nodeCommand=code=>process.platform==='win32'?`& '${process.execPath.replaceAll("'","''")}' -e '${code.replaceAll("'","''")}'`:`'${process.execPath}' -e '${code.replaceAll("'","'\\''")}'`;
-async function finish(id){let result,all='';for(let i=0;i<100;i++){result=await call('read_process_output',{session_id:id});all+=result.output;if(!['starting','running'].includes(result.status))return {...result,all};await sleep(30);}throw new Error('Process did not finish');}
+async function finish(id){let result,all='';for(let i=0;i<100;i++){result=await call('read_process_output',{session_id:id});all+=result.output;if(!['starting','running','stopping'].includes(result.status))return {...result,all};await sleep(30);}throw new Error('Process did not finish');}
 await test('Windows PowerShell process wrapper prefers PowerShell 7 Standard argument passing and preserves source safely',()=>{const raw=`& 'C:\\Program Files\\nodejs\\node.exe' -e 'process.stdout.write("quoted");process.exit(7)'`;const script='C:\\Temp\\pc-command.ps1';const spec=buildShellSpec(raw,'pwsh','win32',script);assert.equal(spec.exe,'pwsh.exe');assert.ok(spec.args.includes('-File'));assert.ok(spec.args.includes(script));assert.doesNotMatch(spec.args.join(' '),/Invoke-Expression|-EncodedCommand/);assert.match(spec.scriptContent,/PSNativeCommandArgumentPassing='Standard'/);assert.match(spec.scriptContent,/process\.stdout\.write\("quoted"\)/);assert.match(spec.scriptContent,/exit \$pcExitCode/);assert.equal(spec.scriptPath,script);assert.equal(buildShellSpec(raw,'powershell.exe','win32',script).exe,'powershell.exe');assert.equal(resolveWindowsPowerShell('powershell',{Path:'C:\\Tools;C:\\Program Files\\PowerShell\\7'},candidate=>candidate.toLowerCase().endsWith('\\pwsh.exe')),'pwsh.exe');});
 await test('Windows explicit native call bypass preserves embedded argv quotes byte-for-byte',()=>{const raw=`& 'C:\\Program Files\\nodejs\\node.exe' -e 'process.stdout.write("first");setTimeout(()=>process.stdout.write("second\\n"),250)'`;const spec=parseWindowsDirectNativeInvocation(raw);assert.deepEqual(spec,{exe:'C:\\Program Files\\nodejs\\node.exe',args:['-e','process.stdout.write("first");setTimeout(()=>process.stdout.write("second\\n"),250)'],direct:true});assert.equal(parseWindowsDirectNativeInvocation(`& 'C:\\Program Files\\nodejs\\node.exe' -e 'x' | Out-String`),null);assert.equal(parseWindowsDirectNativeInvocation(`& "$env:ProgramFiles\\node.exe" -e 'x'`),null);assert.equal(parseWindowsDirectNativeInvocation(`Write-Output 'x'`),null);});
 await test('move onto same path never deletes source',async()=>{const p=path.join(workspace,'same.txt');await fs.writeFile(p,'safe');await call('move_file',{source:p,destination:p,overwrite:true});assert.equal(await fs.readFile(p,'utf8'),'safe');});
@@ -90,6 +90,42 @@ await test('batch reads retain exact edit hashes and reject undecodable items in
  assert.equal(await fs.readFile(fixtures.valid,'utf8'),original+'external change');
  assert.deepEqual(await fs.readFile(fixtures.invalid),malformed);
  assert.deepEqual(await fs.readFile(fixtures.binary),binary);
+});
+await test('scoped single reads withhold text and base64 when access stops during the read',async()=>{
+ const p=path.join(workspace,'scope-single.txt');await fs.writeFile(p,'synthetic read');
+ for(const encoding of ['utf8','base64']){
+  let checks=0;
+  await assert.rejects(call('read_file',{path:p,encoding},{owner:'browser:synthetic',canContinue:()=>{
+   if(++checks===2)throw new Error('Read access stopped');
+  }}),/Read access stopped/);
+  assert.equal(checks,2);
+ }
+});
+await test('a revoked scoped batch returns no partial content and does not evaluate later paths',async()=>{
+ const first=path.join(workspace,'scope-batch-first.txt');
+ const later=path.join(workspace,'scope-batch-later.txt');
+ await fs.writeFile(first,'synthetic first');await fs.writeFile(later,'synthetic later');
+ let checks=0,seenLater=0;
+ const paths=[first,later];
+ Object.defineProperty(paths,1,{get(){seenLater++;return later;}});
+ await assert.rejects(call('read_multiple_files',{paths},{owner:'browser:synthetic',canContinue:()=>{
+  if(++checks===2)throw new Error('Read access stopped');
+ }}),/Read access stopped/);
+ assert.equal(checks,2);assert.equal(seenLater,0);
+ const allowed=await call('read_multiple_files',{paths:[first,later]},{owner:'browser:synthetic',canContinue:()=>{}});
+ assert.equal(allowed.files.length,2);
+ assert.deepEqual(allowed.files.map(row=>row.content),['synthetic first','synthetic later']);
+});
+await test('scoped reads recheck authorization after the execution audit without double-counting',async()=>{
+ const p=path.join(workspace,'scope-audit.txt');await fs.writeFile(p,'synthetic late read');
+ const before=JSON.parse(await fs.readFile(state.statsPath,'utf8')).totalCalls;
+ let checks=0;
+ await assert.rejects(call('read_file',{path:p},{owner:'browser:synthetic',canContinue:()=>{
+  if(++checks===3)throw new Error('Read access stopped at delivery');
+ }}),/Read access stopped at delivery/);
+ assert.equal(checks,3);
+ const after=JSON.parse(await fs.readFile(state.statsPath,'utf8')).totalCalls;
+ assert.equal(after-before,1);
 });
 await test('empty edit match cannot corrupt file',async()=>{await assert.rejects(call('edit_block',{path:path.join(workspace,'save.txt'),old_string:'',new_string:'x'}),/cannot be empty/);});
 await test('missing required arguments rejected before mutation',async()=>{await assert.rejects(call('write_file',{path:path.join(workspace,'oops')}),/required argument/);});
