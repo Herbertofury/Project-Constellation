@@ -60,6 +60,37 @@ await test('verbatim text pages round trip exact Windows and mixed line endings'
  await call('edit_block',{path:p,old_string:first.content,new_string:'\uFEFFedited\r\nsecond \u96ea\n',expected_sha256:first.sha256});
  assert.deepEqual(await fs.readFile(p),Buffer.from('\uFEFFedited\r\nsecond \u96ea\nthird\r\n','utf8'));
 });
+await test('batch reads retain exact edit hashes and reject undecodable items individually',async()=>{
+ const fixtures={
+  valid:path.join(workspace,'batch-valid.txt'),
+  invalid:path.join(workspace,'batch-malformed.dat'),
+  binary:path.join(workspace,'batch-binary.dat'),
+  outside:path.join(root,'outside','secret.txt'),
+  second:path.join(workspace,'batch-second.txt')
+ };
+ const original='\uFEFFfirst\r\nsecond \u96ea\n';
+ await fs.writeFile(fixtures.valid,original,'utf8');
+ const malformed=Buffer.from([0x61,0xff,0x62]);
+ const binary=Buffer.from([0x61,0x00,0x62]);
+ await fs.writeFile(fixtures.invalid,malformed);
+ await fs.writeFile(fixtures.binary,binary);
+ await fs.writeFile(fixtures.second,'unrelated\r\n','utf8');
+ const {files}=await call('read_multiple_files',{paths:Object.values(fixtures)});
+ assert.deepEqual(files.map(entry=>entry.path),Object.values(fixtures));
+ assert.match(files[1].error,/not valid UTF-8/);
+ assert.match(files[2].error,/Binary or UTF-16/);
+ assert.match(files[3].error,/outside allowed/);
+ assert.ok(files.slice(1,4).every(entry=>!Object.hasOwn(entry,'content')));
+ assert.equal(files[0].content,original);
+ assert.equal(files[4].content,'unrelated\r\n');
+ assert.equal(files[0].sha256,(await call('read_file',{path:fixtures.valid})).sha256);
+ assert.equal(files[4].sha256,(await call('read_file',{path:fixtures.second})).sha256);
+ await fs.appendFile(fixtures.valid,'external change');
+ await assert.rejects(call('edit_block',{path:fixtures.valid,old_string:'first',new_string:'changed',expected_sha256:files[0].sha256}),/changed since/);
+ assert.equal(await fs.readFile(fixtures.valid,'utf8'),original+'external change');
+ assert.deepEqual(await fs.readFile(fixtures.invalid),malformed);
+ assert.deepEqual(await fs.readFile(fixtures.binary),binary);
+});
 await test('empty edit match cannot corrupt file',async()=>{await assert.rejects(call('edit_block',{path:path.join(workspace,'save.txt'),old_string:'',new_string:'x'}),/cannot be empty/);});
 await test('missing required arguments rejected before mutation',async()=>{await assert.rejects(call('write_file',{path:path.join(workspace,'oops')}),/required argument/);});
 await test('invalid search regex fails immediately',async()=>{await assert.rejects(call('start_search',{path:workspace,query:'[',regex:true}),/regular expression/i);});
