@@ -1,6 +1,6 @@
 # Project Constellation
 
-The 0.27.6 preview puts actionable requests first in the Windows taskbar. [Named browser tabs and split views](docs/BROWSER-CONTAINERS.md) retain their restart feedback. See the [preview notes](docs/v0.27.6-release-notes.md).
+The 0.27.7 Windows preview keeps the next or previous tab in the same named account visible when you close an extra tab. [Named browser tabs and split views](docs/BROWSER-CONTAINERS.md) retain their restart feedback. See the [preview notes](docs/v0.27.7-release-notes.md).
 
 The 0.27.1 source adds browser computer-session controls. [Read the preview notes](docs/v0.27.1-release-notes.md). The previous published release and its receipts are preserved below.
 

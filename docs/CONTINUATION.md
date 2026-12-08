@@ -1,8 +1,15 @@
-# Active continuation: Project Constellation 0.27.6
+# Active continuation: Project Constellation 0.27.7
 
 Review the [browser container guide](BROWSER-CONTAINERS.md) and
-[preview notes](v0.27.6-release-notes.md). Source, Windows packaging, and
+[preview notes](v0.27.7-release-notes.md). Source, Windows packaging, and
 live signed-in acceptance are distinct.
+
+## 0.27.6 verified published prerelease
+
+[Download 0.27.6](https://github.com/Herbertofury/Project-Constellation/releases/tag/v0.27.6),
+published from b0f133cd1a0c3487ab51802713bc7d8f3464ae3c by
+[run 47968620180](https://github.com/Herbertofury/Project-Constellation/actions/runs/47968620180).
+Its taskbar ordering remains unchanged by this browser update.
 
 ## 0.27.5 verified published prerelease
 
