@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.27.17 - Stop in-progress scoped reads when access ends
+
+- Single and batch reads withhold contents if the existing session is stopped before delivery. No partial batch result or additional access is granted.
+
 ## 0.27.16 - Guard batch reads and edits
 
 - Scoped batch reads keep exact UTF-8 text and SHA-256 per valid file. Binary, malformed and out-of-scope entries report individual errors rather than suppressing valid files.
