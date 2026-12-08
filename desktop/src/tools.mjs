@@ -217,6 +217,9 @@ export function createToolHandler({ config, configPath, state, onShutdown }) {
         await context.canContinue?.();
         assertMayContinue();
       }};
+      // Stop scoped reads before collecting more bytes or returning results
+      // when a chat/browser/remote caller's existing authorization changes.
+      const checkReadAccess = context.canContinue ? guardedContext.canContinue : null;
       let result;
       switch (name) {
         case 'session_history_status': result=await (await federation()).status(args);break;
@@ -280,10 +283,12 @@ export function createToolHandler({ config, configPath, state, onShutdown }) {
           break;
         }
         case 'read_file': {
+          if (checkReadAccess) await checkReadAccess();
           const p = assertAllowedPath(args.path, config);
-          const enc = args.encoding || 'utf8';
-          if (enc === 'base64') { const b = await fsp.readFile(p); result = { path:p, encoding:'base64', content:b.toString('base64'), bytes:b.length }; break; }
           const rawBytes = await fsp.readFile(p);
+          if (checkReadAccess) await checkReadAccess();
+          const enc = args.encoding || 'utf8';
+          if (enc === 'base64') { result = { path:p, encoding:'base64', content:rawBytes.toString('base64'), bytes:rawBytes.length }; break; }
           const text = decodeEditableText(rawBytes);
           const preserveLineEndings = args.preserve_line_endings === true;
           const sliced = linesSlice(text, Number(args.offset || 0), Number(args.length ?? 1000), preserveLineEndings);
@@ -291,6 +296,7 @@ export function createToolHandler({ config, configPath, state, onShutdown }) {
           break;
         }
         case 'read_multiple_files': {
+          if (checkReadAccess) await checkReadAccess();
           const files = [];
           for (const raw of args.paths || []) {
             try {
@@ -300,6 +306,8 @@ export function createToolHandler({ config, configPath, state, onShutdown }) {
               files.push({ path:p, content, sha256:sha256(bytes) });
             }
             catch(e){ files.push({ path:raw, error:String(e.message||e) }); }
+            // Revocation is a call failure, not an individual file error.
+            if (checkReadAccess) await checkReadAccess();
           }
           result = { files }; break;
         }

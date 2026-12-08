@@ -91,6 +91,31 @@ await test('batch reads retain exact edit hashes and reject undecodable items in
  assert.deepEqual(await fs.readFile(fixtures.invalid),malformed);
  assert.deepEqual(await fs.readFile(fixtures.binary),binary);
 });
+await test('scoped single reads withhold text and base64 when access stops during the read',async()=>{
+ const p=path.join(workspace,'scope-single.txt');await fs.writeFile(p,'synthetic read');
+ for(const encoding of ['utf8','base64']){
+  let checks=0;
+  await assert.rejects(call('read_file',{path:p,encoding},{owner:'browser:synthetic',canContinue:()=>{
+   if(++checks===2)throw new Error('Read access stopped');
+  }}),/Read access stopped/);
+  assert.equal(checks,2);
+ }
+});
+await test('a revoked scoped batch returns no partial content and does not evaluate later paths',async()=>{
+ const first=path.join(workspace,'scope-batch-first.txt');
+ const later=path.join(workspace,'scope-batch-later.txt');
+ await fs.writeFile(first,'synthetic first');await fs.writeFile(later,'synthetic later');
+ let checks=0,seenLater=0;
+ const paths=[first,later];
+ Object.defineProperty(paths,1,{get(){seenLater++;return later;}});
+ await assert.rejects(call('read_multiple_files',{paths},{owner:'browser:synthetic',canContinue:()=>{
+  if(++checks===2)throw new Error('Read access stopped');
+ }}),/Read access stopped/);
+ assert.equal(checks,2);assert.equal(seenLater,0);
+ const allowed=await call('read_multiple_files',{paths:[first,later]},{owner:'browser:synthetic',canContinue:()=>{}});
+ assert.equal(allowed.files.length,2);
+ assert.deepEqual(allowed.files.map(row=>row.content),['synthetic first','synthetic later']);
+});
 await test('empty edit match cannot corrupt file',async()=>{await assert.rejects(call('edit_block',{path:path.join(workspace,'save.txt'),old_string:'',new_string:'x'}),/cannot be empty/);});
 await test('missing required arguments rejected before mutation',async()=>{await assert.rejects(call('write_file',{path:path.join(workspace,'oops')}),/required argument/);});
 await test('invalid search regex fails immediately',async()=>{await assert.rejects(call('start_search',{path:workspace,query:'[',regex:true}),/regular expression/i);});
