@@ -10,6 +10,9 @@ const main = fs.readFileSync(new URL('../electron/main.cjs', import.meta.url), '
 assert.match(html, /Project Constellation/);
 assert.match(html, /id="local-mode"/);
 assert.match(html, /id="root-list"/);
+assert.match(html, /id="connection-add-coding-folder"/);
+assert.match(fs.readFileSync(new URL('../electron/chrome.js', import.meta.url), 'utf8'), /connection-add-coding-folder[\s\S]+?api\.addRoot\(\)/);
+assert.match(html, /File scope does not change Windows administrator rights/);
 assert.match(html, /id="emergency"/);
 assert.match(html, /id="activity"/);
 assert.match(html, /id="health"/);
