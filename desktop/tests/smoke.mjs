@@ -27,6 +27,7 @@ try {
   const list = await rpc('tools/list',{},sid);
   assert.ok(list.j.result.tools.some(t=>t.name==='write_file'));
   assert.ok(list.j.result.tools.some(t=>t.name==='start_process'));
+  assert.equal(list.j.result.tools.some(t=>t.name==='set_config_value'),false);
 
   const file = path.join(tmp,'hello.txt');
   const write = await rpc('tools/call',{name:'write_file',arguments:{path:file,content:'hello commander'}},sid);

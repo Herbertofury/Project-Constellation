@@ -30,9 +30,9 @@
     const full = roots.includes('*');
     $('access-badge').textContent = full ? 'Full PC' : `${roots.length} root${roots.length === 1 ? '' : 's'}`;
     $('access-badge').className = `badge ${full ? 'warn' : 'good'}`;
-    $('full-access').textContent = full ? 'Restrict' : 'Full PC';
+    $('full-access').textContent = full ? 'Use selected folders' : 'All accessible files';
     $('root-list').innerHTML = full
-      ? '<div class="small muted">All local drives and folders are available to Commander.</div>'
+      ? '<div class="small muted">Constellation can use files your Windows account can already access. Administrator rights are not granted.</div>'
       : roots.map(root => `<div class="root"><code title="${escapeHtml(root)}">${escapeHtml(root)}</code><button data-root="${escapeHtml(root)}" title="Remove">×</button></div>`).join('');
     for (const button of $('root-list').querySelectorAll('button[data-root]')) {
       button.addEventListener('click', async () => { await api.removeRoot(button.dataset.root); await refresh(); });

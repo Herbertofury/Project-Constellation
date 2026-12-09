@@ -3,7 +3,7 @@ const filename=fileURLToPath(new URL('../electron/main.cjs',import.meta.url));co
 const frame={url:'https://chatgpt.com/c/test'},shellFrame={url:new URL('../electron/shell.html',import.meta.url).href};
 const chat={mainFrame:frame,isDestroyed:()=>false,send:()=>{},getURL:()=>frame.url},shell={mainFrame:shellFrame,send:()=>{},isDestroyed:()=>false};
 let calls=0;const runtime={dir:'/fixture',configPath:'/fixture/config.json',config:{allowedRoots:['/chosen/project'],localToolMode:'auto',enableShell:true},state:{processes:new Map(),searches:new Map()},saveConfig:async()=>{},toolDefinitions:()=>[{name:'ping',inputSchema:{}},{name:'set_config_value',inputSchema:{}}],callTool:async()=>{calls++;return {pong:true};}};
-const electron={app:{setAppUserModelId:()=>{},quit:()=>{},commandLine:{appendSwitch:()=>{}},requestSingleInstanceLock:()=>true,on:()=>{},whenReady:()=>new Promise(()=>{}),isPackaged:false,hasSingleInstanceLock:()=>true},ipcMain:{handle:(name,fn)=>handlers.set(name,fn)}};
+const electron={dialog:{showOpenDialog:async()=>({canceled:true})},app:{setAppUserModelId:()=>{},quit:()=>{},commandLine:{appendSwitch:()=>{}},requestSingleInstanceLock:()=>true,on:()=>{},whenReady:()=>new Promise(()=>{}),isPackaged:false,hasSingleInstanceLock:()=>true},ipcMain:{handle:(name,fn)=>handlers.set(name,fn)}};
 const context=vm.createContext({require:name=>name==='electron'?electron:nativeRequire(name),process,console,Buffer,URL,__dirname:path.dirname(filename),setTimeout,clearTimeout});
 vm.runInContext(fs.readFileSync(filename,'utf8')+'\nglobalThis.initialize=(r,w,c)=>{runtime=r;win=w;chatView=c;installIpc();installShellIpc();};globalThis.testChatCall=executeChatCall;globalThis.testBrowserViews=browserViews;',context,{filename});
 context.initialize(runtime,{webContents:shell,isDestroyed:()=>false},{webContents:chat});
@@ -65,6 +65,22 @@ await test('main IPC and sandboxed chat context report the packaged release vers
 await test('production main ledger suppresses concurrent identical execution',async()=>{const bootstrap=await handlers.get('cc:bootstrap')({sender:chat,senderFrame:frame},{chatId:'test'});const call={id:'main-fixture',nonce:bootstrap.nonce,tool:'ping',args:{}};const before=calls;await Promise.all(Array.from({length:10},()=>context.testChatCall('test',call)));assert.equal(calls-before,1);});
 await test('Off is enforced in main, not only renderer',async()=>{runtime.config.localToolMode='off';await assert.rejects(context.testChatCall('test',{id:'off',tool:'ping'}),/Off/);runtime.config.localToolMode='auto';});
 await test('removing final selected root leaves no roots',async()=>{const response=await handlers.get('cc-shell:remove-root')({sender:shell,senderFrame:shellFrame},{root:'/chosen/project'});assert.equal(response.allowedRoots.length,0);});
+await test('choosing a coding folder grants only the approved native picker result',async()=>{
+ const event={sender:shell,senderFrame:shellFrame},choose=handlers.get('cc-shell:add-root');
+ const previous=runtime.config.allowedRoots;
+ const chosen=path.join(process.cwd(),'coding-fixture');
+ let answer={canceled:true,filePaths:[]};
+ const originalDialog=electron.dialog.showOpenDialog;electron.dialog.showOpenDialog=async()=>answer;
+ runtime.config.allowedRoots=[];
+ try{
+   await assert.rejects(choose({sender:chat,senderFrame:frame}),/Untrusted/);
+   assert.equal((await choose(event)).canceled,true);
+   assert.equal(runtime.config.allowedRoots.length,0);
+   answer={canceled:false,filePaths:[chosen]};
+   assert.equal((await choose(event)).root,chosen);
+   assert.deepEqual([...runtime.config.allowedRoots],[chosen]);
+ }finally{electron.dialog.showOpenDialog=originalDialog;runtime.config.allowedRoots=previous;}
+});
 await test('Full PC switch restores prior chosen roots',async()=>{runtime.config.allowedRoots=['/chosen/only'];const event={sender:shell,senderFrame:shellFrame};await handlers.get('cc-shell:set-full-access')(event,{enabled:true});assert.equal(runtime.config.allowedRoots[0],'*');await handlers.get('cc-shell:set-full-access')(event,{enabled:false});assert.equal(runtime.config.allowedRoots[0],'/chosen/only');});
 await test('shell preferences enforce validation and never grant permission',async()=>{
  const event={sender:shell,senderFrame:shellFrame};

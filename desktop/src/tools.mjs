@@ -270,6 +270,7 @@ export function createToolHandler({ config, configPath, state, onShutdown }) {
         case 'get_computer_link_session_status': result = await getComputerLinkMcpStatus(); break;
         case 'get_config': result = redactConfig(config); break;
         case 'set_config_value': {
+          if(context.owner!=='shell')throw new Error('Change computer permissions in Constellation on the host computer.');
           const allowed = new Set(['allowedRoots','blockedCommands','enableShell','enableGuiAutomation','localToolMode','telemetryEnabled','defaultShell','deviceName','searchIgnore']);
           if (!allowed.has(args.key)) throw new Error(`Unsupported configuration key: ${args.key}`);
           const value=args.value;

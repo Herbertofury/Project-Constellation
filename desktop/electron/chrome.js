@@ -33,6 +33,19 @@
   $('return-chat').onclick=()=>navigate('chat');
   $('connection-open-chat').onclick=()=>navigate('chat');
   $('connection-test').onclick=async()=>{try{await navigate('chat');await api.testConnection();}catch(e){toast(e.message,true);}};
+  $('connection-add-coding-folder').onclick=async()=>{
+    const button=$('connection-add-coding-folder'),status=$('connection-coding-folder-status');
+    if(button.disabled)return;
+    button.disabled=true;status.textContent='Choose the folder you want to share with Constellation.';
+    try{
+      const result=await api.addRoot();
+      if(result?.canceled){status.textContent='No folder added.';return;}
+      if(!result?.ok||!result.root)throw new Error('The folder was not approved.');
+      status.textContent='Coding folder added: '+result.root;
+      await refresh();
+    }catch(error){status.textContent=String(error?.message||error);}
+    finally{button.disabled=false;}
+  };
   $('connection-access').onclick=async()=>{if(innerWidth<=1050)return navigate('access');await api.setSidebarCollapsed(false);await refresh();};
   $('chat-back').onclick=()=>api.chatBack?.().catch(e=>toast(e.message,true));
   $('status-downloads').onclick=()=>navigate('activity');

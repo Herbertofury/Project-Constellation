@@ -36,7 +36,7 @@ test('actual MCP cannot enable indexing, configure peers, clear an index, or imp
   ];
   for(const[name,args]of actions){const result=await call(name,args);assert.equal(result.isError,true,name);assert.match(result.content[0].text,/host computer|on the host|settings/);}
   for(const key of['sessionHistory','sessionHistoryPeers']){
-    const result=await call('set_config_value',{key,value:key==='sessionHistory'?{enabled:true}:[]});assert.equal(result.isError,true);assert.match(result.content[0].text,/Unsupported configuration key/);
+    const result=await call('set_config_value',{key,value:key==='sessionHistory'?{enabled:true}:[]});assert.equal(result.isError,true);assert.match(result.content[0].text,/host computer/);
   }
   for(const[name,args]of actions){const result=await call('run_task',{steps:[{tool:name,args}]});assert.equal(result.isError,true);assert.match(result.content[0].text,/administrative/);}
   assert.equal(runtime.config.sessionHistory.enabled,false);assert.deepEqual(runtime.config.sessionHistoryPeers,[]);

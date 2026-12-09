@@ -75,7 +75,7 @@ export async function createCommanderServer(overrides={}) {
         return send(res,200,rpcResult(id,{protocolVersion:negotiated,capabilities:{tools:{listChanged:false}},serverInfo:{name:'constellation-commander',title:APP_NAME,version:VERSION},instructions:'Local-computer MCP commander. No vendor tool-call quota. Use file/process tools only for the user requested task.'}),{'Mcp-Session-Id':sid,'MCP-Protocol-Version':negotiated});
       }
       if(method==='ping') return send(res,200,rpcResult(id,{}));
-      if(method==='tools/list') return send(res,200,rpcResult(id,{resultType:'complete',tools:toolDefinitions(),ttlMs:300000,cacheScope:'server'}));
+      if(method==='tools/list') return send(res,200,rpcResult(id,{resultType:'complete',tools:toolDefinitions().filter(tool=>tool.name!=='set_config_value'),ttlMs:300000,cacheScope:'server'}));
       if(method==='tools/call'){
         const name=msg.params?.name; if(typeof name!=='string') return send(res,400,rpcError(id,-32602,'Invalid params: missing tool name'));
         try {
