@@ -33,7 +33,7 @@ export async function safeMove(source,destination,overwrite=false) {
   const b=process.platform==='win32'?destination.toLowerCase():destination;
   if(a===b){await fs.stat(source);return {source,destination,unchanged:true};}
   const relative=path.relative(source,destination);
-  if(relative && !relative.startsWith('..') && !path.isAbsolute(relative) && (await fs.stat(source)).isDirectory()) throw new Error('Cannot move a directory into itself.');
+  if(relative && relative!=='..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative) && (await fs.stat(source)).isDirectory()) throw new Error('Cannot move a directory into itself.');
   return serialFile(destination,async()=>{
     const sourceStat=await fs.stat(source);
     const destinationStat=await fs.stat(destination).catch(e=>{if(e.code==='ENOENT')return null;throw e;});
