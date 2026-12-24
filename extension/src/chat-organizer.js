@@ -413,12 +413,13 @@
   }
 
   function projectChoiceMarkup(context, currentId) {
+    const escapeMarkup = (value) => String(value ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
     const projects = context.projects || [];
-    const options = [`<option value="">No Constellation project</option>`, ...projects.map((project) => `<option value="${String(project.id).replace(/&/g,'&amp;').replace(/"/g,'&quot;')}"${project.id === currentId ? ' selected' : ''}>${String(project.name || 'Untitled project').replace(/&/g,'&amp;').replace(/</g,'&lt;')}</option>`)].join('');
+    const options = [`<option value="">No Constellation project</option>`, ...projects.map((project) => `<option value="${escapeMarkup(project.id)}"${project.id === currentId ? ' selected' : ''}>${escapeMarkup(project.name || 'Untitled project')}</option>`)].join('');
     const suggestions = (context.suggestions || []).slice(0,5).map((candidate) => {
       const project = candidate.project || {};
       const identity = projectIdentity.identity(project);
-      return `<button type="button" class="pc-project-suggestion" data-assign-project="${String(project.id || '').replace(/"/g,'&quot;')}" data-fingerprint="${String(candidate.fingerprint || '').replace(/"/g,'&quot;')}" style="--pc-project-color:${identity.color}"><span class="pc-suggestion-icon">${projectIdentity.iconMarkup(identity.icon) || String(identity.icon || '')}</span><span><strong>${String(project.name || 'Project').replace(/&/g,'&amp;').replace(/</g,'&lt;')}</strong><small>${Math.round(Number(candidate.score || 0) * 100)}% match${candidate.reason ? ` - ${String(candidate.reason).replace(/&/g,'&amp;').replace(/</g,'&lt;')}` : ''}</small></span></button>`;
+      return `<button type="button" class="pc-project-suggestion" data-assign-project="${escapeMarkup(project.id)}" data-fingerprint="${escapeMarkup(candidate.fingerprint)}" style="--pc-project-color:${identity.color}"><span class="pc-suggestion-icon">${projectIdentity.iconMarkup(identity.icon) || escapeMarkup(identity.icon)}</span><span><strong>${escapeMarkup(project.name || 'Project')}</strong><small>${Math.round(Number(candidate.score || 0) * 100)}% match${candidate.reason ? ` - ${escapeMarkup(candidate.reason)}` : ''}</small></span></button>`;
     }).join('');
     return { options, suggestions };
   }
