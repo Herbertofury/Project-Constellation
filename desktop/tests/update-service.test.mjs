@@ -6,7 +6,7 @@ import crypto from 'node:crypto';
 import {test} from 'node:test';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-import {createUpdateService,compareVersions,isNewer,parseSha256Sums} from '../src/update-service.mjs';
+import {createUpdateService,parseVersion,compareVersions,isNewer,parseSha256Sums} from '../src/update-service.mjs';
 
 assert.equal(compareVersions('0.20.0','0.19.1'),1);
 assert.equal(compareVersions('0.20.0-alpha.1','0.20.0'),-1);
@@ -256,4 +256,53 @@ await test('interrupted retirement with an intact marker retries only known rema
   await assert.rejects(fs.stat(path.dirname(second.staged.file)),{code:'ENOENT'});
   assert.deepEqual(await downloadFolders(restored),[path.basename(path.dirname(third.staged.file))]);
   assert.equal(third.cleanupWarning,'');
+});
+
+await test('SemVer 2.0 precedence ignores builds and compares identifiers exactly',()=>{
+  const ascending=['1.0.0-alpha','1.0.0-alpha.1','1.0.0-alpha.beta','1.0.0-beta','1.0.0-beta.2','1.0.0-beta.11','1.0.0-rc.1','1.0.0'];
+  for(let i=0;i<ascending.length;i++)for(let j=0;j<ascending.length;j++){
+    assert.equal(compareVersions(ascending[i],ascending[j]),Math.sign(i-j));
+  }
+  for(const [less,greater] of [
+    ['1.0.0-9','1.0.0-0a'],['1.0.0-Z','1.0.0-a'],['1.0.0-a10','1.0.0-a2'],
+    ['1.0.0-1.2','1.0.0-1.2.0'],['1.0.0-9007199254740992','1.0.0-9007199254740993'],
+    ['9007199254740992.0.0','9007199254740993.0.0'],['1.0.0-rc.1+build.1','1.0.0+build.2'],
+  ]){
+    assert.equal(compareVersions(less,greater),-1,less+' < '+greater);
+    assert.equal(compareVersions(greater,less),1,greater+' > '+less);
+  }
+  for(const [a,b] of [['1.0.0+build.1','1.0.0+build.2'],['1.0.0+build','1.0.0'],['1.0.0-rc.1+001','1.0.0-rc.1+002'],[' V0.27.18 ','0.27.18']]){
+    assert.equal(compareVersions(a,b),0);
+    assert.equal(isNewer(a,b),false);
+  }
+  assert.deepEqual(parseVersion(' V0.27.18 '),{major:0,minor:27,patch:18,pre:''});
+  assert.deepEqual(parseVersion('1.0.0-rc.1+001'),{major:1,minor:0,patch:0,pre:'rc.1'});
+  for(const invalid of ['01.0.0','1.00.0','1.0.00','1.0.1-01','1.0.1-a..b','1.0.1-a.','1.0.1+','1.0.1+build..2','1.0.1-','1.0.1-réc']){
+    assert.equal(parseVersion(invalid),null,invalid);
+    assert.equal(isNewer('1.0.0',invalid),false,invalid);
+  }
+});
+await test('existing released numeric tags retain chronological precedence',()=>{
+  const tags=['v0.14.11','v0.14.12','v0.15.0','v0.16.0','v0.16.1','v0.20.0','v0.22.0','v0.23.0','v0.24.0','v0.25.0','v0.26.0',...Array.from({length:19},(_,i)=>'v0.27.'+i)];
+  for(let i=1;i<tags.length;i++)assert.equal(compareVersions(tags[i],tags[i-1]),1,tags[i]);
+});
+await test('synthetic latest release check never offers older or equal precedence',async t=>{
+  for(const [current,tag,expected] of [
+    ['1.0.0+ci.1','v1.0.0','current'],
+    ['1.0.0-rc.1+old','v1.0.0-rc.1+new','current'],
+    ['1.0.0-a2','v1.0.0-a10','current'],
+    ['1.0.0-9','v1.0.0-0a','available'],
+    ['1.0.0-rc.1','v1.0.0-rc.2+ci.1','available'],
+    ['1.0.0','v1.0.1-01','current'],
+    ['0.27.17','v0.27.18','available'],
+  ]){
+    const stateDir=await fs.mkdtemp(path.join(os.tmpdir(),'pc-update-version-'));
+    t.after(()=>fs.rm(stateDir,{recursive:true,force:true}));
+    const service=createUpdateService({currentVersion:current,stateDir,fetchImpl:async()=>new Response(JSON.stringify({...release,tag_name:tag}),{status:200})});
+    await service.load();
+    const checked=await service.check();
+    assert.equal(checked.phase,expected,current+' -> '+tag);
+    assert.equal(checked.availableVersion,expected==='available'?tag.slice(1):'');
+    assert.equal(Boolean(checked.portable),expected==='available');
+  }
 });
