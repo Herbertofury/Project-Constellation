@@ -2,12 +2,16 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import {Readable,Transform} from 'node:stream';
+import {pipeline} from 'node:stream/promises';
 
 export const UPDATE_SCHEMA = 'project-constellation-update-v1';
 export const DEFAULT_REPO = 'Herbertofury/Project-Constellation';
 const DOWNLOAD_OWNER_SCHEMA='project-constellation-owned-download-v1';
 const DOWNLOAD_OWNER_FILE='.constellation-download-owner.json';
 const MAX_RETIRED_DOWNLOADS=8;
+// GitHub release assets are required to be smaller than 2 GiB.
+const MAX_GITHUB_ASSET_BYTES=2*1024*1024*1024;
 
 function parseVersionParts(input=''){
   const match=String(input).trim().replace(/^v/i,'').match(/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$/);
@@ -57,6 +61,20 @@ export function parseSha256Sums(text=''){
 }
 export async function sha256File(file){
   return await new Promise((resolve,reject)=>{const h=crypto.createHash('sha256');const stream=fs.createReadStream(file);stream.on('data',d=>h.update(d));stream.on('end',()=>resolve(h.digest('hex')));stream.on('error',reject);});
+}
+async function writeBoundedArchive(response,file,expectedSize){
+  if(!response.body)throw new Error('Update archive response has no body.');
+  let size=0;
+  const measure=new Transform({transform(chunk,encoding,done){
+    if(size+chunk.byteLength>expectedSize){
+      done(new Error('Update archive exceeds declared release size.'));return;
+    }
+    size+=chunk.byteLength;done(null,chunk);
+  }});
+  // Backpressure bounds buffering to stream chunks, not the full archive.
+  // pipeline destroys/cancels the source and closes the writer on error.
+  await pipeline(Readable.fromWeb(response.body),measure,fs.createWriteStream(file,{flags:'wx',mode:0o600}));
+  if(size!==expectedSize)throw new Error('Update archive does not match declared release size.');
 }
 async function writeJsonAtomic(file,value){await fsp.mkdir(path.dirname(file),{recursive:true});const tmp=`${file}.${process.pid}.${crypto.randomBytes(4).toString('hex')}.tmp`;await fsp.writeFile(tmp,JSON.stringify(value,null,2));await fsp.rename(tmp,file);}
 async function fetchChecked(fetchImpl,url,options={}){const r=await fetchImpl(url,options);if(!r?.ok)throw new Error(`Update request failed (${r?.status||'network'}): ${url}`);return r;}
@@ -161,10 +179,14 @@ export function createUpdateService({currentVersion,stateDir,repo=DEFAULT_REPO,f
     const previousOwner=state.ownedDownload??null;
     const prior=[...pending,...(previousOwner?[previousOwner]:[])];
     await save({phase:'downloading',staged:null,error:''});
-    let downloadDir,committed;
+    let downloadDir,committed,assetResp;
+    const controller=new AbortController();
     try{
       const name=safeAssetName(portable.name),sumName=safeAssetName(sums.name);
-      const [assetResp,sumsResp]=await Promise.all([fetchChecked(fetchImpl,portable.url),fetchChecked(fetchImpl,sums.url)]);
+      if(!Number.isSafeInteger(portable.size)||portable.size<=0||portable.size>=MAX_GITHUB_ASSET_BYTES)
+        throw new Error('Update archive has invalid declared release size.');
+      let sumsResp;
+      [assetResp,sumsResp]=await Promise.all([fetchChecked(fetchImpl,portable.url,{signal:controller.signal}),fetchChecked(fetchImpl,sums.url,{signal:controller.signal})]);
       let sumsText,expected;
       try{
         sumsText=await sumsResp.text();expected=parseSha256Sums(sumsText).get(name);
@@ -178,10 +200,14 @@ export function createUpdateService({currentVersion,stateDir,repo=DEFAULT_REPO,f
       }
       downloadDir=await fsp.mkdtemp(path.join(dir,'download-'));
       const target=path.join(downloadDir,name),sumsPath=path.join(downloadDir,sumName);
-      await fsp.writeFile(target,Buffer.from(await assetResp.arrayBuffer()),{flag:'wx',mode:0o600});
+      await writeBoundedArchive(assetResp,target,portable.size);
       await fsp.writeFile(sumsPath,sumsText,{flag:'wx',mode:0o600});
+      const size=(await fsp.stat(target)).size;
+      if(size!==portable.size)throw new Error('Update archive does not match declared release size.');
+      // Retain the prior on-disk SHA-256 readback, not just network-byte hash.
       const actual=await sha256File(target);if(actual!==expected)throw new Error(`Update SHA-256 mismatch: expected ${expected}, got ${actual}.`);
-      const size=(await fsp.stat(target)).size,owner=ownedReceipt(downloadDir,name,sumName,size,actual,sumsText);
+      if((await fsp.stat(target)).size!==size)throw new Error('Update archive size changed during verification.');
+      const owner=ownedReceipt(downloadDir,name,sumName,size,actual,sumsText);
       await fsp.writeFile(path.join(downloadDir,DOWNLOAD_OWNER_FILE),JSON.stringify(owner),{flag:'wx',mode:0o600});
       // Persist the new verified receipt and the bounded pending retirement
       // together before removing previous bytes. The owner survives a failed
@@ -189,6 +215,8 @@ export function createUpdateService({currentVersion,stateDir,repo=DEFAULT_REPO,f
       committed=await save({phase:'staged',staged:{version:availableVersion,file:target,sha256:actual,size,verifiedAt:Date.now()},
         ownedDownload:owner,retiredOwnedDownloads:prior,cleanupWarning:'',error:''});
     }catch(error){
+      controller.abort();
+      try{await assetResp?.body?.cancel();}catch{}
       let cleanupWarning='';
       if(downloadDir)try{await fsp.rm(downloadDir,{recursive:true,force:true});}catch{cleanupWarning='; failed to remove interrupted staging directory.';}
       await save({phase:'error',staged:null,ownedDownload:previousOwner,retiredOwnedDownloads:pending,error:String(error?.message||error)+cleanupWarning});throw error;
