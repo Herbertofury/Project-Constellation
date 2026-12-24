@@ -985,12 +985,12 @@ function installShellIpc() {
   ipcMain.handle('cc-shell:update-install', async event => {
     requireTrusted(event);
     if(process.platform!=='win32'||!app.isPackaged)throw new Error('Install is available from the packaged Windows build.');
-    const state=await updateService.markInstalling();
     const script=path.join(process.resourcesPath,'app.asar.unpacked','scripts','apply-update.ps1');
     if(!fs.existsSync(script))throw new Error('Packaged updater script is missing.');
+    const state=await updateService.markInstalling();
     const {spawn}=require('node:child_process');
     const installDir=path.dirname(process.execPath); const exeName=path.basename(process.execPath);
-    const child=spawn('powershell.exe',['-NoProfile','-ExecutionPolicy','Bypass','-File',script,'-Archive',state.staged.file,'-InstallDir',installDir,'-StateDir',runtime.dir,'-Version',state.staged.version,'-ExecutableName',exeName,'-WaitPid',String(process.pid)],{detached:true,stdio:'ignore',windowsHide:true});
+    const child=spawn('powershell.exe',['-NoProfile','-ExecutionPolicy','Bypass','-File',script,'-Archive',state.staged.file,'-ExpectedSha256',state.staged.sha256,'-ExpectedSize',String(state.staged.size),'-InstallDir',installDir,'-StateDir',runtime.dir,'-Version',state.staged.version,'-ExecutableName',exeName,'-WaitPid',String(process.pid)],{detached:true,stdio:'ignore',windowsHide:true});
     child.unref(); emitShell('update-state',{...state,phase:'installing'}); setTimeout(()=>app.quit(),300); return {ok:true,update:state};
   });
   ipcMain.handle('cc-shell:update-rollback', async event => {
