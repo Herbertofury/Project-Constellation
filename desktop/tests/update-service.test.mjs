@@ -327,15 +327,18 @@ await test('ambiguous replacement manifest refuses before archive reads and pres
   const name=release.assets[0].name;
   const fake=async url=>{
     if(replacement!==null&&String(url).endsWith('sums.txt'))return new Response(replacement);
-    const response=await fetchImpl(url);
     if(String(url).endsWith('app.zip')){
-      const original=response.arrayBuffer.bind(response);
-      response.arrayBuffer=()=>{assetReads++;return original();};
+      // Count actual source pulls (rather than arrayBuffer calls), so a
+      // manifest-refusal proof remains meaningful for a streaming updater.
+      return new Response(new ReadableStream({
+        pull(controller){assetReads++;controller.enqueue(payload);controller.close();}
+      },{highWaterMark:0}));
     }
-    return response;
+    return fetchImpl(url);
   };
   const {service,staged}=await stagedFixture(t,{fetch:fake});
   const initialReads=assetReads,oldDir=path.dirname(staged.staged.file);
+  assert.ok(initialReads>0,'the positive stage must consume the source');
   for(const [description,manifest,expected] of [
     ['conflicting repeated same leaf','f'.repeat(64)+'  '+name+'\n'+hash+'  '+name+'\n',/duplicate asset names/],
     ['other case leaf','f'.repeat(64)+'  '+name.toUpperCase()+'\n'+hash+'  '+name+'\n',/duplicate asset names/],
@@ -363,4 +366,103 @@ await test('ambiguous replacement manifest refuses before archive reads and pres
   assert.deepEqual(await fs.readFile(corrected.staged.file),payload);
   assert.deepEqual(await downloadFolders(service),[path.basename(path.dirname(corrected.staged.file))]);
   await assert.rejects(fs.stat(oldDir),{code:'ENOENT'});
+});
+
+await test('archive stage streams exact chunks without materializing the response body',async t=>{
+  let pulls=0;
+  const fetch=async url=>{
+    if(!String(url).endsWith('app.zip'))return fetchImpl(url);
+    const parts=[payload.subarray(0,3),payload.subarray(3,7),payload.subarray(7)];
+    const response=new Response(new ReadableStream({
+      pull(controller){
+        pulls++;
+        if(parts.length)controller.enqueue(parts.shift());else controller.close();
+      }
+    },{highWaterMark:0}));
+    response.arrayBuffer=()=>{throw new Error('Whole archive allocation is forbidden in this fixture');};
+    return response;
+  };
+  const {service,staged}=await stagedFixture(t,{fetch});
+  assert.ok(pulls>=3);
+  assert.equal(staged.staged.size,payload.length);
+  assert.equal(staged.staged.sha256,hash);
+  assert.deepEqual(await fs.readFile(staged.staged.file),payload);
+  assert.equal(service.snapshot().phase,'staged');
+});
+
+await test('wrong declared sizes fail despite matching publisher hashes and retain prior stage',async t=>{
+  let replacement=null;
+  const name=release.assets[0].name;
+  const fake=async url=>{
+    if(replacement!==null&&String(url).endsWith('app.zip'))return new Response(replacement);
+    if(replacement!==null&&String(url).endsWith('sums.txt')){
+      return new Response(crypto.createHash('sha256').update(replacement).digest('hex')+'  '+name+'\n');
+    }
+    return fetchImpl(url);
+  };
+  const {service,staged}=await stagedFixture(t,{fetch:fake});
+  const oldDir=path.dirname(staged.staged.file);
+  for(const [label,bytes,expected] of [
+    ['short but hash-matching',payload.subarray(0,payload.length-1),/does not match declared release size/],
+    ['over but hash-matching',Buffer.concat([payload,Buffer.from([7])]),/exceeds declared release size/],
+  ]){
+    await t.test(label,async()=>{
+      replacement=bytes;await service.check();await assert.rejects(service.stage(),expected);
+      assert.equal(service.snapshot().phase,'error');assert.equal(service.snapshot().staged,null);
+      assert.deepEqual(service.snapshot().ownedDownload,staged.ownedDownload);
+      assert.deepEqual(await fs.readFile(staged.staged.file),payload);
+      assert.deepEqual(await downloadFolders(service),[path.basename(oldDir)]);
+      await assert.rejects(service.markInstalling(),/No verified staged update/);
+    });
+  }
+  replacement=null;await service.check();const corrected=await service.stage();
+  assert.equal(corrected.staged.size,payload.length);
+  assert.deepEqual(await fs.readFile(corrected.staged.file),payload);
+  await assert.rejects(fs.stat(oldDir),{code:'ENOENT'});
+});
+
+await test('oversized response cancels an open source and never writes an excess chunk',{timeout:5000},async t=>{
+  let replacement=false,cancelled=false,releasePull;
+  const fake=async url=>{
+    if(!replacement||!String(url).endsWith('app.zip'))return fetchImpl(url);
+    let sent=false;
+    const response=new Response(new ReadableStream({
+      pull(controller){
+        if(sent)return new Promise(resolve=>{releasePull=resolve;});
+        sent=true;controller.enqueue(Buffer.concat([payload,Buffer.from([1])]));
+      },
+      cancel(){cancelled=true;releasePull?.();}
+    },{highWaterMark:0}));
+    // The baseline whole-body read must fail immediately, not hang on the
+    // intentionally open synthetic source. Streaming must cancel it instead.
+    response.arrayBuffer=()=>{throw new Error('Whole archive allocation is forbidden in this fixture');};
+    return response;
+  };
+  const {service,staged}=await stagedFixture(t,{fetch:fake});
+  replacement=true;await assert.rejects(service.stage(),/exceeds declared release size/);
+  assert.equal(cancelled,true);assert.deepEqual(await fs.readFile(staged.staged.file),payload);
+  assert.deepEqual(await downloadFolders(service),[path.basename(path.dirname(staged.staged.file))]);
+  assert.equal(service.snapshot().staged,null);
+});
+
+await test('invalid or impossible release sizes are refused before archive requests',async t=>{
+  for(const size of [0,-1,1.5,2*1024*1024*1024]){
+    const stateDir=await fs.mkdtemp(path.join(os.tmpdir(),'pc-update-size-'));
+    t.after(()=>fs.rm(stateDir,{recursive:true,force:true}));
+    let assetRequests=0;
+    const fake=async url=>{
+      if(String(url).includes('/releases/latest')){
+        return new Response(JSON.stringify({...release,assets:[{...release.assets[0],size},release.assets[1]]}));
+      }
+      if(String(url).endsWith('app.zip'))assetRequests++;
+      return fetchImpl(url);
+    };
+    const service=createUpdateService({currentVersion:'0.19.1',stateDir,fetchImpl:fake});
+    await service.load();await service.check();
+    await t.test(String(size),async()=>{
+      await assert.rejects(service.stage(),/invalid declared release size/);
+      assert.equal(assetRequests,0);
+      assert.deepEqual(await downloadFolders(service),[]);
+    });
+  }
 });
