@@ -148,3 +148,112 @@ await test('native helper refuses altered bytes before any install and extracts 
   assert.deepEqual(await fs.readFile(archive),bytes);
   console.log('native updater hash/size refusal and verified-stream extraction: PASS (no installation)');
 });
+
+async function downloadFolders(service){
+  return (await fs.readdir(service.paths().dir)).filter(name=>name.startsWith('download-')).sort();
+}
+
+await test('two successful stages retire only prior owned files after committing the new receipt',async t=>{
+  const {service,staged}=await stagedFixture(t);
+  const oldDir=path.dirname(staged.staged.file),originalUnlink=fs.unlink;
+  let observedCommit=false;
+  fs.unlink=async file=>{
+    if(path.dirname(file)===oldDir){
+      const committed=JSON.parse(await fs.readFile(service.paths().statePath,'utf8'));
+      assert.equal(committed.phase,'staged');
+      assert.notEqual(committed.staged.file,staged.staged.file);
+      assert.deepEqual(await fs.readFile(committed.staged.file),payload);
+      observedCommit=true;
+    }
+    return originalUnlink(file);
+  };
+  let second;
+  try{second=await service.stage();}finally{fs.unlink=originalUnlink;}
+  assert.equal(observedCommit,true);
+  assert.notEqual(second.staged.file,staged.staged.file);
+  await assert.rejects(fs.stat(oldDir),{code:'ENOENT'});
+  assert.deepEqual(await downloadFolders(service),[path.basename(path.dirname(second.staged.file))]);
+  assert.equal(second.cleanupWarning,'');
+  assert.deepEqual(second.retiredOwnedDownloads,[]);
+});
+
+await test('repeated replacement failures preserve the verified prior bytes; restart and success retire them',async t=>{
+  let replacement=false;
+  const fetch=async url=>replacement&&String(url).endsWith('app.zip')?new Response(changedPayload):fetchImpl(url);
+  const {service,staged,make}=await stagedFixture(t,{fetch});
+  const oldDir=path.dirname(staged.staged.file);
+  replacement=true;
+  for(let i=0;i<2;i++){
+    await assert.rejects(service.stage(),/SHA-256 mismatch/);
+    assert.equal(service.snapshot().staged,null);
+    assert.deepEqual(service.snapshot().ownedDownload,staged.ownedDownload);
+    assert.deepEqual(await fs.readFile(staged.staged.file),payload);
+    assert.deepEqual(await downloadFolders(service),[path.basename(oldDir)]);
+  }
+  replacement=false;
+  const restored=make();await restored.load();await restored.check();
+  const second=await restored.stage();
+  await assert.rejects(fs.stat(oldDir),{code:'ENOENT'});
+  assert.deepEqual(await downloadFolders(restored),[path.basename(path.dirname(second.staged.file))]);
+  assert.deepEqual(await fs.readFile(second.staged.file),payload);
+  assert.equal(second.cleanupWarning,'');
+});
+
+await test('restart preserves unrelated and unmarked loaded paths and legacy direct-path files',async t=>{
+  const {service,staged,make}=await stagedFixture(t);
+  const oldDir=path.dirname(staged.staged.file),updates=service.paths().dir;
+  const unknown=path.join(updates,'download-AbCdEf'),unrelated=path.join(updates,'download-XyZaBc');
+  await fs.mkdir(unknown);await fs.mkdir(unrelated);
+  const unknownAsset=path.join(unknown,path.basename(staged.staged.file)),sentinel=path.join(unrelated,'user.txt');
+  await fs.writeFile(unknownAsset,payload);await fs.writeFile(sentinel,'not our stage');
+  const legacy=path.join(updates,path.basename(staged.staged.file));await fs.writeFile(legacy,payload);
+  // Even if a loaded receipt points at a plausible directory with the exact
+  // archive bytes, absence of our independent marker forbids its retirement.
+  await fs.writeFile(service.paths().statePath,JSON.stringify({...staged,
+    retiredOwnedDownloads:[{...staged.ownedDownload,directory:path.basename(unknown)}]}));
+  const restored=make();await restored.load();await restored.check();const second=await restored.stage();
+  await assert.rejects(fs.stat(oldDir),{code:'ENOENT'});
+  assert.deepEqual(await fs.readFile(unknownAsset),payload);
+  assert.equal(await fs.readFile(sentinel,'utf8'),'not our stage');
+  assert.deepEqual(await fs.readFile(legacy),payload);
+  assert.match(second.cleanupWarning,/preserved/);
+  assert.equal(await fs.readFile(second.staged.file).then(bytes=>bytes.equals(payload)),true);
+});
+
+await test('an owned directory with unexpected or modified bytes is preserved rather than swept',async t=>{
+  const {service,staged}=await stagedFixture(t);
+  const oldDir=path.dirname(staged.staged.file),extra=path.join(oldDir,'user-added.txt');
+  await fs.writeFile(extra,'keep this file');
+  const second=await service.stage();
+  assert.equal(await fs.readFile(extra,'utf8'),'keep this file');
+  assert.deepEqual(await fs.readFile(staged.staged.file),payload);
+  assert.match(second.cleanupWarning,/unexpected entries/);
+  const secondDir=path.dirname(second.staged.file);
+  await fs.writeFile(second.staged.file,changedPayload);
+  const third=await service.stage();
+  assert.deepEqual(await fs.readFile(second.staged.file),changedPayload);
+  assert.match(third.cleanupWarning,/bytes changed/);
+  assert.notEqual(path.dirname(third.staged.file),secondDir);
+});
+
+await test('interrupted retirement with an intact marker retries only known remaining files after restart',async t=>{
+  const {service,staged,make}=await stagedFixture(t);
+  const oldDir=path.dirname(staged.staged.file),oldSums=path.join(oldDir,release.assets[1].name);
+  const originalUnlink=fs.unlink;
+  fs.unlink=async file=>{
+    if(file===oldSums)throw new Error('synthetic transient lock');
+    return originalUnlink(file);
+  };
+  let second;
+  try{second=await service.stage();}finally{fs.unlink=originalUnlink;}
+  await assert.rejects(fs.stat(staged.staged.file),{code:'ENOENT'});
+  assert.ok((await fs.stat(oldSums)).isFile());
+  assert.equal(second.phase,'staged');
+  assert.equal(second.retiredOwnedDownloads.length,1);
+  assert.match(second.cleanupWarning,/remaining files preserved/);
+  const restored=make();await restored.load();const third=await restored.stage();
+  await assert.rejects(fs.stat(oldDir),{code:'ENOENT'});
+  await assert.rejects(fs.stat(path.dirname(second.staged.file)),{code:'ENOENT'});
+  assert.deepEqual(await downloadFolders(restored),[path.basename(path.dirname(third.staged.file))]);
+  assert.equal(third.cleanupWarning,'');
+});

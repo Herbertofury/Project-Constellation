@@ -5,6 +5,9 @@ import crypto from 'node:crypto';
 
 export const UPDATE_SCHEMA = 'project-constellation-update-v1';
 export const DEFAULT_REPO = 'Herbertofury/Project-Constellation';
+const DOWNLOAD_OWNER_SCHEMA='project-constellation-owned-download-v1';
+const DOWNLOAD_OWNER_FILE='.constellation-download-owner.json';
+const MAX_RETIRED_DOWNLOADS=8;
 
 export function parseVersion(input='') {
   const match=String(input).trim().replace(/^v/i,'').match(/^(\d+)\.(\d+)\.(\d+)(?:[-+]([0-9A-Za-z.-]+))?$/);
@@ -62,12 +65,74 @@ export function createUpdateService({currentVersion,stateDir,repo=DEFAULT_REPO,f
       return await save({phase:updateAvailable?'available':'current',checkedAt:Date.now(),availableVersion:updateAvailable?version:'',releaseUrl:String(release?.html_url||''),portable:updateAvailable&&assets.portable?{name:assets.portable.name,url:assets.portable.browser_download_url,size:Number(assets.portable.size||0)}:null,sums:updateAvailable&&assets.sums?{name:assets.sums.name,url:assets.sums.browser_download_url,size:Number(assets.sums.size||0)}:null,error:updateAvailable&&!assets.portable?'Release exists but has no portable Windows asset.':''});
     }catch(error){return save({phase:'error',checkedAt:Date.now(),error:String(error?.message||error)});}
   });}
+  function ownedReceipt(directory,name,sumName,size,sha256,sumsText){
+    return {schema:DOWNLOAD_OWNER_SCHEMA,token:crypto.randomBytes(16).toString('hex'),directory:path.basename(directory),
+      archive:{name,size,sha256},sums:{name:sumName,size:Buffer.byteLength(sumsText),sha256:crypto.createHash('sha256').update(sumsText).digest('hex')}};
+  }
+  function validOwner(owner){
+    if(owner?.schema!==DOWNLOAD_OWNER_SCHEMA||typeof owner.token!=='string'||!/^[a-f0-9]{32}$/.test(owner.token)||
+       typeof owner.directory!=='string'||!/^download-[a-zA-Z0-9]{6}$/.test(owner.directory))return false;
+    try{
+      for(const item of [owner.archive,owner.sums]){
+        if(!item||safeAssetName(item.name)===DOWNLOAD_OWNER_FILE||!Number.isSafeInteger(item.size)||item.size<0||
+           typeof item.sha256!=='string'||!/^[a-f0-9]{64}$/.test(item.sha256))return false;
+      }
+      return owner.archive.name!==owner.sums.name;
+    }catch{return false;}
+  }
+  async function retireOwned(owner){
+    // Only our exact receipt+marker and named files can authorize retirement;
+    // never recurse into a loaded path or sweep arbitrary download-* folders.
+    if(!validOwner(owner))return {warning:'Unrecognized prior download ownership; preserved.',retry:false};
+    const directory=path.join(dir,owner.directory);let verified=false;
+    try{
+      let info;
+      try{info=await fsp.lstat(directory);}catch(error){if(error.code==='ENOENT')return {warning:'',retry:false};throw error;}
+      if(!info.isDirectory()||info.isSymbolicLink()||path.dirname(await fsp.realpath(directory))!==await fsp.realpath(dir))return {warning:'Prior download directory is not an owned direct directory; preserved.',retry:false};
+      const wanted=[DOWNLOAD_OWNER_FILE,owner.archive.name,owner.sums.name].sort(),names=[];
+      const listing=await fsp.opendir(directory);
+      for await(const entry of listing){names.push(entry.name);if(names.length>wanted.length)return {warning:'Prior download contains unexpected entries; preserved.',retry:false};}
+      if(!names.includes(DOWNLOAD_OWNER_FILE)||names.some(name=>!wanted.includes(name)))return {warning:'Prior download files do not match ownership receipt; preserved.',retry:false};
+      const marker=path.join(directory,DOWNLOAD_OWNER_FILE),markerInfo=await fsp.lstat(marker);
+      if(!markerInfo.isFile()||markerInfo.isSymbolicLink()||markerInfo.size>4096)return {warning:'Prior download ownership marker unavailable; preserved.',retry:false};
+      const markerText=await fsp.readFile(marker,'utf8');
+      if(Buffer.byteLength(markerText)>4096||JSON.stringify(JSON.parse(markerText))!==JSON.stringify(owner))return {warning:'Prior download ownership marker does not match; preserved.',retry:false};
+      // Verify every remaining receipt-owned file before removing any. A
+      // valid marker may retain only a subset after interrupted retirement.
+      // Legacy direct-path receipts and unmarked files are never retired.
+      const files=[];
+      for(const item of [owner.archive,owner.sums].filter(item=>names.includes(item.name))){
+        const file=path.join(directory,item.name),fileInfo=await fsp.lstat(file);
+        if(!fileInfo.isFile()||fileInfo.isSymbolicLink()||fileInfo.size!==item.size||await sha256File(file)!==item.sha256)return {warning:'Prior download bytes changed; preserved.',retry:false};
+        files.push({file,info:fileInfo});
+      }
+      files.push({file:marker,info:markerInfo});verified=true;
+      const sameIdentity=(a,b)=>a.dev===b.dev&&a.ino===b.ino;
+      // No recursive remove, even for a valid loaded ownership marker.
+      // Recheck observed identities immediately before each named unlink.
+      for(const entry of files){
+        const currentDir=await fsp.lstat(directory),current=await fsp.lstat(entry.file);
+        if(!currentDir.isDirectory()||currentDir.isSymbolicLink()||!sameIdentity(currentDir,info)||
+           !current.isFile()||current.isSymbolicLink()||!sameIdentity(current,entry.info)||
+           current.size!==entry.info.size||current.mtimeMs!==entry.info.mtimeMs||current.ctimeMs!==entry.info.ctimeMs)return {warning:'Prior download changed during retirement; remaining files preserved.',retry:false};
+        await fsp.unlink(entry.file);
+      }
+      const lastDir=await fsp.lstat(directory);
+      if(!lastDir.isDirectory()||lastDir.isSymbolicLink()||!sameIdentity(lastDir,info))return {warning:'Prior download directory changed during retirement; preserved.',retry:false};
+      await fsp.rmdir(directory);
+      return {warning:'',retry:false};
+    }catch{return {warning:'Prior download could not be safely retired; remaining files preserved.',retry:verified};}
+  }
   async function stage(){return exclusive('stage',async()=>{
     if(!state.availableVersion||!state.portable?.url)throw new Error('No portable update is available to stage.');
     if(!state.sums?.url)throw new Error('The release is missing SHA256SUMS; refusing an unverifiable update.');
     const {availableVersion,portable,sums}=state;
+    const pending=state.retiredOwnedDownloads??[];
+    if(!Array.isArray(pending)||pending.length>=MAX_RETIRED_DOWNLOADS)throw new Error('Prior update retirement receipts require review before another download.');
+    const previousOwner=state.ownedDownload??null;
+    const prior=[...pending,...(previousOwner?[previousOwner]:[])];
     await save({phase:'downloading',staged:null,error:''});
-    let downloadDir;
+    let downloadDir,committed;
     try{
       const name=safeAssetName(portable.name),sumName=safeAssetName(sums.name);
       downloadDir=await fsp.mkdtemp(path.join(dir,'download-'));
@@ -77,12 +142,27 @@ export function createUpdateService({currentVersion,stateDir,repo=DEFAULT_REPO,f
       const sumsText=await sumsResp.text();await fsp.writeFile(sumsPath,sumsText,{flag:'wx',mode:0o600});
       const expected=parseSha256Sums(sumsText).get(name);if(!expected)throw new Error(`SHA256SUMS does not contain ${name}.`);
       const actual=await sha256File(target);if(actual!==expected)throw new Error(`Update SHA-256 mismatch: expected ${expected}, got ${actual}.`);
-      return await save({phase:'staged',staged:{version:availableVersion,file:target,sha256:actual,size:(await fsp.stat(target)).size,verifiedAt:Date.now()},error:''});
+      const size=(await fsp.stat(target)).size,owner=ownedReceipt(downloadDir,name,sumName,size,actual,sumsText);
+      await fsp.writeFile(path.join(downloadDir,DOWNLOAD_OWNER_FILE),JSON.stringify(owner),{flag:'wx',mode:0o600});
+      // Persist the new verified receipt and the bounded pending retirement
+      // together before removing previous bytes. The owner survives a failed
+      // replacement (including after restart) independently of staged phase.
+      committed=await save({phase:'staged',staged:{version:availableVersion,file:target,sha256:actual,size,verifiedAt:Date.now()},
+        ownedDownload:owner,retiredOwnedDownloads:prior,cleanupWarning:'',error:''});
     }catch(error){
       let cleanupWarning='';
       if(downloadDir)try{await fsp.rm(downloadDir,{recursive:true,force:true});}catch{cleanupWarning='; failed to remove interrupted staging directory.';}
-      await save({phase:'error',staged:null,error:String(error?.message||error)+cleanupWarning});throw error;
+      await save({phase:'error',staged:null,ownedDownload:previousOwner,retiredOwnedDownloads:pending,error:String(error?.message||error)+cleanupWarning});throw error;
     }
+    // The new receipt is already committed. A cleanup or subsequent receipt
+    // write failure must not invalidate or remove that verified replacement.
+    const warnings=[],retry=[];
+    for(const owner of prior){
+      if(owner?.directory===committed.ownedDownload.directory){warnings.push('Prior download matches the current directory; preserved.');continue;}
+      const receipt=await retireOwned(owner);if(receipt.warning)warnings.push(receipt.warning);if(receipt.retry)retry.push(owner);
+    }
+    try{return await save({retiredOwnedDownloads:retry,cleanupWarning:[...new Set(warnings)].join(' ')});}
+    catch{return {...committed,cleanupWarning:'Verified stage committed; retirement receipt could not be saved.'};}
   });}
   async function markInstalling(){return exclusive('install',async()=>{
     if(state.phase!=='staged'||!state.staged?.file)throw new Error('No verified staged update.');
