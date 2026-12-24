@@ -41,9 +41,17 @@ export function compareVersions(a,b){
 }
 export function isNewer(current,candidate){return compareVersions(candidate,current)>0;}
 export function parseSha256Sums(text=''){
-  const out=new Map();
+  const out=new Map(),seen=new Set();
   for(const line of String(text).split(/\r?\n/)){
-    const match=line.trim().match(/^([a-fA-F0-9]{64})\s+\*?(.+)$/); if(match)out.set(path.basename(match[2].trim()),match[1].toLowerCase());
+    const match=line.trimStart().match(/^([a-fA-F0-9]{64})[ \t]+\*?(.+)$/);
+    if(!match)continue;
+    const name=match[2],key=name.toLowerCase();
+    // Both release generators emit a flat, unique name for each asset.
+    // A path alias or duplicate (including Windows case aliases) must not
+    // overwrite an earlier entry and turn ambiguous evidence into a receipt.
+    try{safeAssetName(name);}catch{throw new Error('SHA256SUMS contains an invalid or non-flat asset name.');}
+    if(seen.has(key))throw new Error('SHA256SUMS contains duplicate asset names.');
+    seen.add(key);out.set(name,match[1].toLowerCase());
   }
   return out;
 }
@@ -156,12 +164,22 @@ export function createUpdateService({currentVersion,stateDir,repo=DEFAULT_REPO,f
     let downloadDir,committed;
     try{
       const name=safeAssetName(portable.name),sumName=safeAssetName(sums.name);
+      const [assetResp,sumsResp]=await Promise.all([fetchChecked(fetchImpl,portable.url),fetchChecked(fetchImpl,sums.url)]);
+      let sumsText,expected;
+      try{
+        sumsText=await sumsResp.text();expected=parseSha256Sums(sumsText).get(name);
+        if(!expected)throw new Error(`SHA256SUMS does not contain ${name}.`);
+      }catch(error){
+        // An invalid manifest must not materialize the archive in storage.
+        // Preserve parallel HTTP requests for valid stages; release an unused
+        // response body on refusal without hiding the manifest error.
+        try{await assetResp.body?.cancel();}catch{}
+        throw error;
+      }
       downloadDir=await fsp.mkdtemp(path.join(dir,'download-'));
       const target=path.join(downloadDir,name),sumsPath=path.join(downloadDir,sumName);
-      const [assetResp,sumsResp]=await Promise.all([fetchChecked(fetchImpl,portable.url),fetchChecked(fetchImpl,sums.url)]);
       await fsp.writeFile(target,Buffer.from(await assetResp.arrayBuffer()),{flag:'wx',mode:0o600});
-      const sumsText=await sumsResp.text();await fsp.writeFile(sumsPath,sumsText,{flag:'wx',mode:0o600});
-      const expected=parseSha256Sums(sumsText).get(name);if(!expected)throw new Error(`SHA256SUMS does not contain ${name}.`);
+      await fsp.writeFile(sumsPath,sumsText,{flag:'wx',mode:0o600});
       const actual=await sha256File(target);if(actual!==expected)throw new Error(`Update SHA-256 mismatch: expected ${expected}, got ${actual}.`);
       const size=(await fsp.stat(target)).size,owner=ownedReceipt(downloadDir,name,sumName,size,actual,sumsText);
       await fsp.writeFile(path.join(downloadDir,DOWNLOAD_OWNER_FILE),JSON.stringify(owner),{flag:'wx',mode:0o600});

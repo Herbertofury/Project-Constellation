@@ -306,3 +306,61 @@ await test('synthetic latest release check never offers older or equal precedenc
     assert.equal(Boolean(checked.portable),expected==='available');
   }
 });
+
+await test('publisher checksum manifest accepts unique flat GNU lines and refuses aliases',async t=>{
+  const a='a'.repeat(64),b='B'.repeat(64);
+  assert.deepEqual([...parseSha256Sums(a+'  file.zip\r\n'+b+' *other file.txt\r\n')],
+    [['file.zip',a],['other file.txt',b.toLowerCase()]]);
+  for(const [name,text,expected] of [
+    ['exact duplicate',a+'  file.zip\n'+a+'  file.zip',/duplicate asset names/],
+    ['conflicting duplicate',a+'  file.zip\n'+b+'  file.zip',/duplicate asset names/],
+    ['case alias',a+'  File.ZIP\n'+b+'  file.zip',/duplicate asset names/],
+    ['slash-qualified',a+'  dir/file.zip',/invalid or non-flat asset name/],
+    ['backslash-qualified',a+'  dir\\file.zip',/invalid or non-flat asset name/],
+    ['trailing space alias',a+'  file.zip ',/invalid or non-flat asset name/]
+  ]){
+    await t.test(name,()=>assert.throws(()=>parseSha256Sums(text),expected));
+  }
+});
+await test('ambiguous replacement manifest refuses before archive reads and preserves verified owner',async t=>{
+  let replacement=null,assetReads=0;
+  const name=release.assets[0].name;
+  const fake=async url=>{
+    if(replacement!==null&&String(url).endsWith('sums.txt'))return new Response(replacement);
+    const response=await fetchImpl(url);
+    if(String(url).endsWith('app.zip')){
+      const original=response.arrayBuffer.bind(response);
+      response.arrayBuffer=()=>{assetReads++;return original();};
+    }
+    return response;
+  };
+  const {service,staged}=await stagedFixture(t,{fetch:fake});
+  const initialReads=assetReads,oldDir=path.dirname(staged.staged.file);
+  for(const [description,manifest,expected] of [
+    ['conflicting repeated same leaf','f'.repeat(64)+'  '+name+'\n'+hash+'  '+name+'\n',/duplicate asset names/],
+    ['other case leaf','f'.repeat(64)+'  '+name.toUpperCase()+'\n'+hash+'  '+name+'\n',/duplicate asset names/],
+    ['path-qualified leaf',hash+'  nested/'+name+'\n',/invalid or non-flat asset name/],
+  ]){
+    await t.test(description,async()=>{
+      replacement=manifest;
+      await service.check();
+      await assert.rejects(service.stage(),expected);
+      assert.equal(assetReads,initialReads,'no archive bytes materialized for invalid manifest');
+      assert.equal(service.snapshot().phase,'error');
+      assert.equal(service.snapshot().staged,null);
+      assert.deepEqual(service.snapshot().ownedDownload,staged.ownedDownload);
+      assert.deepEqual(await fs.readFile(staged.staged.file),payload);
+      assert.deepEqual(await downloadFolders(service),[path.basename(oldDir)]);
+      await assert.rejects(service.markInstalling(),/No verified staged update/);
+    });
+  }
+  // All malformed attempts must leave the last verified bytes available to
+  // the normal replacement/retirement transaction.
+  replacement=null;
+  await service.check();
+  const corrected=await service.stage();
+  assert.equal(corrected.phase,'staged');
+  assert.deepEqual(await fs.readFile(corrected.staged.file),payload);
+  assert.deepEqual(await downloadFolders(service),[path.basename(path.dirname(corrected.staged.file))]);
+  await assert.rejects(fs.stat(oldDir),{code:'ENOENT'});
+});
