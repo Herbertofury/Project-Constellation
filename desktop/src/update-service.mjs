@@ -9,14 +9,35 @@ const DOWNLOAD_OWNER_SCHEMA='project-constellation-owned-download-v1';
 const DOWNLOAD_OWNER_FILE='.constellation-download-owner.json';
 const MAX_RETIRED_DOWNLOADS=8;
 
-export function parseVersion(input='') {
-  const match=String(input).trim().replace(/^v/i,'').match(/^(\d+)\.(\d+)\.(\d+)(?:[-+]([0-9A-Za-z.-]+))?$/);
-  return match ? {major:Number(match[1]),minor:Number(match[2]),patch:Number(match[3]),pre:match[4]||''} : null;
+function parseVersionParts(input=''){
+  const match=String(input).trim().replace(/^v/i,'').match(/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$/);
+  if(!match)return null;
+  const pre=match[4]||'';
+  if(pre.split('.').some(id=>/^0\d+$/.test(id)))return null;
+  return {major:match[1],minor:match[2],patch:match[3],pre};
+}
+export function parseVersion(input=''){
+  const parts=parseVersionParts(input);
+  return parts?{major:Number(parts.major),minor:Number(parts.minor),patch:Number(parts.patch),pre:parts.pre}:null;
+}
+function compareNumericIdentifiers(a,b){
+  if(a.length!==b.length)return a.length>b.length?1:-1;
+  return a===b?0:a>b?1:-1;
 }
 export function compareVersions(a,b){
-  const av=parseVersion(a), bv=parseVersion(b); if(!av||!bv)return 0;
-  for(const key of ['major','minor','patch']){if(av[key]!==bv[key])return av[key]>bv[key]?1:-1;}
-  if(av.pre===bv.pre)return 0; if(!av.pre)return 1; if(!bv.pre)return -1; return av.pre.localeCompare(bv.pre,undefined,{numeric:true});
+  const av=parseVersionParts(a),bv=parseVersionParts(b); if(!av||!bv)return 0;
+  for(const key of ['major','minor','patch']){
+    const order=compareNumericIdentifiers(av[key],bv[key]);if(order)return order;
+  }
+  if(av.pre===bv.pre)return 0; if(!av.pre)return 1; if(!bv.pre)return -1;
+  const ai=av.pre.split('.'),bi=bv.pre.split('.');
+  for(let i=0;i<Math.min(ai.length,bi.length);i++){
+    if(ai[i]===bi[i])continue;
+    const an=/^\d+$/.test(ai[i]),bn=/^\d+$/.test(bi[i]);
+    if(an!==bn)return an?-1:1;
+    return an?compareNumericIdentifiers(ai[i],bi[i]):ai[i]>bi[i]?1:-1;
+  }
+  return ai.length>bi.length?1:-1;
 }
 export function isNewer(current,candidate){return compareVersions(candidate,current)>0;}
 export function parseSha256Sums(text=''){
